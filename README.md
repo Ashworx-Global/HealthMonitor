@@ -10,6 +10,10 @@ Cross-platform desktop archive for a connected Forerunner 55 (Windows, macOS, Li
 
 Open the app → **⚙ Settings**. The **❓ Setup guide** button in the top bar walks through every step below.
 
+![Setup guide modal — where FIT files come from, watch-unreachable options, archive layout, Google Drive and AI setup](docs/setup-guide.jpg)
+
+*Setup guide with synthetic sample data.*
+
 ### 1. Where the FIT files come from
 The watch stores original `.fit` files internally. Plug it in with a USB **data** cable (charging-only cables carry no data). It mounts as an external drive and the app scans it automatically; use **Import watch** to trigger a scan manually. Files are read from `GARMIN/Activity`, `GARMIN/Sleep`, `GARMIN/Monitor`, `GARMIN/Metrics`, `GARMIN/SUMMARY`, `GARMIN/Totals`, `GARMIN/Records`, `GARMIN/HSA`. The app copies FIT files — it never writes to or deletes from the watch.
 
@@ -21,6 +25,10 @@ The watch stores original `.fit` files internally. Plug it in with a USB **data*
 
 ### 3. Where to put the files
 The **archive folder** (Settings → Archive folder) is your permanent, organized copy. Every day becomes `GarminData/YYYY/MM/DD/` with `raw/<sha256>-<name>.fit`, `data/day.json`, `manifest.json` and `summary.md`. Any absolute path works — local disk, external drive, or a mounted Google Drive folder.
+
+![Archive settings dialog — archive folder, FIT source folder, AI settings and Google Drive backup](docs/settings-dialog.jpg)
+
+*Archive settings with synthetic sample data.*
 
 ## Run
 
