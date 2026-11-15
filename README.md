@@ -1,30 +1,78 @@
 # GarminData
 
-Windows desktop archive for a connected Forerunner 55. The app reads the watch, stages original FIT files under `%LOCALAPPDATA%\GarminData\staging`, and writes day-organized copies to your mounted `G:\My Drive\GarminData`. The app's dashboard reads **only** that Drive folder.
+Cross-platform desktop archive for a connected Forerunner 55 (Windows, macOS, Linux). The app reads the watch, stages original FIT files, converts them into daily JSON, writes a Markdown summary, and copies everything into your archive folder. An optional Google Drive mirror copies the whole archive to your mounted Drive folder or via the official Drive API.
+
+![GarminData dashboard — overview with archive stats, activity and stress trends, and the day-by-day journal (sample data shown)](docs/screenshot-dashboard.jpg)
+
+*Screenshot shows the app running with synthetic sample data.*
+
+## First-time setup — where does everything come from?
+
+Open the app → **⚙ Settings**. The **❓ Setup guide** button in the top bar walks through every step below.
+
+### 1. Where the FIT files come from
+The watch stores original `.fit` files internally. Plug it in with a USB **data** cable (charging-only cables carry no data). It mounts as an external drive and the app scans it automatically; use **Import watch** to trigger a scan manually. Files are read from `GARMIN/Activity`, `GARMIN/Sleep`, `GARMIN/Monitor`, `GARMIN/Metrics`, `GARMIN/SUMMARY`, `GARMIN/Totals`, `GARMIN/Records`, `GARMIN/HSA`. The app copies FIT files — it never writes to or deletes from the watch.
+
+### 2. Watch unreachable? Get files manually
+- Reconnect the watch, unlock it (press the power button), and confirm your computer shows a new drive. Forerunner 55 uses Mass Storage mode.
+- Or export activities from Garmin Connect: Activity → gear icon → **Export Original** (`.fit`).
+- Or sync via Garmin Express (Windows/Mac).
+- Put exported `.fit` files into any folder and set **FIT source folder** in Settings — the next import reads them from there, even with no watch attached.
+
+### 3. Where to put the files
+The **archive folder** (Settings → Archive folder) is your permanent, organized copy. Every day becomes `GarminData/YYYY/MM/DD/` with `raw/<sha256>-<name>.fit`, `data/day.json`, `manifest.json` and `summary.md`. Any absolute path works — local disk, external drive, or a mounted Google Drive folder.
 
 ## Run
 
-```powershell
+```bash
 npm install
 npm run dev
 ```
 
-Keep the app running in the tray to import on plug-in, or choose **Launch at login** from the tray menu. Use **Import watch** for a manual scan. Change archive root, local timezone and optional AI service via **Settings**. The device letter is discovered by its GARMIN directory, not hardcoded. To package: `npm run build` then `npm run dist:win`; the portable Windows executable is under `dist-release/`.
+Keep the app running in the tray to import on plug-in, or choose **Launch at login** from the tray menu. Use **Import watch** for a manual scan (falls back to the FIT source folder when no watch is found). Change archive root, FIT source folder, local timezone and optional AI service via **Settings**. The device is discovered by its `GARMIN` directory, not hardcoded.
 
-For an explicit read-only watch verification and import, run `npm run import:verify -- "E:\" "G:\My Drive\GarminData" "Africa/Johannesburg"` with your actual watch drive and IANA timezone. It hashes watch FIT files before and after import. Do not run this command against an untrusted device or a wrong destination.
+### Platform watch discovery
+
+- **Windows:** drive letters `A:\`–`Z:\`
+- **macOS:** volumes under `/Volumes`
+- **Linux:** `/media/<user>`, `/run/media/<user>`, and `/mnt`
+
+### Google Drive backup
+
+Settings → *Google Drive backup* enables a mirror of the archive into your Google Drive. The destination is auto-detected per platform (`G:\My Drive` on Windows, `/Volumes/My Drive` on macOS, `/media/<user>/My Drive` on Linux) or you can type a path yourself. Two modes:
+
+**Mounted Drive (recommended).** Install Google Drive for desktop, sign in, and the app detects the mounted folder. Mirror copies are verified by SHA-256, skip identical files, and never delete anything on either side. Cloud sync is the Drive client's job; the app cannot confirm it.
+
+**Google Drive API (advanced — not yet functional).** Direct upload via the official Drive API is planned but **not implemented yet**. The settings are stored for when it lands. Plain API keys (`AIza...`) cannot upload to Drive — when implemented, it will use an OAuth 2.0 desktop client:
+
+1. Open [console.cloud.google.com](https://console.cloud.google.com) and create a project.
+2. **APIs & Services → Library → Google Drive API → Enable**.
+3. **APIs & Services → Credentials → Create Credentials → OAuth client ID → Application type: Desktop app** → name it → Create.
+4. Copy the **Client ID** (ends in `.apps.googleusercontent.com`) and enter it in Settings.
+5. The **Client Secret** stays on your machine only — set it as an environment variable (e.g. `GDRIVE_SECRET`), then enter just the variable's name in Settings. Restart the app after setting it.
+
+For now, use **Mounted Drive**, which is fully functional. Both modes are verified by SHA-256 and never delete anything.
 
 ## Archive structure
 
 Each `GarminData/YYYY/MM/DD/` includes `raw/<sha256>-<original>.fit`, `data/day.json`, `manifest.json`, and `summary.md`. JSON schema version 1 contains `activities`, `health`, `coverage`, and `sources`. Source FIT files may be copied into more than one day for an overnight activity. Original FIT data is authoritative; unknown FIT message names and unsupported coverage are recorded without invented values. The summary has a managed region; text outside its markers survives regeneration. The parser can identify some sparse Garmin sleep-level events, but cannot verify total sleep duration from them. Missing metrics are not zeros.
 
-**Drive limitation:** a successful write to `G:\My Drive` does not prove Google's client uploaded it. Check Google Drive for desktop's sync status yourself. If the mount is absent, the app retains staged files locally and marks them pending. It never deletes source watch files or archived originals. Avoid storing the project repository or staging directory inside the cloud folder; only `GarminData` is the archive.
+**Drive limitation:** a successful write to a mounted Drive folder does not prove Google's client uploaded it. Check Google Drive for desktop's sync status yourself. If the mount is absent, the app retains staged files locally and marks them pending. It never deletes source watch files or archived originals. Avoid storing the project repository or staging directory inside the cloud folder; only `GarminData` is the archive.
 
 ## AI and analysis
 
-AI is optional. Configure an HTTPS OpenAI-compatible chat-completions endpoint, model, and the **name** of a Windows environment variable holding its key (not the key itself). For example, set `GARMIN_AI_KEY` for the process and enter that name in Settings. Only selected aggregate metrics and availability flags are sent; no FIT, GPS, device serial, source paths or API key appears in the archive. Factual Markdown still works without AI. AI prose is explicitly marked, constrained to cited dates without numeric claims; it is not medical advice.
+AI is optional. Configure an HTTPS OpenAI-compatible chat-completions endpoint, model, and the **name** of an environment variable holding its key (not the key itself). For example, set `GARMIN_AI_KEY` for the process and enter that name in Settings. Only selected aggregate metrics and availability flags are sent; no FIT, GPS, device serial, source paths or API key appears in the archive. Factual Markdown still works without AI. AI prose is explicitly marked, constrained to cited dates without numeric claims; it is not medical advice.
 
 Open this repository in OpenCode and ask for the `garmin-insights` skill, or ask the `garmin-analyst` subagent to summarize chosen days or draft gap-aware graph specifications. Its output is read-only; the app manages on-disk summaries.
 
 ## Tests
 
 `npm test` · `npm run typecheck` · `npm run build`. Synthetic FIT fixtures are generated in tests; tests do not write to the actual watch or Drive.
+
+## Packaging
+
+```bash
+npm run dist:win   # Windows portable
+npm run dist:mac   # macOS .dmg
+npm run dist:linux # Linux AppImage
+```

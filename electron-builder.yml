@@ -10,4 +10,12 @@ win:
   target:
     - portable
   artifactName: GarminData-${version}-${arch}.${ext}
+mac:
+  target:
+    - dmg
+  artifactName: GarminData-${version}-${arch}.${ext}
+linux:
+  target:
+    - AppImage
+  artifactName: GarminData-${version}-${arch}.${ext}
 asar: true

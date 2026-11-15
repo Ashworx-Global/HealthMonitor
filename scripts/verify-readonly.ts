@@ -14,7 +14,7 @@ async function snapshot(root: string): Promise<Map<string, string>> {
 export async function verifyReadonly(deviceRoot: string, archiveRoot: string, stagingRoot: string, timeZone: string): Promise<VerificationReport> {
   const before = await snapshot(deviceRoot)
   if (!before.size) throw new Error('No FIT files found on Garmin device; refusing to import')
-  const importResult = await importDevice(deviceRoot, { archiveRoot, stagingRoot, timeZone })
+  const importResult = await importDevice(deviceRoot, { archiveRoot, stagingRoot, timeZone, googleBackup: { enabled: false, mode: 'mounted' as const } })
   const after = await snapshot(deviceRoot)
   const days = await listDays(archiveRoot)
   const missingArtifacts: string[] = []

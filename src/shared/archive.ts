@@ -1,7 +1,20 @@
+export interface GoogleBackupConfig {
+  enabled: boolean
+  root?: string
+  mode: 'mounted' | 'api'
+  /** OAuth 2.0 desktop-app client ID (public, not secret). Only used in api mode. */
+  apiClientId?: string
+  /** Name of an environment variable holding the OAuth client secret. Never the secret itself. */
+  apiSecretRef?: string
+}
+
 export interface ArchiveConfig {
   archiveRoot: string
   stagingRoot: string
   timeZone: string
+  /** Optional folder of FIT files to import from when no watch is connected (e.g. Garmin Connect exports). */
+  sourceFolder?: string
+  googleBackup: GoogleBackupConfig
   ai?: { endpoint: string; model: string; keyRef: string }
 }
 export interface SourceRef { sha256: string; sourcePath: string; originalName: string; kind: string }

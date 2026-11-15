@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export async function findGarminVolumes(roots: string[]): Promise<string[]> {
@@ -11,12 +11,43 @@ export async function findGarminVolumes(roots: string[]): Promise<string[]> {
   return found
 }
 
-const windowsRoots = async (): Promise<string[]> => Array.from({ length: 26 }, (_, i) => `${String.fromCharCode(65 + i)}:\\`)
+const winDriveRoots = (): string[] => Array.from({ length: 26 }, (_, i) => `${String.fromCharCode(65 + i)}:\\`)
+
+async function listDirs(path: string): Promise<string[]> {
+  try {
+    return (await readdir(path, { withFileTypes: true }))
+      .filter(entry => entry.isDirectory() || entry.isSymbolicLink())
+      .map(entry => join(path, entry.name))
+  } catch { return [] }
+}
+
+/**
+ * Actual storage roots to scan, per platform:
+ * - Windows: drive letters (C:\, D:\ ...)
+ * - macOS:   mounted volumes under /Volumes
+ * - Linux:   removable media under /media/<user>, /run/media/<user>, and /mnt
+ */
+export async function deviceRoots(): Promise<string[]> {
+  if (process.platform === 'win32') return winDriveRoots()
+  const roots: string[] = []
+  const containers = process.platform === 'darwin'
+    ? ['/Volumes']
+    : ['/media', '/run/media', '/mnt']
+  for (const container of containers) {
+    for (const entry of await listDirs(container)) {
+      roots.push(entry)
+      // /media and /run/media nest one level deeper (user directory)
+      if (container === '/media' || container === '/run/media') roots.push(...await listDirs(entry))
+    }
+  }
+  return [...new Set(roots)]
+}
+
 export function startDeviceWatcher(
   onFound: (root: string) => Promise<void>,
   options: { roots?: () => Promise<string[]>; identify?: typeof findGarminVolumes; intervalMs?: number } = {},
 ): () => void {
-  const roots = options.roots ?? windowsRoots
+  const roots = options.roots ?? deviceRoots
   const identify = options.identify ?? findGarminVolumes
   const seen = new Set<string>()
   let stopped = false, busy = false

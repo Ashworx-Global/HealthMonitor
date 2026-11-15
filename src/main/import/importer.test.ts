@@ -11,7 +11,7 @@ afterEach(async () => { for (const dir of dirs.splice(0)) await rm(dir, { recurs
 async function setup(): Promise<{ device: string; config: ArchiveConfig }> {
   const root = await mkdtemp(join(tmpdir(), 'garmin-import-')); dirs.push(root)
   const device = join(root, 'device'); await mkdir(join(device, 'GARMIN', 'Activity'), { recursive: true })
-  return { device, config: { archiveRoot: join(root, 'drive', 'GarminData'), stagingRoot: join(root, 'stage'), timeZone: 'Africa/Johannesburg' } }
+  return { device, config: { archiveRoot: join(root, 'drive', 'GarminData'), stagingRoot: join(root, 'stage'), timeZone: 'Africa/Johannesburg', googleBackup: { enabled: false, mode: 'mounted' as const } } }
 }
 async function putRide(device: string, name = 'test.fit', start = '2026-11-07T06:15:29Z'): Promise<void> {
   const encoder = new Encoder()
