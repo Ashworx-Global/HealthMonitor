@@ -63,17 +63,17 @@ export async function mirrorArchive(config: ArchiveConfig): Promise<MirrorReport
     const rel = relative(archive, source)
     if (rel.startsWith('..')) throw new Error(`Archive file outside root: ${source}`)
     const target = join(destination, 'GarminData', rel)
+    const temp = `${target}.${randomUUID()}.tmp`
     try {
       if (await filesMatch(source, target)) { report.skipped++; continue }
       await mkdir(join(target, '..'), { recursive: true })
-      const temp = `${target}.${randomUUID()}.tmp`
       await copyFile(source, temp)
       const expected = sha(await readFile(source))
       if (sha(await readFile(temp)) !== expected) throw new Error('Mirror copy failed verification')
       await rename(temp, target)
       report.mirrored++
     } catch (error) {
-      await rm(`${target}.${randomUUID()}.tmp`, { force: true }).catch(() => {})
+      await rm(temp, { force: true }).catch(() => {})
       report.errors.push(`${source}: ${String(error)}`)
     }
   }
