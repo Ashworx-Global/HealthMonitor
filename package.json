@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -12,7 +15,9 @@
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
-    "import:verify": "tsx scripts/run-import.ts"
+    "import:verify": "tsx scripts/run-import.ts",
+    "figcraft": "figcraft --control 7979",
+    "figcraft:mcp": "figcraft-cli mcp"
   },
   "dependencies": {
     "@garmin/fitsdk": "^21.221.0",
