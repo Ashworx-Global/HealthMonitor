@@ -11,12 +11,22 @@ let tray: Tray | null = null
 let quitting = false
 let lastReport: ImportReport | null = null
 function createWindow(): void {
-  window = new BrowserWindow({ width: 1200, height: 800, webPreferences: { preload: join(__dirname, '../preload/index.mjs'), contextIsolation: true, nodeIntegration: false, sandbox: false } })
+  window = new BrowserWindow({ width: 1200, height: 800, frame: false, autoHideMenuBar: true, webPreferences: { preload: join(__dirname, '../preload/index.mjs'), contextIsolation: true, nodeIntegration: false, sandbox: false } })
+  const sendMaximized = (value: boolean): void => { window?.webContents.send('window:maximized-changed', value) }
+  window.on('maximize', () => sendMaximized(true))
+  window.on('unmaximize', () => sendMaximized(false))
   if (process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
   window.on('close', event => { if (!quitting && tray) { event.preventDefault(); window?.hide() } })
 }
 void app.whenReady().then(async () => {
+  Menu.setApplicationMenu(null)
+  const { ipcMain } = await import('electron')
+  ipcMain.handle('window:minimize', () => { window?.minimize() })
+  ipcMain.handle('window:toggle-maximize', () => { if (window?.isMaximized()) window.unmaximize(); else window?.maximize() })
+  ipcMain.handle('window:close', () => { window?.close() })
+  ipcMain.handle('window:quit', () => { quitting = true; app.quit() })
+  ipcMain.handle('window:is-maximized', () => window?.isMaximized() ?? false)
   await registerIpc(app.getPath('userData'), () => lastReport)
   createWindow()
   const icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP+4/kv1QAAAABJRU5ErkJggg==')

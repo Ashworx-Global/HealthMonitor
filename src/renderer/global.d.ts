@@ -1,2 +1,2 @@
-import type { GarminBridge } from '../preload/index'
-declare global { interface Window { garmin: GarminBridge } }
+import type { GarminBridge, WindowControlsBridge } from '../preload/index'
+declare global { interface Window { garmin: GarminBridge; garminWindow: WindowControlsBridge } }

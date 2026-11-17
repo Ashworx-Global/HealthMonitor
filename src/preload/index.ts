@@ -13,6 +13,26 @@ export interface GarminBridge {
   detectGoogleDrive(): Promise<{ mounts: string[] }>
   mirrorToGoogle(): Promise<MirrorReport>
 }
+export interface WindowControlsBridge {
+  minimize(): Promise<void>
+  toggleMaximize(): Promise<void>
+  close(): Promise<void>
+  quit(): Promise<void>
+  isMaximized(): Promise<boolean>
+  onMaximized(callback: (maximized: boolean) => void): () => void
+}
+const windowControls: WindowControlsBridge = {
+  minimize: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
+  close: () => ipcRenderer.invoke('window:close'),
+  quit: () => ipcRenderer.invoke('window:quit'),
+  isMaximized: () => ipcRenderer.invoke('window:is-maximized'),
+  onMaximized: callback => {
+    const listener = (_event: Electron.IpcRendererEvent, maximized: boolean) => callback(maximized)
+    ipcRenderer.on('window:maximized-changed', listener)
+    return () => ipcRenderer.removeListener('window:maximized-changed', listener)
+  }
+}
 const api: GarminBridge = {
   status: () => ipcRenderer.invoke('garmin:status'), importNow: () => ipcRenderer.invoke('garmin:importNow'),
   listDays: () => ipcRenderer.invoke('garmin:listDays'), readDay: day => ipcRenderer.invoke('garmin:readDay', day),
@@ -22,3 +42,4 @@ const api: GarminBridge = {
   detectGoogleDrive: () => ipcRenderer.invoke('garmin:detectGoogleDrive')
 }
 contextBridge.exposeInMainWorld('garmin', api)
+contextBridge.exposeInMainWorld('garminWindow', windowControls)
