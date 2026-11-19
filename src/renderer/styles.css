@@ -16,3 +16,4 @@
 ::-webkit-scrollbar-thumb:active{background:#4a6557}
 ::-webkit-scrollbar-corner{background:transparent}
 html{scrollbar-width:thin;scrollbar-color:#425d50 transparent}
+.error{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.error-action{flex:none;background:#5a322c;border:1px solid #bf766c;color:#ffd9d2;border-radius:7px;padding:8px 14px;font-size:12px;font-weight:600}.error-action:hover{background:#6d3e36;color:#fff}

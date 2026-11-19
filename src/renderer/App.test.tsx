@@ -4,8 +4,9 @@ import { Dashboard } from './App'
 import type { DayData } from '../shared/archive'
 const day: DayData = { schemaVersion: 1, day: '2026-11-07', activities: [], health: [], coverage: [{ kind: 'sleep_duration', state: 'unsupported' }], observations: [{ timestamp: '2026-11-07T06:00:00Z', kind: 'sleep_level:awake', value: 1, unit: 'event' }], sources: [{ sha256: 'abc', originalName: 'ride.fit', kind: 'Activity', sourcePath: 'GARMIN/Activity/ride.fit' }] }
 it('shows archive unavailable without pretending local staged files are loaded', () => {
-  const html = renderToStaticMarkup(<Dashboard days={[]} selected={null} summary={null} status={{ archiveRoot: 'G:\\My Drive\\GarminData', archiveAvailable: false, watchRoot: null, lastImport: null, cloudSyncConfirmed: false }} error="Drive archive unavailable" onSelect={() => {}} onImport={() => {}} />)
+  const html = renderToStaticMarkup(<Dashboard days={[]} selected={null} summary={null} status={{ archiveRoot: 'G:\\My Drive\\GarminData', archiveAvailable: false, watchRoot: null, lastImport: null, cloudSyncConfirmed: false }} error="Drive archive unavailable" onSelect={() => {}} onImport={() => {}} onSettings={() => {}} />)
   expect(html).toContain('Drive archive unavailable')
+  expect(html).toContain('Open settings')
   expect(html).not.toContain('Synced to Google')
   expect(html).not.toContain('Saved to mounted Drive')
 })
