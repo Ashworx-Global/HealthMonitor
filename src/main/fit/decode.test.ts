@@ -51,3 +51,38 @@ it('extracts valid resting heart rate and respiration while excluding negative s
   ]))
   expect(health.filter(h => h.kind === 'respiration_rate').map(h => h.value)).toEqual([15])
 })
+it('extracts steps per activity type, all-day heart rate and intensity minutes', () => {
+  const bytes = fixture([
+    { num: Profile.MesgNum.MONITORING, fields: { timestamp: new Date('2026-11-07T06:00:00Z'), activityType: 'walking', cycles: 600, moderateActivityMinutes: 3, vigorousActivityMinutes: 0 } },
+    { num: Profile.MesgNum.MONITORING, fields: { timestamp: new Date('2026-11-07T06:05:00Z'), activityType: 'running', cycles: 250, vigorousActivityMinutes: 2, heartRate: 142 } },
+  ])
+  const health = decodeFit(bytes, { ...source, kind: 'Monitor' }).health
+  expect(health).toEqual(expect.arrayContaining([
+    expect.objectContaining({ kind: 'steps', value: 1200, activityType: 'walking', timestamp: '2026-11-07T06:00:00.000Z' }),
+    expect.objectContaining({ kind: 'steps', value: 500, activityType: 'running' }),
+    expect.objectContaining({ kind: 'heart_rate', value: 142, unit: 'bpm' }),
+    expect.objectContaining({ kind: 'moderate_intensity_minutes', value: 3 }),
+    expect.objectContaining({ kind: 'vigorous_intensity_minutes', value: 2 }),
+  ]))
+  expect(health.filter(h => h.kind === 'vigorous_intensity_minutes')).toHaveLength(1)
+})
+it('resolves compressed timestamp16 readings across a 16-bit rollover', () => {
+  const base = new Date('2026-11-07T06:00:00Z')
+  const fitSeconds = (base.getTime() - Date.UTC(1989, 11, 31)) / 1000
+  const bytes = fixture([
+    { num: Profile.MesgNum.MONITORING, fields: { timestamp: base, activeCalories: 5 } },
+    { num: Profile.MesgNum.MONITORING, fields: { timestamp16: (fitSeconds + 60) & 0xffff, heartRate: 61 } },
+    { num: Profile.MesgNum.MONITORING, fields: { timestamp16: (fitSeconds + 40000) & 0xffff, heartRate: 63 } },
+    { num: Profile.MesgNum.MONITORING, fields: { timestamp16: (fitSeconds + 70000) & 0xffff, heartRate: 64 } },
+  ])
+  const heart = decodeFit(bytes, { ...source, kind: 'Monitor' }).health.filter(h => h.kind === 'heart_rate')
+  expect(heart.map(h => [h.timestamp, h.value])).toEqual([
+    ['2026-11-07T06:01:00.000Z', 61],
+    [new Date(base.getTime() + 40000 * 1000).toISOString(), 63],
+    [new Date(base.getTime() + 70000 * 1000).toISOString(), 64], // past the 16-bit rollover
+  ])
+})
+it('drops timestamp16 readings that have no full timestamp to anchor them', () => {
+  const bytes = fixture([{ num: Profile.MesgNum.MONITORING, fields: { timestamp16: 1234, heartRate: 61 } }])
+  expect(decodeFit(bytes, { ...source, kind: 'Monitor' }).health).toEqual([])
+})

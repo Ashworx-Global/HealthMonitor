@@ -65,6 +65,8 @@ For now, use **Mounted Drive**, which is fully functional. Both modes are verifi
 
 Each `GarminData/YYYY/MM/DD/` includes `raw/<sha256>-<original>.fit`, `data/day.json`, `manifest.json`, and `summary.md`. JSON schema version 1 contains `activities`, `health`, `coverage`, and `sources`. Source FIT files may be copied into more than one day for an overnight activity. Original FIT data is authoritative; unknown FIT message names and unsupported coverage are recorded without invented values. The summary has a managed region; text outside its markers survives regeneration. The parser can identify some sparse Garmin sleep-level events, but cannot verify total sleep duration from them. Missing metrics are not zeros.
 
+Decoded daily health metrics: steps (running totals per activity type, summed from each type's daily peak), all-day heart rate, resting heart rate, stress, respiration, and moderate/vigorous intensity minutes (vigorous counted double, Garmin's convention). Monitor readings stored with Garmin's compressed 16-bit timestamps are resolved against the preceding full timestamp. Re-importing an already archived day backfills newly supported metrics.
+
 **Drive limitation:** a successful write to a mounted Drive folder does not prove Google's client uploaded it. Check Google Drive for desktop's sync status yourself. If the mount is absent, the app retains staged files locally and marks them pending. It never deletes source watch files or archived originals. Avoid storing the project repository or staging directory inside the cloud folder; only `GarminData` is the archive.
 
 ## AI and analysis

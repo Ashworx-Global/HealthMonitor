@@ -1,10 +1,11 @@
 import type { ArchiveConfig, DayData } from '../../shared/archive'
+import { summarizeDay } from '../../shared/daily'
 
 function safeDay(day: DayData) {
   return {
     day: day.day,
     activities: day.activities.map(a => ({ sport: a.sport, durationSeconds: a.durationSeconds, distanceMeters: a.distanceMeters, avgHeartRateBpm: a.avgHeartRateBpm, calories: a.calories, ascentMeters: a.ascentMeters })),
-    health: day.health.map(h => ({ kind: h.kind, value: h.value, unit: h.unit })),
+    health: summarizeDay(day),
     coverage: day.coverage.map(c => ({ kind: c.kind, state: c.state })),
   }
 }

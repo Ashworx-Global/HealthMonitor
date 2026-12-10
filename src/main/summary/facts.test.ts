@@ -18,3 +18,11 @@ it('compares the current day against available history only', () => {
   const history = Array.from({ length: 6 }, (_, i) => ({ ...day, day: `2026-11-0${i + 1}`, activities: [{ ...day.activities[0], distanceMeters: 10000 }] }))
   expect(buildFacts(day, history)).toContain('10.00 km')
 })
+it('condenses high-volume readings into daily figures instead of listing each one', () => {
+  const health = Array.from({ length: 300 }, (_, i) => ({ kind: 'heart_rate', timestamp: new Date(Date.UTC(2026, 10, 7, 6, i)).toISOString(), value: 60 + (i % 20), unit: 'bpm', sourceHash: 'abc' }))
+  health.push({ kind: 'steps', timestamp: '2026-11-07T20:00:00Z', value: 8123, unit: 'steps', sourceHash: 'abc', activityType: 'walking' } as never)
+  const result = buildFacts({ ...day, health }, [])
+  expect(result).toContain('Steps: 8,123')
+  expect(result).toContain('Heart rate: 70 bpm average (range 60–79 bpm, 300 readings)')
+  expect(result.split('\n').filter(line => line.includes('heart_rate'))).toHaveLength(0)
+})

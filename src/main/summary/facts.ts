@@ -1,4 +1,5 @@
 import type { DayData } from '../../shared/archive'
+import { SUMMARIZED_KINDS, summarizeDay } from '../../shared/daily'
 
 export function buildFacts(day: DayData, history: DayData[]): string {
   const lines = [`# ${day.day}`, '', '## Recorded activity']
@@ -12,7 +13,20 @@ export function buildFacts(day: DayData, history: DayData[]): string {
     lines.push(`- ${detail.join(' · ')}`)
   }
   lines.push('', '## Health and coverage')
-  for (const metric of day.health) lines.push(`- ${metric.kind}: ${metric.value} ${metric.unit} (${metric.timestamp})`)
+  const daily = summarizeDay(day)
+  if (daily.steps !== undefined) lines.push(`- Steps: ${daily.steps.toLocaleString('en-US')}`)
+  if (daily.heartRate) lines.push(`- Heart rate: ${daily.heartRate.average} bpm average (range ${daily.heartRate.min}–${daily.heartRate.max} bpm, ${daily.heartRate.samples} readings)`)
+  if (daily.restingHeartRate !== undefined) lines.push(`- Resting heart rate: ${daily.restingHeartRate} bpm`)
+  if (daily.stressAverage !== undefined) lines.push(`- Stress: ${daily.stressAverage} average score`)
+  if (daily.intensityMinutes) lines.push(`- Intensity minutes: ${daily.intensityMinutes.total} (${daily.intensityMinutes.moderate} moderate, ${daily.intensityMinutes.vigorous} vigorous counted double)`)
+  const otherKinds = new Map<string, { unit: string; values: number[] }>()
+  for (const metric of day.health) {
+    if (SUMMARIZED_KINDS.has(metric.kind)) continue
+    const entry = otherKinds.get(metric.kind) ?? { unit: metric.unit, values: [] }
+    entry.values.push(metric.value)
+    otherKinds.set(metric.kind, entry)
+  }
+  for (const [kind, { unit, values }] of otherKinds) lines.push(`- ${kind}: ${values.length} readings, ${Math.min(...values)}–${Math.max(...values)} ${unit}`)
   const sleepEvents = day.observations?.filter(item => item.kind.startsWith('sleep_level:')) ?? []
   if (sleepEvents.length) lines.push(`- ${sleepEvents.length} sleep-level events decoded (not a verified total sleep duration).`)
   for (const item of day.coverage) if (item.state !== 'available') lines.push(`- ${item.kind}: ${item.state}${item.reason ? ` — ${item.reason}` : ''}`)

@@ -15,6 +15,20 @@ function iso(value: unknown): string | null {
 }
 function number(value: unknown): number | undefined { return typeof value === 'number' && Number.isFinite(value) ? value : undefined }
 
+const FIT_EPOCH_MS = Date.UTC(1989, 11, 31)
+/** Monitoring messages often carry only a 16-bit `timestamp16`; resolve it against the last full timestamp. */
+function resolveMonitoringTimestamps(messages: Mesg[]): (string | null)[] {
+  let lastSeconds: number | null = null
+  return messages.map(msg => {
+    const full = iso(msg.timestamp)
+    if (full) { lastSeconds = Math.floor((Date.parse(full) - FIT_EPOCH_MS) / 1000); return full }
+    const short = number(msg.timestamp16)
+    if (short === undefined || lastSeconds === null) return null
+    lastSeconds += (short - (lastSeconds & 0xffff)) & 0xffff
+    return new Date(FIT_EPOCH_MS + lastSeconds * 1000).toISOString()
+  })
+}
+
 export function decodeFit(bytes: Uint8Array, source: SourceRef): DecodedFit {
   const decoder = new Decoder(Stream.fromBuffer(Buffer.from(bytes)))
   if (!decoder.isFIT() || !decoder.checkIntegrity()) throw new Error(`Invalid FIT file: ${source.originalName}`)
@@ -38,11 +52,22 @@ export function decodeFit(bytes: Uint8Array, source: SourceRef): DecodedFit {
     activities.push(activity)
   }
   if (activities.length) coverage.push({ kind: 'activity', state: 'available' })
-  for (const msg of messages.monitoringMesgs ?? []) {
-    const timestamp = iso(msg.timestamp)
+  const monitoring = messages.monitoringMesgs ?? []
+  const monitoringTimes = resolveMonitoringTimestamps(monitoring)
+  for (const [index, msg] of monitoring.entries()) {
+    const timestamp = monitoringTimes[index]
     if (!timestamp) continue
     for (const [field, kind, unit] of [['activeCalories', 'active_calories', 'kcal'], ['distance', 'monitor_distance', 'm'], ['activeTime', 'active_time', 'seconds']] as const) {
       const value = number(msg[field]); if (value !== undefined) health.push({ kind, timestamp, value, unit, sourceHash: source.sha256 })
+    }
+    // Garmin reports steps as a running daily total per activity type (walking, running, ...).
+    const steps = number(msg.steps)
+    if (steps !== undefined && steps >= 0) health.push({ kind: 'steps', timestamp, value: steps, unit: 'steps', sourceHash: source.sha256, activityType: String(msg.activityType ?? 'unknown') })
+    const heartRate = number(msg.heartRate)
+    if (heartRate !== undefined && heartRate >= 20 && heartRate <= 250) health.push({ kind: 'heart_rate', timestamp, value: heartRate, unit: 'bpm', sourceHash: source.sha256 })
+    for (const [field, kind] of [['moderateActivityMinutes', 'moderate_intensity_minutes'], ['vigorousActivityMinutes', 'vigorous_intensity_minutes']] as const) {
+      const value = number(msg[field])
+      if (value !== undefined && value > 0 && value <= 1440) health.push({ kind, timestamp, value, unit: 'minutes', sourceHash: source.sha256 })
     }
   }
   for (const msg of messages.stressLevelMesgs ?? []) {

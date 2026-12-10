@@ -18,6 +18,15 @@ function createWindow(): void {
   if (process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
   window.on('close', event => { if (!quitting && tray) { event.preventDefault(); window?.hide() } })
+  window.webContents.on('console-message', event => {
+    console.log(`[renderer] ${event.message}`)
+  })
+  window.webContents.on('render-process-gone', (_event, details) => {
+    console.error('[renderer] gone', details.reason, details.exitCode)
+  })
+  window.webContents.on('unresponsive', () => {
+    console.error('[renderer] unresponsive')
+  })
 }
 void app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)

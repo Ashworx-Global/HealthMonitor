@@ -3,7 +3,8 @@ import type { ArchiveConfig, DayData, ImportReport } from '../shared/archive'
 import { ActivityChart } from './components/ActivityChart'
 import { TitleBar } from './components/TitleBar'
 import { HealthChart } from './components/HealthChart'
-import { activitySeries, healthSeries } from './metrics'
+import { activitySeries, healthSeries, heartSeries, intensitySeries, stepSeries } from './metrics'
+import { HeartRateChart, IntensityChart, StepsChart } from './components/DailyCharts'
 
 interface Status { archiveRoot: string; archiveAvailable: boolean; watchRoot: string | null; sourceFolder?: string | null; lastImport: ImportReport | null; cloudSyncConfirmed: false; googleBackup?: ArchiveConfig['googleBackup'] | null }
 interface DashboardProps { days: DayData[]; selected: DayData | null; summary: string | null; status: Status | null; error: string | null; onSelect: (day: string) => void; onImport: () => void; onSettings?: () => void; onGuide?: () => void }
@@ -11,6 +12,9 @@ export function Dashboard({ days, selected, summary, status, error, onSelect, on
   const distance = activitySeries(days).reduce((sum, point) => sum + (point.value ?? 0), 0)
   const activities = new Set(days.flatMap(day => day.activities.map(activity => `${activity.sport}|${activity.startedAt}`))).size
   const heart = healthSeries(days, 'stress')
+  const steps = stepSeries(days)
+  const heartRate = heartSeries(days)
+  const intensity = intensitySeries(days)
   const latest = days[0]?.day
   return <div className="app-shell">
     <aside className="sidebar"><div className="logo"><span className="logo-mark">◈</span><span>Garmin<span className="logo-light">Data</span></span></div>
@@ -25,6 +29,7 @@ export function Dashboard({ days, selected, summary, status, error, onSelect, on
       <section className="metrics-grid" aria-label="Archive highlights"><div className="metric-card"><span>ARCHIVED DAYS</span><strong>{days.length}</strong><small>Days in your Drive archive</small></div><div className="metric-card"><span>TOTAL ACTIVITIES</span><strong>{activities}</strong><small>Recorded sessions</small></div><div className="metric-card"><span>DISTANCE RECORDED</span><strong>{distance.toFixed(1)} <em>km</em></strong><small>Across archived activities</small></div><div className="metric-card"><span>MOST RECENT</span><strong className="metric-date">{latest?.slice(5) ?? '—'}</strong><small>{latest ?? 'No archive data yet'}</small></div></section>
       <div className="two-column"><section className="panel"><div className="panel-head"><div><span className="section-kicker">ACTIVITY / TRENDS</span><h2>Distance over time</h2></div><span className="panel-unit">kilometers</span></div>{days.length ? <ActivityChart data={activitySeries(days)} /> : <div className="empty-chart">Import your watch to see your activity trend.</div>}</section>
         <section className="panel"><div className="panel-head"><div><span className="section-kicker">HEALTH / COVERAGE</span><h2>Stress readings</h2></div><span className="panel-unit">available data only</span></div>{heart.some(p => p.value !== null) ? <HealthChart data={heart} label="Stress reading" /> : <div className="empty-chart">No verified stress values in this archive yet. Missing values are not zero.</div>}<p className="coverage-note">Sleep and health data appear only when the FIT files contain metrics we can verify.</p></section></div>
+      <div className="three-column"><section className="panel"><div className="panel-head"><div><span className="section-kicker">DAILY / MOVEMENT</span><h2>Steps</h2></div><span className="panel-unit">per day</span></div>{steps.some(p => p.value !== null) ? <StepsChart data={steps} /> : <div className="empty-chart">No step counts in this archive yet. Steps come from the watch’s Monitor files.</div>}</section><section className="panel"><div className="panel-head"><div><span className="section-kicker">DAILY / HEART</span><h2>Heart rate</h2></div><span className="panel-unit">bpm</span></div>{heartRate.some(p => p.average !== null || p.resting !== null) ? <HeartRateChart data={heartRate} /> : <div className="empty-chart">No all-day heart rate in this archive yet. Missing values are not zero.</div>}</section><section className="panel"><div className="panel-head"><div><span className="section-kicker">DAILY / EFFORT</span><h2>Intensity minutes</h2></div><span className="panel-unit">vigorous counts double</span></div>{intensity.some(p => p.moderate !== null) ? <IntensityChart data={intensity} /> : <div className="empty-chart">No intensity minutes in this archive yet.</div>}</section></div>
       <section className="panel daily-panel"><div className="panel-head"><div><span className="section-kicker">DAILY JOURNAL</span><h2>{selected ? selected.day : 'Select a day'}</h2></div><span className="panel-unit">source-backed</span></div>
         {selected ? <div className="daily-columns"><div><h3>Recorded on this day</h3>{selected.activities.length ? selected.activities.map(a => <div className="activity-entry" key={a.id}><strong>{a.sport}</strong><span>{a.distanceMeters === undefined ? 'Distance unavailable' : `${(a.distanceMeters / 1000).toFixed(2)} km`} · {(a.durationSeconds / 60).toFixed(0)} min</span></div>) : <p className="subtle">No activities in these files.</p>}
           <h3>Data coverage</h3>{selected.coverage.length ? selected.coverage.map((c, i) => <div className="coverage-entry" key={`${c.kind}-${i}`}>{c.kind.replaceAll('_', ' ')} <span>{c.state}</span></div>) : <p className="subtle">No health records extracted.</p>}

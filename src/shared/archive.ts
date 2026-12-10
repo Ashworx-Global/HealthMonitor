@@ -25,7 +25,11 @@ export interface Activity {
   calories?: number; ascentMeters?: number; averageSpeedMetersPerSecond?: number
   sourceHash?: string
 }
-export interface HealthMetric { kind: string; timestamp: string; value: number; unit: string; sourceHash: string }
+export interface HealthMetric {
+  kind: string; timestamp: string; value: number; unit: string; sourceHash: string
+  /** Garmin monitoring activity type for cumulative counters such as steps. */
+  activityType?: string
+}
 export interface TimestampedObservation { timestamp: string; kind: string; value: number; unit: string }
 export interface DayData {
   schemaVersion: 1; day: string; activities: Activity[]; health: HealthMetric[]
