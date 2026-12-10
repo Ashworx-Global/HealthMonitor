@@ -16,8 +16,47 @@ export interface ArchiveConfig {
   sourceFolder?: string
   googleBackup: GoogleBackupConfig
   ai?: { endpoint: string; model: string; keyRef: string }
+  hevy?: HevySettings
 }
-export interface SourceRef { sha256: string; sourcePath: string; originalName: string; kind: string }
+/** Hevy gym-log import. Only the NAME of the environment variable holding the API key is stored, never the key. */
+export interface HevySettings {
+  /** Environment variable holding a Hevy Pro API key, e.g. HEVY_API_KEY. */
+  keyRef?: string
+  /** Folder watched for Hevy CSV exports (Settings → Export data in the Hevy app). */
+  csvFolder?: string
+}
+export interface SourceRef {
+  sha256: string; sourcePath: string; originalName: string
+  /** Garmin: the watch folder (Activity, Monitor…). Hevy: 'hevy-api' or 'hevy-csv'. */
+  kind: string
+  /** Which app produced the file. Absent on older Garmin entries, which means 'garmin'. */
+  source?: 'garmin' | 'hevy'
+}
+export const isHevySource = (source: SourceRef): boolean => source.source === 'hevy' || source.kind.startsWith('hevy')
+export interface StrengthSet {
+  index: number
+  /** Hevy set type: normal, warmup, dropset or failure. */
+  type: string
+  weightKg?: number; reps?: number; distanceMeters?: number; durationSeconds?: number; rpe?: number
+}
+export interface StrengthExercise { title: string; notes?: string; templateId?: string; supersetId?: number; sets: StrengthSet[] }
+/** A gym workout logged in Hevy, normalized from the API or a CSV export. */
+export interface StrengthWorkout {
+  source: 'hevy'
+  /** Hevy workout UUID (API) or a stable hash of title and start time (CSV, which has no IDs). */
+  workoutId: string
+  origin: 'api' | 'csv'
+  title: string; description?: string
+  startedAt: string; endedAt: string
+  /** Hevy's last-modified time; the CSV export does not include it. */
+  updatedAt?: string
+  exercises: StrengthExercise[]
+  totalSets: number; totalReps: number
+  /** Sum of weight × reps over every set that has both, in kilograms. */
+  volumeKg: number
+  /** SHA-256 of the archived raw payload this was read from. */
+  sourceHash: string
+}
 export interface Coverage { kind: string; state: 'available' | 'unsupported' | 'missing'; reason?: string }
 export interface Activity {
   id: string; sport: string; startedAt: string; durationSeconds: number
@@ -26,6 +65,10 @@ export interface Activity {
   sourceHash?: string
   /** Number of GPS points in this activity's route file, when it has one. */
   trackPoints?: number
+  /** 'hevy' for a workout logged only in Hevy; absent for watch-recorded activities. */
+  source?: 'garmin' | 'hevy'
+  /** Sets and reps from Hevy, attached to the matching watch session or to a Hevy-only activity. */
+  workout?: StrengthWorkout
 }
 export interface HealthMetric {
   kind: string; timestamp: string; value: number; unit: string; sourceHash: string
@@ -45,6 +88,13 @@ export interface ImportReport {
   ai?: AiReport
 }
 export interface ReprocessReport { days: number; updated: number; files: number; errors: string[] }
+export interface HevySyncReport {
+  imported: number; updated: number; unchanged: number; deleted: number; pending: number; errors: string[]
+  /** What was read: the Hevy API and/or CSV exports. Empty when Hevy is not configured. */
+  sources: ('api' | 'csv')[]
+  /** CSV files read. */
+  files: number
+}
 export interface InsightOutcome { ok: boolean; reason?: string; summary?: string | null }
 
 /** [latitude, longitude, seconds since activity start, heart rate (bpm) or null, altitude (m) or null] */

@@ -61,9 +61,27 @@ Settings → *Google Drive backup* enables a mirror of the archive into your Goo
 
 For now, use **Mounted Drive**, which is fully functional. Both modes are verified by SHA-256 and never delete anything.
 
+## Hevy gym log
+
+GarminData can back up gym workouts logged in the [Hevy](https://www.hevyapp.com/) app and show them beside your watch data. Settings → *Hevy gym log* has two independent routes — use either or both:
+
+**Hevy API (Hevy Pro account).** Hevy's public API ([developers.hevy.com](https://developers.hevy.com/)) requires a Pro subscription. In the Hevy app go to **Settings → Developer → API Key**, then:
+
+1. Put the key in an environment variable, never in the app (e.g. `export HEVY_API_KEY="..."` on Linux/macOS, or *Edit environment variables for your account* on Windows). Restart GarminData afterwards.
+2. In Settings, enter the variable's **name** (e.g. `HEVY_API_KEY`), not the key.
+3. Press **Sync now**. The first sync pulls every workout (paginated, 10 at a time per Hevy's limit); later syncs ask only for what changed since the last sync via Hevy's `/workouts/events` endpoint, including deletions.
+
+**Hevy CSV export (any account, including free).** In the Hevy app: **Settings → Export & Import data → Export workouts**. Either:
+- Pick the exported file once with **Import CSV…**, or
+- Set a **CSV export folder** in Settings and drop exports there; GarminData watches it (checked roughly once a minute) and imports new or changed files automatically, and also scans it on **Sync now**.
+
+Both routes archive the raw payload (the JSON Hevy returned, or the matching CSV rows) immutably under that day's `raw/` folder, verified by SHA-256 like FIT files, and are included in the Google Drive mirror. A Hevy workout that overlaps a watch-recorded session (by at least half the shorter one's duration, or 10 minutes) is shown as one activity — heart rate from the watch, exercises and sets from Hevy — instead of two. A workout with no matching watch session becomes its own "strength" activity. Editing or deleting a workout in Hevy (API route only) updates or removes it on the next sync; CSV exports have no IDs, so re-importing the same file does not duplicate workouts but cannot detect a deletion from Hevy's side.
+
+**What Hevy does not provide:** no GPS or heart-rate data from the workout itself (Hevy does not record either) — the watch is still the heart-rate source for a matched session. The CSV export has no stable workout ID or `updated_at`, so CSV-only syncing cannot tell an edit from a new workout with the same title and time; it is deduplicated by title + start + end time instead. Body-weight sets with no logged weight contribute reps but not volume.
+
 ## Archive structure
 
-Each `GarminData/YYYY/MM/DD/` includes `raw/<sha256>-<original>.fit`, `data/day.json`, `manifest.json`, and `summary.md`. JSON schema version 1 contains `activities`, `health`, `coverage`, and `sources`. Source FIT files may be copied into more than one day for an overnight activity. Original FIT data is authoritative; unknown FIT message names and unsupported coverage are recorded without invented values. The summary has a managed region; text outside its markers survives regeneration. The parser can identify some sparse Garmin sleep-level events, but cannot verify total sleep duration from them. Missing metrics are not zeros.
+Each `GarminData/YYYY/MM/DD/` includes `raw/<sha256>-<original>.fit` (or `-hevy-<id>.json` / `-hevy-<id>.csv` for Hevy payloads), `data/day.json`, `manifest.json`, and `summary.md`. JSON schema version 1 contains `activities`, `health`, `coverage`, and `sources`; each source and activity carries a `kind`/`source` field so Hevy entries (`hevy-api`, `hevy-csv`) are distinguishable from Garmin FIT ones. A top-level `hevy-sync.json` in the archive root tracks the API sync cursor and which day each Hevy workout is filed under; it is managed by the app, not by hand. Source FIT files may be copied into more than one day for an overnight activity. Original FIT data is authoritative; unknown FIT message names and unsupported coverage are recorded without invented values. The summary has a managed region; text outside its markers survives regeneration. The parser can identify some sparse Garmin sleep-level events, but cannot verify total sleep duration from them. Missing metrics are not zeros.
 
 Decoded daily health metrics: steps (running totals per activity type, summed from each type's daily peak), all-day heart rate, resting heart rate, stress, respiration, and moderate/vigorous intensity minutes (vigorous counted double, Garmin's convention). Monitor readings stored with Garmin's compressed 16-bit timestamps are resolved against the preceding full timestamp. Re-importing an already archived day backfills newly supported metrics.
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { DayData } from '../../shared/archive'
+import type { DayData, StrengthSet, StrengthWorkout } from '../../shared/archive'
+import { iconSport } from './CalendarNav'
 import { existingInsights } from '../../shared/summary'
 import { RouteMap } from './RouteMap'
 import { SportIcon } from './SportIcon'
@@ -23,6 +24,28 @@ function longDate(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
+function setLabel(set: StrengthSet): string {
+  const parts: string[] = []
+  if (set.weightKg !== undefined) parts.push(`${set.weightKg} kg`)
+  if (set.reps !== undefined) parts.push(`${set.weightKg !== undefined ? '× ' : ''}${set.reps}${set.weightKg === undefined ? ' reps' : ''}`)
+  if (set.durationSeconds !== undefined) parts.push(`${set.durationSeconds} s`)
+  if (set.distanceMeters !== undefined) parts.push(`${set.distanceMeters} m`)
+  return parts.join(' ') || '—'
+}
+/** Exercises and sets of a Hevy workout. */
+export function WorkoutDetail({ workout }: { workout: StrengthWorkout }) {
+  return <div className="workout-detail">
+    <div className="workout-head"><strong>{workout.title}</strong><small>{workout.exercises.length} exercises · {workout.totalSets} sets · {workout.totalReps} reps · {workout.volumeKg.toLocaleString()} kg volume</small></div>
+    {workout.description && <p className="subtle">{workout.description}</p>}
+    <table className="workout-table"><thead><tr><th scope="col">Exercise</th><th scope="col">Sets</th></tr></thead><tbody>
+      {workout.exercises.map((exercise, i) => <tr key={`${exercise.title}-${i}`}>
+        <th scope="row">{exercise.title}{exercise.notes && <small>{exercise.notes}</small>}</th>
+        <td>{exercise.sets.map((set, j) => <span key={j} className={`set-chip set-${set.type}`} title={set.type + (set.rpe !== undefined ? ` · RPE ${set.rpe}` : '')}>{setLabel(set)}</span>)}</td>
+      </tr>)}
+    </tbody></table>
+  </div>
+}
+
 /** The selected day, in tabs: its Markdown summary, what was recorded, and the route map beside the AI commentary. */
 export function DayJournal({ selected, summary, insight, onGenerateInsights, onSettings, tab: controlled, onTab }: Props) {
   const [own, setOwn] = useState<JournalTab>('summary')
@@ -39,7 +62,7 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
   return <section className="panel daily-panel" aria-label="Daily journal">
     <div className="panel-head">
       <div><span className="section-kicker">DAILY JOURNAL</span><h2>{selected ? longDate(selected.day) : 'Select a day in the calendar'}</h2></div>
-      {selected && <div className="day-badges">{selected.activities.map(a => <span key={a.id} className="day-badge" title={a.sport}><SportIcon sport={a.sport} size={13} /> {a.sport}</span>)}</div>}
+      {selected && <div className="day-badges">{selected.activities.map(a => <span key={a.id} className="day-badge" title={a.sport}><SportIcon sport={iconSport(a)} size={13} /> {a.workout ? a.workout.title : a.sport}</span>)}</div>}
     </div>
     {!selected ? <div className="empty-chart">Pick a day in the calendar to see its readings.</div> : <>
       <div className="tabs" role="tablist" aria-label="Day views">
@@ -56,16 +79,17 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
         <div>
           <h3>Recorded on this day</h3>
           {selected.activities.length ? selected.activities.map(a => <div className="activity-entry" key={a.id}>
-            <strong><SportIcon sport={a.sport} size={14} /> {a.sport}{(a.trackPoints ?? 0) > 1 && <span className="route-badge">⌖ route</span>}</strong>
-            <span>{a.distanceMeters === undefined ? 'Distance unavailable' : `${(a.distanceMeters / 1000).toFixed(2)} km`} · {(a.durationSeconds / 60).toFixed(0)} min{a.avgHeartRateBpm !== undefined ? ` · ${a.avgHeartRateBpm} bpm avg` : ''}{a.calories !== undefined ? ` · ${a.calories} kcal` : ''}</span>
+            <strong><SportIcon sport={iconSport(a)} size={14} /> {a.sport}{(a.trackPoints ?? 0) > 1 && <span className="route-badge">⌖ route</span>}{a.workout && <span className="route-badge">{a.source === 'hevy' ? 'Hevy' : 'Watch + Hevy'}</span>}</strong>
+            <span>{a.distanceMeters === undefined ? (a.source === 'hevy' ? 'Logged in Hevy, no watch recording' : 'Distance unavailable') : `${(a.distanceMeters / 1000).toFixed(2)} km`} · {(a.durationSeconds / 60).toFixed(0)} min{a.avgHeartRateBpm !== undefined ? ` · ${a.avgHeartRateBpm} bpm avg` : ''}{a.calories !== undefined ? ` · ${a.calories} kcal` : ''}</span>
+            {a.workout && <WorkoutDetail workout={a.workout} />}
           </div>) : <p className="subtle">No activities in these files.</p>}
           <h3>Data coverage</h3>
           {selected.coverage.length ? selected.coverage.map((c, i) => <div className="coverage-entry" key={`${c.kind}-${i}`}>{c.kind.replaceAll('_', ' ')} <span>{c.state}</span></div>) : <p className="subtle">No health records extracted.</p>}
           {!!selected.observations?.filter(o => o.kind.startsWith('sleep_level:')).length && <p className="subtle">{selected.observations.filter(o => o.kind.startsWith('sleep_level:')).length} sleep-level event(s) decoded · not a verified total sleep duration.</p>}
         </div>
         <div>
-          <h3>Original FIT backups</h3>
-          {selected.sources.map(s => <div className="source-entry" key={s.sha256} title={s.sourcePath}>{s.originalName}<small>{s.kind} · SHA-256 {s.sha256.slice(0, 12)}…</small></div>)}
+          <h3>Original backups</h3>
+          {selected.sources.map(s => <div className="source-entry" key={s.sha256} title={s.sourcePath}>{s.originalName}<small>{s.source === 'hevy' || s.kind.startsWith('hevy') ? `Hevy ${s.kind === 'hevy-csv' ? 'CSV' : 'API'}` : s.kind} · SHA-256 {s.sha256.slice(0, 12)}…</small></div>)}
         </div>
       </div>}
 

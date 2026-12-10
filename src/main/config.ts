@@ -68,6 +68,10 @@ export async function loadConfig(userData: string): Promise<ArchiveConfig> {
       apiSecretRef: typeof g?.apiSecretRef === 'string' && g.apiSecretRef.trim() ? g.apiSecretRef.trim() : undefined,
     },
   }
+  const hevy = settings.hevy && typeof settings.hevy === 'object' ? settings.hevy as Record<string, unknown> : undefined
+  const hevyKeyRef = typeof hevy?.keyRef === 'string' && hevy.keyRef.trim() ? hevy.keyRef.trim() : undefined
+  const hevyCsvFolder = typeof hevy?.csvFolder === 'string' && hevy.csvFolder.trim() ? hevy.csvFolder.trim() : undefined
+  if (hevyKeyRef || hevyCsvFolder) config.hevy = { keyRef: hevyKeyRef, csvFolder: hevyCsvFolder }
   if (ai && typeof ai.endpoint === 'string' && typeof ai.model === 'string' && typeof ai.keyRef === 'string')
     config.ai = { endpoint: ai.endpoint, model: ai.model, keyRef: ai.keyRef }
   return config
@@ -80,9 +84,10 @@ function defaultArchiveRoot(): string {
 }
 
 export async function saveConfig(userData: string, config: ArchiveConfig): Promise<void> {
-  const { archiveRoot, timeZone, ai, googleBackup, sourceFolder } = config
+  const { archiveRoot, timeZone, ai, googleBackup, sourceFolder, hevy } = config
   const payload = {
     archiveRoot, timeZone, ai, sourceFolder,
+    hevy: hevy && (hevy.keyRef || hevy.csvFolder) ? { keyRef: hevy.keyRef, csvFolder: hevy.csvFolder } : undefined,
     googleBackup: googleBackup ? { enabled: googleBackup.enabled, mode: googleBackup.mode, root: googleBackup.root, apiClientId: googleBackup.apiClientId, apiSecretRef: googleBackup.apiSecretRef } : undefined,
   }
   await writeFile(join(userData, 'settings.json'), JSON.stringify(payload, null, 2))

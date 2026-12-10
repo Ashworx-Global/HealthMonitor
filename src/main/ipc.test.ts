@@ -43,6 +43,18 @@ it('explains exactly which AI setting is wrong and accepts the base API URL', as
   const saved = validateSettings({ ai: { ...ok, endpoint: ' https://openrouter.ai/api/v1 ' } })
   expect(saved.ai?.endpoint).toBe('https://openrouter.ai/api/v1/chat/completions')
 })
+it('validates Hevy settings: rejects a pasted key or relative CSV folder, accepts a variable name and absolute folder', async () => {
+  const { validateHevySettings } = await import('./ipc')
+  expect(validateHevySettings({ keyRef: 'HEVY_API_KEY' })).toEqual({ keyRef: 'HEVY_API_KEY', csvFolder: undefined })
+  expect(validateHevySettings({ csvFolder: '/home/user/HevyExports' })).toEqual({ keyRef: undefined, csvFolder: '/home/user/HevyExports' })
+  expect(validateHevySettings({})).toBeUndefined()
+  expect(validateHevySettings({ keyRef: '' })).toBeUndefined()
+  expect(() => validateHevySettings({ keyRef: 'abcdef12-3456-7890-abcd-ef1234567890' })).toThrow(/looks like an API key/)
+  expect(() => validateHevySettings({ keyRef: 'hevy_api_key' })).toThrow(/capital letters/)
+  expect(() => validateHevySettings({ csvFolder: 'relative/folder' })).toThrow(/absolute path/)
+  expect(() => validateHevySettings({ bogus: 'x' } as never)).toThrow(/Invalid Hevy settings/)
+  expect(validateSettings({ hevy: { keyRef: 'HEVY_API_KEY' } }).hevy).toEqual({ keyRef: 'HEVY_API_KEY', csvFolder: undefined })
+})
 it('rejects a model display name in place of a model ID', async () => {
   const { validateAiSettings } = await import('./ipc')
   const base = { endpoint: 'https://openrouter.ai/api/v1/chat/completions', keyRef: 'OPENROUTER_API' }

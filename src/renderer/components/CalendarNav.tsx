@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { DayData } from '../../shared/archive'
+import type { Activity, DayData } from '../../shared/archive'
 import { SportIcon } from './SportIcon'
 
+/** Sport used for an activity's icon: Hevy workouts are strength training. */
+export const iconSport = (activity: Activity): string => activity.workout ? 'strength' : activity.sport
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 const monthKey = (day: string): string => day.slice(0, 7)
 function shiftMonth(key: string, by: number): string {
@@ -40,14 +42,15 @@ export function CalendarNav({ days, selected, onSelect }: { days: DayData[]; sel
         const data = byDay.get(day)
         const n = Number(day.slice(8))
         if (!data) return <span key={day} className="calendar-day empty">{n}</span>
-        const sports = [...new Set(data.activities.map(a => a.sport))]
-        const title = data.activities.length ? `${day}: ${data.activities.map(a => a.sport).join(', ')}` : `${day}: health data`
+        // A gym visit logged in Hevy shows the strength icon even when the watch recorded it as cardio or "generic".
+        const sports = [...new Set(data.activities.map(iconSport))]
+        const title = data.activities.length ? `${day}: ${data.activities.map(a => a.workout ? `${a.workout.title} (Hevy)` : a.sport).join(', ')}` : `${day}: health data`
         return <button type="button" key={day} title={title} className={`calendar-day has-data${data.activities.length ? ' has-activity' : ''}${selected === day ? ' selected' : ''}`} onClick={() => onSelect(day)}>
           <span className="calendar-date">{n}</span>
           {sports.length ? <span className="calendar-icons"><SportIcon sport={sports[0]} size={13} />{data.activities.length > 1 && <span className="calendar-more">{data.activities.length}</span>}</span> : <span className="calendar-dot" />}
         </button>
       })}
     </div>
-    <div className="calendar-legend"><span><SportIcon sport="cycling" size={11} /> activity</span><span><span className="calendar-dot" /> health data</span></div>
+    <div className="calendar-legend"><span><SportIcon sport="cycling" size={11} /> activity</span><span><SportIcon sport="strength" size={11} /> gym (Hevy)</span><span><span className="calendar-dot" /> health data</span></div>
   </div>
 }

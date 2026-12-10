@@ -19,7 +19,7 @@ const SYSTEM_PROMPT = [
 function safeDay(day: DayData) {
   return {
     day: day.day,
-    activities: day.activities.map(a => ({ sport: a.sport, durationSeconds: a.durationSeconds, distanceMeters: a.distanceMeters, avgHeartRateBpm: a.avgHeartRateBpm, calories: a.calories, ascentMeters: a.ascentMeters })),
+    activities: day.activities.map(a => ({ sport: a.sport, durationSeconds: a.durationSeconds, distanceMeters: a.distanceMeters, avgHeartRateBpm: a.avgHeartRateBpm, calories: a.calories, ascentMeters: a.ascentMeters, ...(a.workout ? { strengthSets: a.workout.totalSets, strengthVolumeKg: a.workout.volumeKg } : {}) })),
     health: summarizeDay(day),
     coverage: day.coverage.map(c => ({ kind: c.kind, state: c.state })),
   }

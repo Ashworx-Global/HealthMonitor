@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ActivityTrack, ArchiveConfig, ArchiveState, DayData, ImportReport, InsightOutcome, ReprocessReport } from '../shared/archive'
+import type { ActivityTrack, ArchiveConfig, ArchiveState, DayData, HevySyncReport, ImportReport, InsightOutcome, ReprocessReport } from '../shared/archive'
 import type { MirrorReport } from '../main/backup'
 import type { ModelListResult } from '../main/summary/models'
 
@@ -17,6 +17,10 @@ export interface GarminBridge {
   settings(): Promise<ArchiveConfig>
   saveSettings(partial: Partial<ArchiveConfig>): Promise<ArchiveConfig>
   detectGoogleDrive(): Promise<{ mounts: string[] }>
+  /** Pull workouts from the Hevy API and the watched CSV folder. */
+  syncHevy(): Promise<HevySyncReport>
+  /** Open a file picker for a Hevy CSV export and import it; null when cancelled. */
+  importHevyCsv(): Promise<HevySyncReport | null>
   mirrorToGoogle(): Promise<MirrorReport>
 }
 export interface WindowControlsBridge {
@@ -49,7 +53,9 @@ const api: GarminBridge = {
   generateInsights: day => ipcRenderer.invoke('garmin:generateInsights', day),
   settings: () => ipcRenderer.invoke('garmin:settings'), saveSettings: partial => ipcRenderer.invoke('garmin:saveSettings', partial),
   mirrorToGoogle: () => ipcRenderer.invoke('garmin:mirrorToGoogle'),
-  detectGoogleDrive: () => ipcRenderer.invoke('garmin:detectGoogleDrive')
+  detectGoogleDrive: () => ipcRenderer.invoke('garmin:detectGoogleDrive'),
+  syncHevy: () => ipcRenderer.invoke('garmin:syncHevy'),
+  importHevyCsv: () => ipcRenderer.invoke('garmin:importHevyCsv')
 }
 contextBridge.exposeInMainWorld('garmin', api)
 contextBridge.exposeInMainWorld('garminWindow', windowControls)

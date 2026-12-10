@@ -4,6 +4,7 @@ import { startDeviceWatcher } from './device/watch'
 import { importDevice } from './import/importer'
 import { loadConfig } from './config'
 import { registerIpc } from './ipc'
+import { startHevyCsvWatcher } from './hevy/import'
 import type { ImportReport } from '../shared/archive'
 
 let window: BrowserWindow | null = null
@@ -50,5 +51,9 @@ void app.whenReady().then(async () => {
     lastReport = await importDevice(root, await loadConfig(app.getPath('userData')))
     if (lastReport.pending) throw new Error('Import awaiting Drive')
   })
-  app.on('before-quit', () => { quitting = true; stop() })
+  // The renderer re-reads the archive every 30 s, so new Hevy days appear without a signal.
+  const stopHevy = startHevyCsvWatcher(() => loadConfig(app.getPath('userData')), report => {
+    console.log(`[hevy] CSV folder: ${report.imported} new, ${report.updated} updated, ${report.unchanged} unchanged, ${report.errors.length} errors`)
+  })
+  app.on('before-quit', () => { quitting = true; stop(); stopHevy() })
 })
