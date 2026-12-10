@@ -1,16 +1,6 @@
-const start = '<!-- garmin-data:start -->'
-const end = '<!-- garmin-data:end -->'
-const aiHeading = '## AI commentary (not medical advice)'
+import { AI_HEADING as aiHeading, SUMMARY_END as end, SUMMARY_START as start, existingInsights } from '../../shared/summary'
 
-/** The AI commentary currently inside the managed block, if any. */
-export function existingInsights(summary: string | null): string | null {
-  if (!summary) return null
-  const from = summary.indexOf(start), to = summary.indexOf(end)
-  if (from < 0 || to < from) return null
-  const block = summary.slice(from, to)
-  const at = block.indexOf(aiHeading)
-  return at < 0 ? null : block.slice(at + aiHeading.length).trim() || null
-}
+export { existingInsights }
 
 /**
  * Rewrite the managed block of a day summary. Text outside the markers survives.

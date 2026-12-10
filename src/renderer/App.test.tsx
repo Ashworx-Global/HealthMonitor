@@ -12,15 +12,16 @@ it('shows archive unavailable without pretending local staged files are loaded',
 })
 it('shows day source and Markdown alongside unverified cloud-sync status', () => {
   const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary="# My ride" status={{ archiveRoot: 'G:\\My Drive\\GarminData', archiveAvailable: true, watchRoot: 'E:\\', lastImport: { imported: 1, unchanged: 0, pending: 0, errors: [] }, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} />)
-  expect(html).toContain('ride.fit')
   expect(html).toContain('My ride')
+  const details = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary="# My ride" status={null} error={null} onSelect={() => {}} onImport={() => {}} initialTab="details" />)
+  expect(details).toContain('ride.fit')
+  expect(details).toContain('sleep-level event')
   expect(html).toContain('Archive folder ready')
   expect(html).toContain('Settings')
-  expect(html).toContain('sleep-level event')
 })
 it('shows AI failure reasons from the last import and an on-demand insights button', () => {
   const lastImport = { imported: 1, unchanged: 0, pending: 0, errors: [], ai: { written: 0, failures: ['Environment variable OPENROUTER_API_KEY is not set for GarminData.'] } }
-  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary={null} status={{ archiveRoot: '/archive', archiveAvailable: true, watchRoot: null, lastImport, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} onSettings={() => {}} insight={{ busy: false, ok: false, message: 'AI service returned HTTP 401.' }} onGenerateInsights={() => {}} />)
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary={null} status={{ archiveRoot: '/archive', archiveAvailable: true, watchRoot: null, lastImport, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} onSettings={() => {}} insight={{ busy: false, ok: false, message: 'AI service returned HTTP 401.' }} onGenerateInsights={() => {}} initialTab="map" />)
   expect(html).toContain('AI commentary failed:')
   expect(html).toContain('OPENROUTER_API_KEY is not set')
   expect(html).toContain('Generate AI insights')
@@ -67,9 +68,42 @@ it('marks activities with GPS routes and shows the route map for the day', () =>
     { id: 'abc:0', sport: 'cycling', startedAt: '2026-11-07T06:15:29Z', durationSeconds: 3600, distanceMeters: 20000, trackPoints: 900 },
     { id: 'abc:1', sport: 'training', startedAt: '2026-11-07T18:00:00Z', durationSeconds: 1800 },
   ] }
-  const html = renderToStaticMarkup(<Dashboard days={[ride]} selected={ride} summary={null} status={{ archiveRoot: '/a', archiveAvailable: true, watchRoot: null, lastImport: null, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} />)
-  expect(html).toContain('⌖ route')
-  expect(html.match(/⌖ route/g)).toHaveLength(1)
-  expect(html).toContain('Background map')
-  expect(html).toContain('ROUTE')
+  const status = { archiveRoot: '/a', archiveAvailable: true, watchRoot: null, lastImport: null, cloudSyncConfirmed: false as const }
+  const details = renderToStaticMarkup(<Dashboard days={[ride]} selected={ride} summary={null} status={status} error={null} onSelect={() => {}} onImport={() => {}} initialTab="details" />)
+  expect(details.match(/⌖ route/g)).toHaveLength(1)
+  const map = renderToStaticMarkup(<Dashboard days={[ride]} selected={ride} summary={'<!-- garmin-data:start -->\n# x\n\n## AI commentary (not medical advice)\nA calm and steady ride.\n<!-- garmin-data:end -->'} status={status} error={null} onSelect={() => {}} onImport={() => {}} initialTab="map" />)
+  expect(map).toContain('Background map')
+  expect(map).toContain('Colour by heart rate')
+  expect(map).toContain('ROUTE')
+  expect(map).toContain('AI INSIGHTS')
+  expect(map).toContain('A calm and steady ride.')
+
+})
+
+it('lays out tabs at the top of the journal and trends with stress below it', () => {
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary="# Hello" status={null} error={null} onSelect={() => {}} onImport={() => {}} />)
+  expect(html).toContain('role="tablist"')
+  expect(html).toMatch(/aria-selected="true"[^>]*>Summary/)
+  expect(html).toContain('Activities &amp; data')
+  expect(html).toContain('Map &amp; AI insights')
+  expect(html.indexOf('Daily journal')).toBeLessThan(html.indexOf('Stress readings'))
+  expect(html.indexOf('Stress readings')).toBeGreaterThan(html.indexOf('>Trends<'))
+})
+it('shows a calendar with sport icons on activity days, dots on health-only days, and no link on empty days', async () => {
+  const { CalendarNav } = await import('./components/CalendarNav')
+  const days: DayData[] = [
+    { ...day, day: '2026-12-09', activities: [{ id: 'a:0', sport: 'cycling', startedAt: '2026-12-09T05:41:00Z', durationSeconds: 3700 }] },
+    { ...day, day: '2026-12-03', activities: [{ id: 'b:0', sport: 'swimming', startedAt: '2026-12-03T05:00:00Z', durationSeconds: 1800 }, { id: 'c:0', sport: 'training', startedAt: '2026-12-03T17:00:00Z', durationSeconds: 1800 }] },
+    { ...day, day: '2026-12-01', activities: [] },
+  ]
+  const html = renderToStaticMarkup(<CalendarNav days={days} selected="2026-12-09" onSelect={() => {}} />)
+  expect(html).toMatch(/December 2026/)
+  expect(html).toContain('title="2026-12-09: cycling"')
+  expect(html).toContain('sport-cycling')
+  expect(html).toContain('title="2026-12-03: swimming, training"')
+  expect(html).toContain('class="calendar-more">2<')
+  expect(html).toContain('title="2026-12-01: health data"')
+  expect(html).toMatch(/class="calendar-day has-data has-activity selected"/)
+  expect(html.match(/<button[^>]*calendar-day/g)).toHaveLength(3)
+  expect(html).toContain('aria-label="Next month" disabled')
 })

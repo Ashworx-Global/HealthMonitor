@@ -11,7 +11,7 @@ let tray: Tray | null = null
 let quitting = false
 let lastReport: ImportReport | null = null
 function createWindow(): void {
-  window = new BrowserWindow({ width: 1200, height: 800, frame: false, autoHideMenuBar: true, webPreferences: { preload: join(__dirname, '../preload/index.mjs'), contextIsolation: true, nodeIntegration: false, sandbox: false } })
+  window = new BrowserWindow({ width: 1280, height: 860, minWidth: 980, minHeight: 640, frame: false, autoHideMenuBar: true, webPreferences: { preload: join(__dirname, '../preload/index.mjs'), contextIsolation: true, nodeIntegration: false, sandbox: false } })
   const sendMaximized = (value: boolean): void => { window?.webContents.send('window:maximized-changed', value) }
   window.on('maximize', () => sendMaximized(true))
   window.on('unmaximize', () => sendMaximized(false))

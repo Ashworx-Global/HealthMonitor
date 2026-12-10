@@ -1,23 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type * as Leaflet from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { Activity, ActivityTrack } from '../../shared/archive'
+import { HEART_STOPS, heartRange, heartRuns } from '../heartColors'
 
-const TILE_PREF = 'garmin.mapTiles'
-function tilesWanted(): boolean { try { return localStorage.getItem(TILE_PREF) !== 'off' } catch { return true } }
-function rememberTiles(on: boolean): void { try { localStorage.setItem(TILE_PREF, on ? 'on' : 'off') } catch { /* storage unavailable */ } }
+function storedFlag(key: string): boolean { try { return localStorage.getItem(key) !== 'off' } catch { return true } }
+function rememberFlag(key: string, on: boolean): void { try { localStorage.setItem(key, on ? 'on' : 'off') } catch { /* storage unavailable */ } }
 
 function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600), m = Math.round((seconds % 3600) / 60)
   return h ? `${h} h ${m} min` : `${m} min`
 }
 
-/** Draws one activity's GPS route. The background map is optional because it loads tiles from the internet. */
+/**
+ * Draws one activity's GPS route, optionally coloured by heart rate (blue = easy, red = hard) so hard
+ * stretches can be planned around. The background map is optional because it loads tiles from the internet.
+ */
 export function RouteMap({ day, activity }: { day: string; activity: Activity }) {
   const container = useRef<HTMLDivElement>(null)
   const [track, setTrack] = useState<ActivityTrack | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tiles, setTiles] = useState(tilesWanted)
+  const [tiles, setTiles] = useState(() => storedFlag('garmin.mapTiles'))
+  const [byHeart, setByHeart] = useState(() => storedFlag('garmin.mapHeart'))
 
   useEffect(() => {
     let current = true
@@ -28,6 +32,9 @@ export function RouteMap({ day, activity }: { day: string; activity: Activity })
     return () => { current = false }
   }, [day, activity.id])
 
+  const range = useMemo(() => track ? heartRange(track.points) : null, [track])
+  const showHeart = byHeart && range !== null
+
   useEffect(() => {
     if (!track || !container.current) return
     const node = container.current
@@ -36,33 +43,47 @@ export function RouteMap({ day, activity }: { day: string; activity: Activity })
     const stopLinks = (event: MouseEvent): void => { if ((event.target as HTMLElement).closest('a[href^="http"]')) event.preventDefault() }
     // Leaflet touches window on import, so load it only when a map is actually drawn.
     void import('leaflet').then(({ default: L }) => {
-    if (cancelled) return
-    map = L.map(node, { zoomControl: true, attributionControl: true, scrollWheelZoom: false })
-    // OpenStreetMap's standard tiles need no API key; CSS darkens them to match the app.
-    if (tiles) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, className: 'osm-tiles',
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map)
-    const line = track.points.map(p => [p[0], p[1]] as Leaflet.LatLngTuple)
-    L.polyline(line, { color: '#0c1615', weight: 7, opacity: 0.7 }).addTo(map)
-    L.polyline(line, { color: '#a8d7ad', weight: 4, opacity: 0.95 }).addTo(map)
-    L.circleMarker(line[0], { radius: 7, color: '#0c1615', weight: 2, fillColor: '#8bc59c', fillOpacity: 1 }).bindTooltip('Start').addTo(map)
-    L.circleMarker(line[line.length - 1], { radius: 7, color: '#0c1615', weight: 2, fillColor: '#d8b78e', fillOpacity: 1 }).bindTooltip('Finish').addTo(map)
-    map.fitBounds(L.latLngBounds(track.bounds), { padding: [24, 24] })
-    // Attribution links must not navigate the app window.
-    node.addEventListener('click', stopLinks)
+      if (cancelled) return
+      map = L.map(node, { zoomControl: true, attributionControl: true, scrollWheelZoom: false })
+      // OpenStreetMap's standard tiles need no API key; CSS darkens them to match the app.
+      if (tiles) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, className: 'osm-tiles',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(map)
+      const line = track.points.map(p => [p[0], p[1]] as Leaflet.LatLngTuple)
+      L.polyline(line, { color: '#0c1615', weight: 8, opacity: 0.75 }).addTo(map)
+      if (showHeart && range) {
+        for (const run of heartRuns(track.points, range))
+          L.polyline(run.line, { color: run.color, weight: 5, opacity: 0.95 })
+            .bindTooltip(run.bpm === null ? 'No heart-rate reading' : `≈ ${Math.round(run.bpm)} bpm`, { sticky: true })
+            .addTo(map)
+      } else L.polyline(line, { color: '#a8d7ad', weight: 4, opacity: 0.95 }).addTo(map)
+      L.circleMarker(line[0], { radius: 7, color: '#0c1615', weight: 2, fillColor: '#ffffff', fillOpacity: 1 }).bindTooltip('Start').addTo(map)
+      L.circleMarker(line[line.length - 1], { radius: 7, color: '#ffffff', weight: 2, fillColor: '#0c1615', fillOpacity: 1 }).bindTooltip('Finish').addTo(map)
+      map.fitBounds(L.latLngBounds(track.bounds), { padding: [24, 24] })
+      // Attribution links must not navigate the app window.
+      node.addEventListener('click', stopLinks)
     }).catch(cause => setError(`Could not draw the map: ${String(cause)}`))
     return () => { cancelled = true; node.removeEventListener('click', stopLinks); map?.remove() }
-  }, [track, tiles])
+  }, [track, tiles, showHeart, range])
 
   const heart = track?.points.map(p => p[3]).filter((v): v is number => v !== null) ?? []
   const altitudes = track?.points.map(p => p[4]).filter((v): v is number => v !== null) ?? []
   return <div className="route">
     <div className="route-head">
       <div><span className="section-kicker">ROUTE</span><h3>{activity.sport} · {new Date(activity.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</h3></div>
-      <label className="check-row route-toggle" title="Map tiles are downloaded from OpenStreetMap, which reveals the area being viewed. The route itself never leaves your computer."><input type="checkbox" checked={tiles} onChange={e => { setTiles(e.target.checked); rememberTiles(e.target.checked) }} /> Background map</label>
+      <div className="route-toggles">
+        <label className="check-row route-toggle" title="Colour each stretch by heart rate: blue is your easiest effort on this ride, red your hardest"><input type="checkbox" checked={byHeart} disabled={track !== null && range === null} onChange={e => { setByHeart(e.target.checked); rememberFlag('garmin.mapHeart', e.target.checked) }} /> Colour by heart rate</label>
+        <label className="check-row route-toggle" title="Map tiles are downloaded from OpenStreetMap, which reveals the area being viewed. The route itself never leaves your computer."><input type="checkbox" checked={tiles} onChange={e => { setTiles(e.target.checked); rememberFlag('garmin.mapTiles', e.target.checked) }} /> Background map</label>
+      </div>
     </div>
-    {error ? <div className="empty-chart route-empty">{error}</div> : <div ref={container} className="route-map" role="img" aria-label={`GPS route of ${activity.sport} activity`} />}
+    {error ? <div className="empty-chart route-empty">{error}</div> : <div ref={container} className="route-map" role="img" aria-label={`GPS route of ${activity.sport} activity${showHeart ? ', coloured by heart rate' : ''}`} />}
+    {showHeart && range && <div className="heart-legend" aria-label={`Heart rate colour scale from ${range.low} to ${range.high} bpm`}>
+      <span>Easier · {range.low} bpm</span>
+      <span className="heart-legend-bar" style={{ background: `linear-gradient(90deg, ${HEART_STOPS.join(', ')})` }} />
+      <span>{range.high} bpm · Harder</span>
+    </div>}
+    {track && range === null && <p className="subtle">No heart-rate readings on this route, so it cannot be coloured by effort.</p>}
     {track && <div className="route-stats">
       {activity.distanceMeters !== undefined && <span><strong>{(activity.distanceMeters / 1000).toFixed(2)}</strong> km</span>}
       <span><strong>{formatDuration(activity.durationSeconds)}</strong></span>

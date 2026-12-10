@@ -1,39 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ArchiveConfig, ArchiveState, DayData, ImportReport, ReprocessReport } from '../shared/archive'
-import { ActivityChart } from './components/ActivityChart'
 import { TitleBar } from './components/TitleBar'
-import { SummaryMarkdown } from './components/SummaryMarkdown'
 import { ModelPicker } from './components/ModelPicker'
-import { RouteMap } from './components/RouteMap'
-import { HealthChart } from './components/HealthChart'
-import { activitySeries, healthSeries, heartSeries, intensitySeries, stepSeries } from './metrics'
-import { HeartRateChart, IntensityChart, StepsChart } from './components/DailyCharts'
+import { CalendarNav } from './components/CalendarNav'
+import { DayJournal, type InsightState, type JournalTab } from './components/DayJournal'
+import { Trends } from './components/Trends'
 
 interface Status { archiveRoot: string; archiveAvailable: boolean; archiveState?: ArchiveState; watchRoot: string | null; sourceFolder?: string | null; lastImport: ImportReport | null; cloudSyncConfirmed: false; googleBackup?: ArchiveConfig['googleBackup'] | null }
-export interface InsightState { busy: boolean; ok?: boolean; message?: string }
-interface DashboardProps { days: DayData[]; selected: DayData | null; summary: string | null; status: Status | null; error: string | null; onSelect: (day: string) => void; onImport: () => void; onSettings?: () => void; onGuide?: () => void; insight?: InsightState; onGenerateInsights?: () => void; loading?: boolean; archiveErrors?: string[]; reprocess?: { busy: boolean; report?: ReprocessReport; error?: string }; onReprocess?: () => void }
-export function Dashboard({ days, selected, summary, status, error, onSelect, onImport, onSettings, onGuide, insight, onGenerateInsights, loading, archiveErrors, reprocess, onReprocess }: DashboardProps) {
+export type { InsightState }
+interface DashboardProps { days: DayData[]; selected: DayData | null; summary: string | null; status: Status | null; error: string | null; onSelect: (day: string) => void; onImport: () => void; onSettings?: () => void; onGuide?: () => void; insight?: InsightState; onGenerateInsights?: () => void; loading?: boolean; archiveErrors?: string[]; reprocess?: { busy: boolean; report?: ReprocessReport; error?: string }; onReprocess?: () => void; initialTab?: JournalTab }
+export function Dashboard({ days, selected, summary, status, error, onSelect, onImport, onSettings, onGuide, insight, onGenerateInsights, loading, archiveErrors, reprocess, onReprocess, initialTab }: DashboardProps) {
   const ai = status?.lastImport?.ai
-  const routed = selected?.activities.filter(a => (a.trackPoints ?? 0) > 1) ?? []
-  const [routeChoice, setRouteChoice] = useState<string | null>(null)
-  const route = routed.find(a => a.id === routeChoice) ?? routed[0]
+  const [tab, setTab] = useState<JournalTab>(initialTab ?? 'summary')
   const state: ArchiveState | undefined = status ? status.archiveState ?? (status.archiveAvailable ? 'ready' : 'unreachable') : undefined
   const archivePill = state === 'ready' ? `◇ Archive folder ready${status?.googleBackup?.enabled ? ' · Drive mirror on, cloud sync not verified' : ''}` : state === 'not-created' ? '◇ Archive not created yet' : state === 'unreachable' ? '◇ Archive location unreachable · Cloud sync not verified' : '◇ Checking archive…'
   const canImport = Boolean(status?.watchRoot || status?.sourceFolder)
-  const distance = activitySeries(days).reduce((sum, point) => sum + (point.value ?? 0), 0)
-  const activities = new Set(days.flatMap(day => day.activities.map(activity => `${activity.sport}|${activity.startedAt}`))).size
-  const heart = healthSeries(days, 'stress')
-  const steps = stepSeries(days)
-  const heartRate = heartSeries(days)
-  const intensity = intensitySeries(days)
-  const latest = days[0]?.day
   return <div className="app-shell">
-    <aside className="sidebar"><div className="logo"><span className="logo-mark">◈</span><span>Garmin<span className="logo-light">Data</span></span></div>
-      <div className="sidebar-label">YOUR ARCHIVE</div><div className="nav-active">◫ &nbsp; Overview</div>
-      <div className="sidebar-label days-label">RECENT DAYS</div><nav aria-label="Archived days">{days.slice(0, 35).map(day => <button className={selected?.day === day.day ? 'day-link active' : 'day-link'} key={day.day} onClick={() => onSelect(day.day)}><span>◷</span>{day.day}<small>{day.activities.length ? `${day.activities.length} activities` : 'health data'}</small></button>)}</nav>
+    <aside className="sidebar">
+      <div className="logo"><span className="logo-mark">◈</span><span>Garmin<span className="logo-light">Data</span></span></div>
+      <div className="sidebar-label">YOUR CALENDAR</div>
+      {days.length ? <CalendarNav days={days} selected={selected?.day ?? null} onSelect={onSelect} /> : <p className="sidebar-empty">Days appear here after your first import.</p>}
       <div className="sidebar-foot"><div className="drive-dot"/> OWNED BY YOU <small>Files live in your archive folder.</small></div>
     </aside>
-    <main className="content"><header className="topbar"><div><div className="eyebrow">PERSONAL HEALTH ARCHIVE / OVERVIEW</div><h1>Your data, your story<span className="accent">.</span></h1><p className="lede">A clearer view of the days you moved, rested, and kept going.</p></div><div className="header-actions"><button className="settings-button" onClick={onSettings}>⚙ Settings</button><button className="settings-button" onClick={onGuide}>❓ Setup guide</button>{onReprocess && state === 'ready' && <button className="settings-button" disabled={reprocess?.busy} onClick={onReprocess} title="Decode the FIT files already saved in your archive again, adding metrics newer versions understand">{reprocess?.busy ? 'Re-processing…' : '↻ Re-process archive'}</button>}<button className="import-button" onClick={onImport}>↧ &nbsp; Import watch</button></div></header>
+    <main className="content">
+      <header className="topbar"><div><div className="eyebrow">PERSONAL HEALTH ARCHIVE / OVERVIEW</div><h1>Your data, your story<span className="accent">.</span></h1><p className="lede">A clearer view of the days you moved, rested, and kept going.</p></div>
+        <div className="header-actions"><button className="settings-button" onClick={onSettings}>⚙ Settings</button><button className="settings-button" onClick={onGuide}>❓ Setup guide</button>{onReprocess && state === 'ready' && <button className="settings-button" disabled={reprocess?.busy} onClick={onReprocess} title="Decode the FIT files already saved in your archive again, adding metrics newer versions understand">{reprocess?.busy ? 'Re-processing…' : '↻ Re-process archive'}</button>}<button className="import-button" onClick={onImport}>↧ &nbsp; Import watch</button></div></header>
       <div className="status-row"><span className={status?.watchRoot ? 'pill' : 'pill muted'}>{status?.watchRoot ? '● Watch connected' : '○ Watch not connected'}</span><span className="pill muted">{archivePill}</span><span className="archive-path" title={status?.archiveRoot}>⌁ {status?.archiveRoot ?? 'Loading archive…'}</span>{status?.sourceFolder && <span className="pill muted" title={status.sourceFolder}>⇪ Source folder</span>}</div>
       {loading && !days.length && state === 'ready' && <div className="import-status">Loading archive… network drives can take a while the first time.</div>}
       {reprocess?.report && <div className={reprocess.report.errors.length ? 'ai-status failed' : 'ai-status ok'} role="status">Re-processed {reprocess.report.files} archived FIT {reprocess.report.files === 1 ? 'file' : 'files'} across {reprocess.report.days} days · {reprocess.report.updated} {reprocess.report.updated === 1 ? 'day' : 'days'} gained new data{reprocess.report.errors.length ? ` · ${reprocess.report.errors.length} problems: ${reprocess.report.errors.slice(0, 3).join(' · ')}${reprocess.report.errors.length > 3 ? ' …' : ''}` : '.'}</div>}
@@ -43,18 +34,11 @@ export function Dashboard({ days, selected, summary, status, error, onSelect, on
       {error && <div className="error" role="alert"><span>{error}</span>{onSettings && <button type="button" className="error-action" onClick={onSettings}>Open settings</button>}</div>}
       {status?.lastImport && <div className="import-status">Last import: {status.lastImport.imported} new, {status.lastImport.unchanged} unchanged, {status.lastImport.pending} pending{status.lastImport.errors.length ? ` · ${status.lastImport.errors.length} errors` : ''}.{ai && <> AI commentary written for {ai.written} {ai.written === 1 ? 'day' : 'days'}.</>}</div>}
       {ai && ai.failures.length > 0 && <div className="ai-status failed" role="status"><strong>AI commentary failed:</strong> {ai.failures.join(' · ')}</div>}
-      <section className="metrics-grid" aria-label="Archive highlights"><div className="metric-card"><span>ARCHIVED DAYS</span><strong>{days.length}</strong><small>Days in your archive</small></div><div className="metric-card"><span>TOTAL ACTIVITIES</span><strong>{activities}</strong><small>Recorded sessions</small></div><div className="metric-card"><span>DISTANCE RECORDED</span><strong>{distance.toFixed(1)} <em>km</em></strong><small>Across archived activities</small></div><div className="metric-card"><span>MOST RECENT</span><strong className="metric-date">{latest?.slice(5) ?? '—'}</strong><small>{latest ?? 'No archive data yet'}</small></div></section>
-      <div className="two-column"><section className="panel"><div className="panel-head"><div><span className="section-kicker">ACTIVITY / TRENDS</span><h2>Distance over time</h2></div><span className="panel-unit">kilometers</span></div>{days.length ? <ActivityChart data={activitySeries(days)} /> : <div className="empty-chart">Import your watch to see your activity trend.</div>}</section>
-        <section className="panel"><div className="panel-head"><div><span className="section-kicker">HEALTH / COVERAGE</span><h2>Stress readings</h2></div><span className="panel-unit">available data only</span></div>{heart.some(p => p.value !== null) ? <HealthChart data={heart} label="Stress reading" /> : <div className="empty-chart">No verified stress values in this archive yet. Missing values are not zero.</div>}<p className="coverage-note">Sleep and health data appear only when the FIT files contain metrics we can verify.</p></section></div>
-      <div className="three-column"><section className="panel"><div className="panel-head"><div><span className="section-kicker">DAILY / MOVEMENT</span><h2>Steps</h2></div><span className="panel-unit">per day</span></div>{steps.some(p => p.value !== null) ? <StepsChart data={steps} /> : <div className="empty-chart">No step counts in this archive yet. Steps come from the watch’s Monitor files.</div>}</section><section className="panel"><div className="panel-head"><div><span className="section-kicker">DAILY / HEART</span><h2>Heart rate</h2></div><span className="panel-unit">bpm</span></div>{heartRate.some(p => p.average !== null || p.resting !== null) ? <HeartRateChart data={heartRate} /> : <div className="empty-chart">No all-day heart rate in this archive yet. Missing values are not zero.</div>}</section><section className="panel"><div className="panel-head"><div><span className="section-kicker">DAILY / EFFORT</span><h2>Intensity minutes</h2></div><span className="panel-unit">vigorous counts double</span></div>{intensity.some(p => p.moderate !== null) ? <IntensityChart data={intensity} /> : <div className="empty-chart">No intensity minutes in this archive yet.</div>}</section></div>
-      <section className="panel daily-panel"><div className="panel-head"><div><span className="section-kicker">DAILY JOURNAL</span><h2>{selected ? selected.day : 'Select a day'}</h2></div><div className="panel-actions">{selected && onGenerateInsights && <button type="button" className="secondary-button" disabled={insight?.busy} onClick={onGenerateInsights}>{insight?.busy ? 'Asking AI… (can take a minute)' : '✦ Generate AI insights'}</button>}<span className="panel-unit">source-backed</span></div></div>{insight?.message && <div className={insight.ok ? 'ai-status ok' : 'ai-status failed'} role="status">{insight.message}{!insight.ok && onSettings && <button type="button" className="error-action" onClick={onSettings}>Open settings</button>}</div>}
-        {selected ? <>{route && <RouteMap key={`${selected.day}|${route.id}`} day={selected.day} activity={route} />}<div className="daily-columns"><div><h3>Recorded on this day</h3>{selected.activities.length ? selected.activities.map(a => { const body = <><strong>{a.sport}{(a.trackPoints ?? 0) > 1 && <span className="route-badge">⌖ route</span>}</strong><span>{a.distanceMeters === undefined ? 'Distance unavailable' : `${(a.distanceMeters / 1000).toFixed(2)} km`} · {(a.durationSeconds / 60).toFixed(0)} min</span></>; return (a.trackPoints ?? 0) > 1 ? <button type="button" className={route?.id === a.id ? 'activity-entry selectable active' : 'activity-entry selectable'} key={a.id} onClick={() => setRouteChoice(a.id)}>{body}</button> : <div className="activity-entry" key={a.id}>{body}</div> }) : <p className="subtle">No activities in these files.</p>}
-          <h3>Data coverage</h3>{selected.coverage.length ? selected.coverage.map((c, i) => <div className="coverage-entry" key={`${c.kind}-${i}`}>{c.kind.replaceAll('_', ' ')} <span>{c.state}</span></div>) : <p className="subtle">No health records extracted.</p>}
-          {!!selected.observations?.filter(o => o.kind.startsWith('sleep_level:')).length && <p className="subtle">{selected.observations.filter(o => o.kind.startsWith('sleep_level:')).length} sleep-level event(s) decoded · not a verified total sleep duration.</p>}
-          <h3>Original FIT backups</h3>{selected.sources.map(s => <div className="source-entry" key={s.sha256} title={s.sourcePath}>{s.originalName}<small>{s.kind} · SHA-256 {s.sha256.slice(0, 12)}…</small></div>)}</div>
-          <div><h3>Markdown summary</h3>{summary ? <SummaryMarkdown text={summary} /> : <p className="summary empty">No summary saved for this day yet.</p>}</div></div></> : <div className="empty-chart">Your day-by-day story will appear here once the archive is available.</div>}</section>
+      <DayJournal selected={selected} summary={summary} insight={insight} onGenerateInsights={onGenerateInsights} onSettings={onSettings} tab={tab} onTab={setTab} />
+      <Trends days={days} />
       <footer>GarminData · Local-first archive · Not medical advice · Cloud sync is managed by Google Drive for desktop.</footer>
-    </main></div>
+    </main>
+  </div>
 }
 
 function SetupGuide({ onClose }: { onClose: () => void }) {
