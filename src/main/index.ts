@@ -1,11 +1,19 @@
-import { app, BrowserWindow, Menu, Tray, nativeImage } from 'electron'
+import { app, BrowserWindow, Menu, Tray, nativeImage, session } from 'electron'
 import { join } from 'node:path'
 import { startDeviceWatcher } from './device/watch'
 import { importDevice } from './import/importer'
 import { loadConfig } from './config'
 import { registerIpc } from './ipc'
 import { startHevyCsvWatcher } from './hevy/import'
+import { buildCspPolicy } from './csp'
 import type { ImportReport } from '../shared/archive'
+
+function applyContentSecurityPolicy(): void {
+  const policy = buildCspPolicy(Boolean(process.env.ELECTRON_RENDERER_URL))
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [policy] } })
+  })
+}
 
 let window: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -31,6 +39,7 @@ function createWindow(): void {
 }
 void app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)
+  applyContentSecurityPolicy()
   const { ipcMain } = await import('electron')
   ipcMain.handle('window:minimize', () => { window?.minimize() })
   ipcMain.handle('window:toggle-maximize', () => { if (window?.isMaximized()) window.unmaximize(); else window?.maximize() })

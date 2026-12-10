@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DayData, StrengthSet, StrengthWorkout } from '../../shared/archive'
+import { summarizeDayWorkouts, workoutsOfDay, type DayWorkoutSummary } from '../../shared/hevy'
 import { iconSport } from './CalendarNav'
 import { existingInsights } from '../../shared/summary'
 import { RouteMap } from './RouteMap'
@@ -46,6 +47,22 @@ export function WorkoutDetail({ workout }: { workout: StrengthWorkout }) {
   </div>
 }
 
+/** Every exercise done on the day, grouped across all of its Hevy workouts, with sets/reps/volume totalled. */
+function DayWorkoutsCard({ summary }: { summary: DayWorkoutSummary }) {
+  return <div className="workout-day-summary" aria-label="Today's strength training">
+    <div className="workout-head"><strong>Today's lifting</strong><small>{summary.workouts} {summary.workouts === 1 ? 'workout' : 'workouts'} · {summary.exercises.length} {summary.exercises.length === 1 ? 'exercise' : 'exercises'} · {summary.totalSets} sets · {summary.totalReps} reps · {summary.volumeKg.toLocaleString()} kg volume</small></div>
+    <table className="workout-table workout-summary-table"><thead><tr><th scope="col">Exercise</th><th scope="col">Sets</th><th scope="col">Reps</th><th scope="col">Top set</th><th scope="col">Volume</th></tr></thead><tbody>
+      {summary.exercises.map(e => <tr key={e.title}>
+        <th scope="row">{e.title}</th>
+        <td>{e.sets}</td>
+        <td>{e.reps || '—'}</td>
+        <td>{e.maxWeightKg !== undefined ? `${e.maxWeightKg} kg` : '—'}</td>
+        <td>{e.volumeKg ? `${e.volumeKg.toLocaleString()} kg` : '—'}</td>
+      </tr>)}
+    </tbody></table>
+  </div>
+}
+
 /** The selected day, in tabs: its Markdown summary, what was recorded, and the route map beside the AI commentary. */
 export function DayJournal({ selected, summary, insight, onGenerateInsights, onSettings, tab: controlled, onTab }: Props) {
   const [own, setOwn] = useState<JournalTab>('summary')
@@ -54,6 +71,8 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
   const [routeChoice, setRouteChoice] = useState<string | null>(null)
   const routed = selected?.activities.filter(a => (a.trackPoints ?? 0) > 1) ?? []
   const route = routed.find(a => a.id === routeChoice) ?? routed[0]
+  const dayWorkouts = selected ? workoutsOfDay(selected) : []
+  const workoutSummary = dayWorkouts.length ? summarizeDayWorkouts(dayWorkouts) : null
   const commentary = existingInsights(summary)
 
   const generate = selected && onGenerateInsights && <button type="button" className="secondary-button" disabled={insight?.busy} onClick={onGenerateInsights}>{insight?.busy ? 'Asking AI… (can take a minute)' : commentary ? '↻ Regenerate AI insights' : '✦ Generate AI insights'}</button>
@@ -67,7 +86,7 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
     {!selected ? <div className="empty-chart">Pick a day in the calendar to see its readings.</div> : <>
       <div className="tabs" role="tablist" aria-label="Day views">
         {TABS.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'tab active' : 'tab'} onClick={() => choose(t.id)}>
-          {t.label}{t.id === 'map' && routed.length > 0 && <span className="tab-count">{routed.length}</span>}
+          {t.label}{t.id === 'map' && (routed.length || workoutSummary?.workouts) ? <span className="tab-count">{routed.length || workoutSummary?.workouts}</span> : null}
         </button>)}
       </div>
 
@@ -98,7 +117,12 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
           {routed.length > 1 && <div className="route-chooser" role="group" aria-label="Choose a route">{routed.map(a => <button type="button" key={a.id} className={route?.id === a.id ? 'chip active' : 'chip'} onClick={() => setRouteChoice(a.id)}>
             <SportIcon sport={a.sport} size={12} /> {new Date(a.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{a.distanceMeters !== undefined ? ` · ${(a.distanceMeters / 1000).toFixed(1)} km` : ''}
           </button>)}</div>}
-          {route ? <RouteMap key={`${selected.day}|${route.id}`} day={selected.day} activity={route} /> : <div className="empty-chart route-empty">No GPS route on this day. Outdoor activities recorded with GPS show their route here; pool swims and indoor sessions have none.</div>}
+          {route
+            ? <RouteMap key={`${selected.day}|${route.id}`} day={selected.day} activity={route} />
+            : workoutSummary
+              ? <DayWorkoutsCard summary={workoutSummary} />
+              : <div className="empty-chart route-empty">No GPS route on this day. Outdoor activities recorded with GPS show their route here; pool swims and indoor sessions have none.</div>}
+          {route && workoutSummary && <DayWorkoutsCard summary={workoutSummary} />}
         </div>
         <aside className="ai-column" aria-label="AI insights">
           <div className="ai-column-head"><span className="section-kicker">AI INSIGHTS</span>{generate}</div>
