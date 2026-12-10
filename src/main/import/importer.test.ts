@@ -1,9 +1,9 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Encoder, Profile } from '@garmin/fitsdk'
-import { importDevice } from './importer'
+import { generateInsights, importDevice } from './importer'
 import type { ArchiveConfig } from '../../shared/archive'
 
 const dirs: string[] = []
@@ -113,4 +113,24 @@ it('stores decoded sleep-level events in daily JSON without inventing duration',
   await importDevice(device, config)
   const restored = JSON.parse(await readFile(join(config.archiveRoot, '2026', '11', '07', 'data', 'day.json'), 'utf8'))
   expect(restored.observations).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'sleep_level:awake' })]))
+})
+
+it('reports AI failures in the import and generates insights for a day on demand', async () => {
+  const { device, config } = await setup(); await putRide(device); await mkdir(config.archiveRoot, { recursive: true })
+  const ai = { ...config, ai: { endpoint: 'https://example.org/v1/chat/completions', model: 'm', keyRef: 'GARMIN_TEST_AI_KEY' } }
+  vi.stubEnv('GARMIN_TEST_AI_KEY', '')
+  const report = await importDevice(device, ai)
+  expect(report.ai).toEqual({ written: 0, failures: [expect.stringContaining('GARMIN_TEST_AI_KEY is not set')] })
+
+  vi.stubEnv('GARMIN_TEST_AI_KEY', 'token')
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ choices: [{ message: { content: '```json\n{"commentary":"A calm, steady day.","dates":["2026-11-07"]}\n```' } }] }), { status: 200 }))
+  try {
+    const outcome = await generateInsights(ai, '2026-11-07')
+    expect(outcome).toMatchObject({ ok: true })
+    const summary = await readFile(join(ai.archiveRoot, '2026', '11', '07', 'summary.md'), 'utf8')
+    expect(summary).toContain('A calm, steady day.')
+    expect(summary).toContain('12.00 km')
+    expect(await generateInsights(ai, '2026-11-09')).toMatchObject({ ok: false, reason: expect.stringContaining('No archived data') })
+    expect(await generateInsights(config, '2026-11-07')).toMatchObject({ ok: false, reason: expect.stringContaining('not configured') })
+  } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs() }
 })

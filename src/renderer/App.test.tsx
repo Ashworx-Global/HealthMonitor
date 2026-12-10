@@ -18,3 +18,11 @@ it('shows day source and Markdown alongside unverified cloud-sync status', () =>
   expect(html).toContain('Settings')
   expect(html).toContain('sleep-level event')
 })
+it('shows AI failure reasons from the last import and an on-demand insights button', () => {
+  const lastImport = { imported: 1, unchanged: 0, pending: 0, errors: [], ai: { written: 0, failures: ['Environment variable OPENROUTER_API_KEY is not set for GarminData.'] } }
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary={null} status={{ archiveRoot: '/archive', archiveAvailable: true, watchRoot: null, lastImport, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} onSettings={() => {}} insight={{ busy: false, ok: false, message: 'AI service returned HTTP 401.' }} onGenerateInsights={() => {}} />)
+  expect(html).toContain('AI commentary failed:')
+  expect(html).toContain('OPENROUTER_API_KEY is not set')
+  expect(html).toContain('Generate AI insights')
+  expect(html).toContain('AI service returned HTTP 401.')
+})

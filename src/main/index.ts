@@ -36,7 +36,7 @@ void app.whenReady().then(async () => {
   ipcMain.handle('window:close', () => { window?.close() })
   ipcMain.handle('window:quit', () => { quitting = true; app.quit() })
   ipcMain.handle('window:is-maximized', () => window?.isMaximized() ?? false)
-  await registerIpc(app.getPath('userData'), () => lastReport)
+  await registerIpc(app.getPath('userData'), () => lastReport, report => { lastReport = report })
   createWindow()
   const icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP+4/kv1QAAAABJRU5ErkJggg==')
   tray = new Tray(icon)

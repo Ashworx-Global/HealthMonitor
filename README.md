@@ -71,7 +71,16 @@ Decoded daily health metrics: steps (running totals per activity type, summed fr
 
 ## AI and analysis
 
-AI is optional. Configure an HTTPS OpenAI-compatible chat-completions endpoint, model, and the **name** of an environment variable holding its key (not the key itself). For example, set `GARMIN_AI_KEY` for the process and enter that name in Settings. Only selected aggregate metrics and availability flags are sent; no FIT, GPS, device serial, source paths or API key appears in the archive. Factual Markdown still works without AI. AI prose is explicitly marked, constrained to cited dates without numeric claims; it is not medical advice.
+AI is optional. Any HTTPS **OpenAI-compatible chat-completions** endpoint works: OpenRouter, OpenAI, Groq, or a local server behind HTTPS.
+
+1. Put your API key in an environment variable, never in the app. For example, on Linux/macOS add `export OPENROUTER_API_KEY="sk-or-..."` to `~/.profile` and log out and back in. On Windows use *Edit environment variables for your account*. Restart GarminData afterwards.
+2. In **⚙ Settings**, fill in:
+   - **AI endpoint:** e.g. `https://openrouter.ai/api/v1/chat/completions`
+   - **AI model:** e.g. `openai/gpt-4o-mini` or an `anthropic/claude-…` model on OpenRouter
+   - **API key environment variable name:** e.g. `OPENROUTER_API_KEY`
+3. Commentary is written automatically for newly imported days. For any existing day, select it and press **✦ Generate AI insights**.
+
+If something is wrong, the app says why: a missing key variable, an HTTP error from the provider (with its message), a timeout, or a reply that was discarded. Only daily aggregates (steps, heart rate, stress, intensity minutes, activity totals) and availability flags are sent. No FIT data, GPS, device serial, source paths or API key leaves your machine. AI commentary must avoid numbers and cite only dates present in your data, otherwise it is discarded; it is marked as AI-written and is not medical advice. Refreshing a day's facts keeps its existing commentary. Factual Markdown works without AI.
 
 Open this repository in OpenCode and ask for the `garmin-insights` skill, or ask the `garmin-analyst` subagent to summarize chosen days or draft gap-aware graph specifications. Its output is read-only; the app manages on-disk summaries.
 

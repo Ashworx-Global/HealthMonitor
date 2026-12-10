@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative, sep } from 'node:path'
-import type { ArchiveConfig, DayData, ImportReport, SourceRef } from '../../shared/archive'
+import type { ArchiveConfig, DayData, ImportReport, InsightOutcome, SourceRef } from '../../shared/archive'
 import { decodeFit } from '../fit/decode'
 import { dayForInstant, daysForFit } from '../fit/day'
 import { dayFolder, listDays, readDay, readSummary } from '../archive/read'
@@ -19,10 +19,33 @@ async function atomicWrite(path: string, bytes: string | Uint8Array): Promise<vo
 }
 
 let importQueue: Promise<void> = Promise.resolve()
-export function importDevice(garminRoot: string, config: ArchiveConfig): Promise<ImportReport> {
-  const run = importQueue.then(() => importDeviceUnlocked(garminRoot, config))
+/** Serialize archive writers (imports, on-demand insights) so they never interleave. */
+export function runExclusive<T>(task: () => Promise<T>): Promise<T> {
+  const run = importQueue.then(task)
   importQueue = run.then(() => {}, () => {})
   return run
+}
+export function importDevice(garminRoot: string, config: ArchiveConfig): Promise<ImportReport> {
+  return runExclusive(() => importDeviceUnlocked(garminRoot, config))
+}
+
+async function historyBefore(config: ArchiveConfig, day: string): Promise<DayData[]> {
+  const previousDays = (await listDays(config.archiveRoot)).filter(d => d < day).slice(0, 7)
+  return (await Promise.all(previousDays.map(d => readDay(config.archiveRoot, d)))).filter((item): item is DayData => item !== null).sort((a, b) => a.day.localeCompare(b.day))
+}
+
+/** Ask the configured AI service for commentary on one archived day and write it into the summary. */
+export function generateInsights(config: ArchiveConfig, day: string): Promise<InsightOutcome> {
+  return runExclusive(async () => {
+    const data = await readDay(config.archiveRoot, day)
+    if (!data) return { ok: false, reason: `No archived data for ${day}` }
+    const history = await historyBefore(config, day)
+    const result = await requestInsights(data, history, config.ai)
+    if (!result.ok) return { ok: false, reason: result.skipped ? 'AI is not configured. Add an endpoint, model and key variable in Settings.' : result.reason }
+    const summary = updateManagedSummary(await readSummary(config.archiveRoot, day), buildFacts(data, history), result.text)
+    await atomicWrite(join(dayFolder(config.archiveRoot, day), 'summary.md'), summary)
+    return { ok: true, summary }
+  })
 }
 
 async function importDeviceUnlocked(garminRoot: string, config: ArchiveConfig): Promise<ImportReport> {
@@ -114,11 +137,15 @@ async function importDeviceUnlocked(garminRoot: string, config: ArchiveConfig): 
         data.sources.push(source)
         await atomicWrite(join(dataDir, 'day.json'), JSON.stringify(data, null, 2))
         await atomicWrite(manifestPath, JSON.stringify([...manifest, source], null, 2))
-        const previousDays = (await listDays(config.archiveRoot)).filter(d => d < day).slice(0, 7)
-        const history = (await Promise.all(previousDays.map(d => readDay(config.archiveRoot, d)))).filter((item): item is DayData => item !== null)
+        const history = await historyBefore(config, day)
         const facts = buildFacts(data, history)
         const insights = await requestInsights(data, history, config.ai)
-        await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(await readSummary(config.archiveRoot, day), facts, insights))
+        if (insights.ok) report.ai = { written: (report.ai?.written ?? 0) + 1, failures: report.ai?.failures ?? [] }
+        else if (!insights.skipped) {
+          report.ai ??= { written: 0, failures: [] }
+          if (!report.ai.failures.includes(insights.reason)) report.ai.failures.push(insights.reason)
+        }
+        await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(await readSummary(config.archiveRoot, day), facts, insights.ok ? insights.text : null))
         changed = true
       }
       if (changed) report.imported++; else report.unchanged++

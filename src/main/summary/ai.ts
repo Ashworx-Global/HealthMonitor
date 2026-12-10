@@ -1,6 +1,19 @@
 import type { ArchiveConfig, DayData } from '../../shared/archive'
 import { summarizeDay } from '../../shared/daily'
 
+export type InsightResult =
+  | { ok: true; text: string }
+  /** `skipped` means AI is simply not configured, which is not an error. */
+  | { ok: false; reason: string; skipped?: boolean }
+
+const TIMEOUT_MS = 45_000
+const SYSTEM_PROMPT = [
+  'Write cautious, evidence-based, non-medical commentary about comparable trends in the supplied daily health aggregates.',
+  'Rules: write NO digits or numbers at all (describe trends in words such as "higher", "fewer", "steady");',
+  'mention no dates that are not in the input; make no diagnoses; make no claims about sleep unless sleep data is present.',
+  'Reply with only a JSON object, no code fences: {"commentary":"...","dates":["YYYY-MM-DD"]} where dates lists the input days your commentary relies on.',
+].join(' ')
+
 function safeDay(day: DayData) {
   return {
     day: day.day,
@@ -9,22 +22,72 @@ function safeDay(day: DayData) {
     coverage: day.coverage.map(c => ({ kind: c.kind, state: c.state })),
   }
 }
-export async function requestInsights(day: DayData, history: DayData[], settings: ArchiveConfig['ai'], http: typeof fetch = fetch, env: NodeJS.ProcessEnv = process.env): Promise<string | null> {
-  if (!settings || !env[settings.keyRef]) return null
-  const permittedDates = new Set([day.day, ...history.slice(-7).map(h => h.day)])
+
+/** Pull a JSON object out of a model reply that may be wrapped in code fences or prose. */
+export function extractJsonObject(content: string): unknown {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(content)
+  const candidate = fenced ? fenced[1] : content
+  const start = candidate.indexOf('{'), end = candidate.lastIndexOf('}')
+  if (start < 0 || end <= start) throw new Error('no JSON object')
+  return JSON.parse(candidate.slice(start, end + 1))
+}
+
+async function errorDetail(response: Response): Promise<string> {
+  const text = await response.text().catch(() => '')
   try {
-    const response = await http(settings.endpoint, {
-      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env[settings.keyRef]}` },
-      signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({ model: settings.model, temperature: 0.2, response_format: { type: 'json_object' }, messages: [
-        { role: 'system', content: 'Write cautious, evidence-based non-medical commentary about comparable trends. No numeric claims, dates not in input, diagnoses, or unsupported sleep assertions. Reply JSON {"commentary":"...","dates":["YYYY-MM-DD"]}.' },
-        { role: 'user', content: JSON.stringify({ day: safeDay(day), history: history.slice(-7).map(safeDay) }) },
-      ] }),
-    })
-    if (!response.ok) return null
-    const body = await response.json() as { choices?: { message?: { content?: string } }[] }
-    const result = JSON.parse(body.choices?.[0]?.message?.content ?? '') as { commentary?: unknown; dates?: unknown }
-    if (typeof result.commentary !== 'string' || result.commentary.length > 1200 || /\d/.test(result.commentary) || !Array.isArray(result.dates) || !result.dates.length || !result.dates.every(d => typeof d === 'string' && permittedDates.has(d))) return null
-    return `${result.commentary}\n\nEvidence dates: ${result.dates.join(', ')}.`
-  } catch { return null }
+    const body = JSON.parse(text) as { error?: { message?: unknown } | string; message?: unknown }
+    const message = typeof body.error === 'string' ? body.error : body.error?.message ?? body.message
+    if (typeof message === 'string' && message.trim()) return message.trim().slice(0, 200)
+  } catch { /* not JSON */ }
+  return text.trim().slice(0, 200)
+}
+
+export async function requestInsights(day: DayData, history: DayData[], settings: ArchiveConfig['ai'], http: typeof fetch = fetch, env: NodeJS.ProcessEnv = process.env): Promise<InsightResult> {
+  if (!settings?.endpoint) return { ok: false, skipped: true, reason: 'AI is not configured' }
+  const key = env[settings.keyRef]
+  if (!key) return { ok: false, reason: `Environment variable ${settings.keyRef} is not set for GarminData. Set it, then restart the app.` }
+  const recent = history.slice(-7)
+  const permittedDates = new Set([day.day, ...recent.map(h => h.day)])
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'user', content: JSON.stringify({ day: safeDay(day), history: recent.map(safeDay) }) },
+  ]
+  const send = (jsonMode: boolean): Promise<Response> => http(settings.endpoint, {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    body: JSON.stringify({ model: settings.model, temperature: 0.2, messages, ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) }),
+  })
+
+  let response: Response
+  try {
+    response = await send(true)
+    // Some providers and models reject JSON mode; the prompt alone asks for JSON, so retry without it.
+    if (response.status === 400) response = await send(false)
+  } catch (error) {
+    const name = (error as Error)?.name
+    if (name === 'TimeoutError' || name === 'AbortError') return { ok: false, reason: `AI service did not answer within ${TIMEOUT_MS / 1000} seconds` }
+    return { ok: false, reason: `Could not reach AI service: ${(error as Error)?.message ?? String(error)}` }
+  }
+  if (!response.ok) {
+    const detail = await errorDetail(response)
+    const hint = response.status === 401 || response.status === 403 ? ' Check the API key.' : response.status === 404 ? ' Check the endpoint URL and model name.' : response.status === 429 ? ' Rate limited or out of credit.' : ''
+    return { ok: false, reason: `AI service returned HTTP ${response.status}${detail ? `: ${detail}` : ''}.${hint}` }
+  }
+
+  let content: string | undefined
+  try {
+    const body = await response.json() as { choices?: { message?: { content?: unknown } }[] }
+    const raw = body.choices?.[0]?.message?.content
+    content = typeof raw === 'string' ? raw : undefined
+  } catch { return { ok: false, reason: 'AI service response was not valid JSON (is the endpoint OpenAI-compatible chat completions?)' } }
+  if (!content?.trim()) return { ok: false, reason: 'AI reply was empty' }
+
+  let result: { commentary?: unknown; dates?: unknown }
+  try { result = extractJsonObject(content) as typeof result }
+  catch { return { ok: false, reason: 'AI reply did not contain the requested JSON object' } }
+  if (typeof result.commentary !== 'string' || !result.commentary.trim()) return { ok: false, reason: 'AI reply had no commentary' }
+  if (result.commentary.length > 1200) return { ok: false, reason: 'AI commentary was too long and was discarded' }
+  if (/\d/.test(result.commentary)) return { ok: false, reason: 'AI commentary contained numbers, which are not allowed (they cannot be checked against your data), so it was discarded' }
+  if (!Array.isArray(result.dates) || !result.dates.length || !result.dates.every(d => typeof d === 'string' && permittedDates.has(d))) return { ok: false, reason: 'AI commentary cited dates that are not in your data, so it was discarded' }
+  return { ok: true, text: `${result.commentary.trim()}\n\nEvidence dates: ${result.dates.join(', ')}.` }
 }

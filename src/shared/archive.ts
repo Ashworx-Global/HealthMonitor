@@ -35,4 +35,10 @@ export interface DayData {
   schemaVersion: 1; day: string; activities: Activity[]; health: HealthMetric[]
   sources: SourceRef[]; coverage: Coverage[]; observations?: TimestampedObservation[]
 }
-export interface ImportReport { imported: number; unchanged: number; pending: number; errors: string[] }
+export interface AiReport { written: number; failures: string[] }
+export interface ImportReport {
+  imported: number; unchanged: number; pending: number; errors: string[]
+  /** Present when AI is configured: commentary written this import, and distinct failure reasons. */
+  ai?: AiReport
+}
+export interface InsightOutcome { ok: boolean; reason?: string; summary?: string | null }

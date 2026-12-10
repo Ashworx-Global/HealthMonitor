@@ -3,7 +3,7 @@ import type { ArchiveConfig, ImportReport } from '../shared/archive'
 import { dayFolder, listDays, readDay, readSummary } from './archive/read'
 import { loadConfig, saveConfig, detectGoogleDriveMounts } from './config'
 import { deviceRoots, findGarminVolumes } from './device/watch'
-import { importDevice } from './import/importer'
+import { generateInsights, importDevice } from './import/importer'
 import { mirrorArchive } from './backup'
 
 export function validateDay(input: unknown): string {
@@ -45,10 +45,11 @@ export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
   return value as Partial<ArchiveConfig>
 }
 
-export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null) {
+export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}) {
   return {
     async status() { const config = await loadConfig(userData); return { archiveRoot: config.archiveRoot, archiveAvailable: await stat(config.archiveRoot).then(s => s.isDirectory()).catch(() => false), watchRoot: await getWatchRoot(), sourceFolder: config.sourceFolder ?? null, lastImport: getLastReport(), cloudSyncConfirmed: false, googleBackup: config.googleBackup ?? null } },
-    async importNow() { const config = await loadConfig(userData); const root = await getWatchRoot() ?? config.sourceFolder; if (!root) throw new Error('Garmin watch not connected and no FIT source folder configured'); return importDevice(root, config) },
+    async importNow() { const config = await loadConfig(userData); const root = await getWatchRoot() ?? config.sourceFolder; if (!root) throw new Error('Garmin watch not connected and no FIT source folder configured'); const report = await importDevice(root, config); setLastReport(report); return report },
+    async generateInsights(day: unknown) { return generateInsights(await loadConfig(userData), validateDay(day)) },
     async listDays() { return listDays((await loadConfig(userData)).archiveRoot) },
     async readDay(day: unknown) { return readDay((await loadConfig(userData)).archiveRoot, validateDay(day)) },
     async readSummary(day: unknown) { return readSummary((await loadConfig(userData)).archiveRoot, validateDay(day)) },
@@ -59,9 +60,9 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
   }
 }
 
-export async function registerIpc(userData: string, getReport: () => ImportReport | null): Promise<void> {
+export async function registerIpc(userData: string, getReport: () => ImportReport | null, setReport: (report: ImportReport) => void): Promise<void> {
   const { ipcMain } = await import('electron')
   const getRoot = async (): Promise<string | null> => (await findGarminVolumes(await deviceRoots()))[0] ?? null
-  const handlers = createBridgeHandlers(userData, getRoot, getReport)
+  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport)
   for (const [name, handler] of Object.entries(handlers)) ipcMain.handle(`garmin:${name}`, (_event, ...args: unknown[]) => (handler as (...args: unknown[]) => unknown)(...args))
 }
