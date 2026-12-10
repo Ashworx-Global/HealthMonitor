@@ -50,11 +50,22 @@ export function localToUtc(year: number, month: number, day: number, hour: numbe
   guess = wall - zoneOffset(guess, timeZone)
   return new Date(guess)
 }
-/** Read Hevy's export time formats: "15 Jan 2024, 07:30", "2024-01-15 07:30:00", or ISO 8601 with a zone. */
+/** 12-hour hour + AM/PM to a 24-hour hour. */
+function hour24(hour: number, meridiem: string): number {
+  const h = hour % 12
+  return meridiem.toUpperCase() === 'PM' ? h + 12 : h
+}
+/**
+ * Read Hevy's export time formats: "Nov 17, 2026, 6:19 AM" (the app's current export — month name,
+ * day, year, 12-hour clock), "15 Jan 2024, 07:30" (day first, 24-hour — an older or localized export),
+ * "2024-01-15 07:30:00", or ISO 8601 with a zone.
+ */
 export function parseHevyTime(value: string, timeZone: string): Date {
   const text = value.trim()
   if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(text)) { const d = new Date(text); if (!Number.isNaN(d.valueOf())) return d }
-  let m = /^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text)
+  let m = /^([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{4}),? (\d{1,2}):(\d{2})(?::(\d{2}))? ?([AaPp][Mm])$/.exec(text)
+  if (m && MONTHS.includes(m[1].toLowerCase())) return localToUtc(+m[3], MONTHS.indexOf(m[1].toLowerCase()) + 1, +m[2], hour24(+m[4], m[7]), +m[5], +(m[6] ?? 0), timeZone)
+  m = /^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4}),? (\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text)
   if (m && MONTHS.includes(m[2].toLowerCase())) return localToUtc(+m[3], MONTHS.indexOf(m[2].toLowerCase()) + 1, +m[1], +m[4], +m[5], +(m[6] ?? 0), timeZone)
   m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text)
   if (m) return localToUtc(+m[1], +m[2], +m[3], +m[4], +m[5], +(m[6] ?? 0), timeZone)
