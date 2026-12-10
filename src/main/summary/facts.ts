@@ -1,3 +1,4 @@
+import { describeSets } from '../../shared/workout'
 import type { DayData, StrengthSet, StrengthWorkout } from '../../shared/archive'
 import { workoutsOfDay } from '../../shared/hevy'
 import { SUMMARIZED_KINDS, summarizeDay } from '../../shared/daily'
@@ -31,6 +32,11 @@ export function buildFacts(day: DayData, history: DayData[]): string {
     if (activity.ascentMeters !== undefined) detail.push(`${activity.ascentMeters} m ascent`)
     if (activity.workout) detail.push(activity.source === 'hevy' ? 'logged in Hevy' : 'watch session matched with Hevy log')
     lines.push(`- ${detail.join(' · ')}`)
+    if (activity.strength) {
+      const st = activity.strength
+      lines.push(`  - ${st.name}: ${st.exercises.length} exercises · ${st.totalSets} working sets · ${st.totalReps} reps · ${st.totalVolumeKg.toLocaleString('en-US')} kg volume`)
+      for (const exercise of st.exercises) lines.push(`    - ${exercise.name}: ${describeSets(exercise.sets)}`)
+    }
     if (activity.workout) lines.push(...workoutLines(activity.workout))
   }
   const workouts = workoutsOfDay(day)

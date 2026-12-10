@@ -9,6 +9,7 @@ import { discoverFitFiles } from './discover'
 import { buildFacts } from '../summary/facts'
 import { requestInsights } from '../summary/ai'
 import { updateManagedSummary } from '../summary/write'
+import { foldWorkouts } from './fold'
 import { reconcileWorkouts } from '../hevy/merge'
 
 export const sha = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
@@ -91,6 +92,7 @@ async function saveTracks(config: ArchiveConfig, data: DayData, decoded: Decoded
 
 /** Save day.json and refresh the managed facts in summary.md. */
 export async function writeDay(config: ArchiveConfig, data: DayData): Promise<void> {
+  foldWorkouts(data)
   const dir = dayFolder(config.archiveRoot, data.day)
   await atomicWrite(join(dir, 'data', 'day.json'), JSON.stringify(data, null, 2))
   await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(await readSummary(config.archiveRoot, data.day), buildFacts(data, await historyBefore(config, data.day)), null))
@@ -213,6 +215,7 @@ async function importDeviceUnlocked(garminRoot: string, config: ArchiveConfig): 
         data.observations.push(...decoded.observations.filter(item => dayForInstant(item.timestamp, config.timeZone) === day))
         data.coverage.push(...decoded.coverage)
         data.sources.push(source)
+        foldWorkouts(data)
         await atomicWrite(join(dataDir, 'day.json'), JSON.stringify(data, null, 2))
         await atomicWrite(manifestPath, JSON.stringify([...manifest, source], null, 2))
         const history = await historyBefore(config, day)

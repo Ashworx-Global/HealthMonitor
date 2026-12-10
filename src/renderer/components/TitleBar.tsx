@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { APP_NAME, BrandMark, Wordmark } from './Brand'
 
 interface TitleBarProps {
   onImport: () => void
@@ -47,13 +48,13 @@ export function TitleBar({ onImport, onSettings, onGuide }: TitleBarProps) {
         {item('⚙  Settings…', onSettings)}
         {item('❓  Setup guide', onGuide)}
         <div className="menu-divider" role="separator" />
-        {item('⏻  Quit GarminData', () => { void controls?.quit() }, true)}
+        {item(`⏻  Quit ${APP_NAME}`, () => { void controls?.quit() }, true)}
       </div>}
     </div>
     <div className="titlebar-drag" onDoubleClick={() => { void controls?.toggleMaximize() }} title="Drag to move · double-click to maximize">
-      <span className="titlebar-mark">◈</span>
-      <span className="titlebar-name">Garmin<span className="titlebar-name-light">Data</span></span>
-      <span className="titlebar-tag">Local-first archive</span>
+      <BrandMark size={18} className="titlebar-mark" />
+      <Wordmark className="titlebar-name" />
+      <span className="titlebar-tag">Local-first health archive</span>
     </div>
     <div className="window-controls">
       <button type="button" className="tb-btn" aria-label="Minimize" onClick={() => { void controls?.minimize() }}><Icon d="M2.5 6h7" /></button>

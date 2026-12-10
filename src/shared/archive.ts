@@ -1,3 +1,4 @@
+import type { StrengthDetail } from './workout'
 export interface GoogleBackupConfig {
   enabled: boolean
   root?: string
@@ -16,6 +17,8 @@ export interface ArchiveConfig {
   sourceFolder?: string
   googleBackup: GoogleBackupConfig
   ai?: { endpoint: string; model: string; keyRef: string }
+  /** Path to a locally built companion-app .apk, pushed to a USB-connected phone instead of distributing through Google Play. */
+  androidApkPath?: string
   hevy?: HevySettings
 }
 /** Hevy gym-log import. Only the NAME of the environment variable holding the API key is stored, never the key. */
@@ -65,6 +68,8 @@ export interface Activity {
   sourceHash?: string
   /** Number of GPS points in this activity's route file, when it has one. */
   trackPoints?: number
+  /** Exercises and sets logged in the phone companion app for this session. */
+  strength?: StrengthDetail
   /** 'hevy' for a workout logged only in Hevy; absent for watch-recorded activities. */
   source?: 'garmin' | 'hevy'
   /** Sets and reps from Hevy, attached to the matching watch session or to a Hevy-only activity. */

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Health Monitor runs on your own computer on the local network, which has no HTTPS certificate.
+     Workouts are only sent there after pairing, with a per-phone token. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

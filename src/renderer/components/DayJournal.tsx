@@ -6,6 +6,7 @@ import { existingInsights } from '../../shared/summary'
 import { RouteMap } from './RouteMap'
 import { SportIcon } from './SportIcon'
 import { SummaryMarkdown } from './SummaryMarkdown'
+import { describeSets } from '../../shared/workout'
 
 export type JournalTab = 'summary' | 'details' | 'map'
 export interface InsightState { busy: boolean; ok?: boolean; message?: string }
@@ -99,7 +100,9 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
           <h3>Recorded on this day</h3>
           {selected.activities.length ? selected.activities.map(a => <div className="activity-entry" key={a.id}>
             <strong><SportIcon sport={iconSport(a)} size={14} /> {a.sport}{(a.trackPoints ?? 0) > 1 && <span className="route-badge">⌖ route</span>}{a.workout && <span className="route-badge">{a.source === 'hevy' ? 'Hevy' : 'Watch + Hevy'}</span>}</strong>
-            <span>{a.distanceMeters === undefined ? (a.source === 'hevy' ? 'Logged in Hevy, no watch recording' : 'Distance unavailable') : `${(a.distanceMeters / 1000).toFixed(2)} km`} · {(a.durationSeconds / 60).toFixed(0)} min{a.avgHeartRateBpm !== undefined ? ` · ${a.avgHeartRateBpm} bpm avg` : ''}{a.calories !== undefined ? ` · ${a.calories} kcal` : ''}</span>
+            {a.strength ? <span>{a.strength.name} · {a.strength.exercises.length} exercises · {a.strength.totalSets} working sets · {a.strength.totalVolumeKg.toLocaleString()} kg volume · {(a.durationSeconds / 60).toFixed(0)} min{a.avgHeartRateBpm !== undefined ? ` · ${a.avgHeartRateBpm} bpm avg` : ''}</span> :
+            <span>{a.distanceMeters === undefined ? (a.source === 'hevy' ? 'Logged in Hevy, no watch recording' : 'Distance unavailable') : `${(a.distanceMeters / 1000).toFixed(2)} km`} · {(a.durationSeconds / 60).toFixed(0)} min{a.avgHeartRateBpm !== undefined ? ` · ${a.avgHeartRateBpm} bpm avg` : ''}{a.calories !== undefined ? ` · ${a.calories} kcal` : ''}</span>}
+            {a.strength && <ul className="set-list">{a.strength.exercises.map((e, i) => <li key={i}><strong>{e.name}</strong> {describeSets(e.sets)}</li>)}</ul>}
             {a.workout && <WorkoutDetail workout={a.workout} />}
           </div>) : <p className="subtle">No activities in these files.</p>}
           <h3>Data coverage</h3>

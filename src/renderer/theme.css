@@ -1,0 +1,188 @@
+/* HealthMonitor theme. Fonts are bundled from ./assets/fonts (SIL OFL 1.1); no network requests.
+   Dark is the default; <html data-theme="light"> switches to the light tokens. */
+
+/* ---------- Embedded fonts (variable) ---------- */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('./assets/fonts/manrope-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('./assets/fonts/manrope-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter-latin-opsz-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter-latin-ext-opsz-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('./assets/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('./assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------- Tokens: dark (default) ---------- */
+:root {
+  --font-display: 'Manrope', system-ui, sans-serif;
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-data: 'JetBrains Mono', ui-monospace, monospace;
+
+  --hm-ground: #0B1416;
+  --hm-surface: #111E21;
+  --hm-raised: #172729;
+  --hm-line: #24383A;
+  --hm-line-strong: #2C4447;
+  --hm-text: #E8F0EE;
+  --hm-muted: #9DB1AE;
+  --hm-subtle: #7F9592;
+
+  --hm-vital: #5ED3B5;
+  --hm-vital-hover: #8FE6CF;
+  --hm-on-vital: #06201A;
+  --hm-insight: #C3A6FF;
+  --hm-in-range: #9ADB7F;
+  --hm-borderline: #F2B861;
+  --hm-out-of-range: #FF8A73;
+  --hm-danger: #E5484D;
+  --hm-focus: #8FE6CF;
+
+  --hm-in-range-bg: #1C3320;
+  --hm-borderline-bg: #3A2C14;
+  --hm-out-of-range-bg: #3D1F1A;
+  --hm-insight-bg: #1A1630;
+
+  --hm-src-garmin: #7FAEFF;
+  --hm-src-suunto: #FF9FC6;
+  --hm-src-android: #5FD0E6;
+  --hm-src-labs: #F5D28A;
+
+  --hm-radius-sm: 8px;
+  --hm-radius: 12px;
+  --hm-radius-lg: 16px;
+  --hm-radius-xl: 20px;
+  --hm-space: 8px;
+
+  --hm-text-display: 800 40px/1.1 var(--font-display);
+  --hm-text-h1: 700 28px/1.2 var(--font-display);
+  --hm-text-h2: 700 20px/1.3 var(--font-display);
+  --hm-text-body: 400 15px/1.55 var(--font-ui);
+  --hm-text-label: 700 12px/1.3 var(--font-ui);
+  --hm-text-data: 400 14px/1.4 var(--font-data);
+
+
+  --hm-sunken: #081012;
+  --hm-hover: #1D3134;
+  --hm-text-2: #C9D6D3;
+  --hm-vital-soft: #12322C;
+  --hm-vital-line: #2A5C4F;
+  --hm-vital-text: #A6E9D6;
+  --hm-borderline-line: #6B4E22;
+  --hm-out-line: #7A3A30;
+  --hm-backdrop: rgba(4, 10, 11, 0.86);
+  --hm-shadow: rgba(0, 0, 0, 0.6);
+  --hm-cursor: rgba(255, 255, 255, 0.05);
+  --hm-map-filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.55);
+
+  color-scheme: dark;
+}
+
+/* ---------- Tokens: light (reports, print, doctor export) ---------- */
+:root[data-theme='light'] {
+  --hm-ground: #F5F8F7;
+  --hm-surface: #FFFFFF;
+  --hm-raised: #EEF3F2;
+  --hm-line: #D6E0DE;
+  --hm-line-strong: #C3D0CD;
+  --hm-text: #0E1C1E;
+  --hm-muted: #4A5F5C;
+  --hm-subtle: #5C716E;
+
+  --hm-vital: #0B7A62;
+  --hm-vital-hover: #096651;
+  --hm-on-vital: #FFFFFF;
+  --hm-insight: #6A45C9;
+  --hm-in-range: #356C1A;
+  --hm-borderline: #9A5B00;
+  --hm-out-of-range: #A8321E;
+  --hm-focus: #0B7A62;
+
+  --hm-in-range-bg: #E6F2DE;
+  --hm-borderline-bg: #FBEFD9;
+  --hm-out-of-range-bg: #FBE4DF;
+  --hm-insight-bg: #F1ECFC;
+
+  --hm-src-garmin: #2F62C9;
+  --hm-src-suunto: #B8336F;
+  --hm-src-android: #0B7F94;
+  --hm-src-labs: #8A6510;
+
+
+  --hm-sunken: #E9EFEE;
+  --hm-hover: #E3ECEA;
+  --hm-text-2: #2A3B3D;
+  --hm-vital-soft: #DDF1EA;
+  --hm-vital-line: #9FD2C3;
+  --hm-vital-text: #0B6B56;
+  --hm-borderline-line: #E2C38C;
+  --hm-out-line: #E7A99D;
+  --hm-backdrop: rgba(14, 28, 30, 0.45);
+  --hm-shadow: rgba(14, 28, 30, 0.18);
+  --hm-cursor: rgba(14, 28, 30, 0.06);
+  --hm-map-filter: saturate(.8);
+
+  color-scheme: light;
+}
+
+/* ---------- Base ---------- */
+html, body {
+  background: var(--hm-ground);
+  color: var(--hm-text);
+  font-family: var(--font-ui);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .hm-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+.hm-num, td, .metric-card strong { font-variant-numeric: tabular-nums; }
+code, kbd, .hm-data { font-family: var(--font-data); }
+:focus-visible { outline: 2px solid var(--hm-focus); outline-offset: 2px; }
+
+/* Result status chip: always pair colour with a word */
+.hm-status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font: 600 12px/1.4 var(--font-ui); }
+.hm-status[data-status='in-range'] { color: var(--hm-in-range); background: var(--hm-in-range-bg); }
+.hm-status[data-status='borderline'] { color: var(--hm-borderline); background: var(--hm-borderline-bg); }
+.hm-status[data-status='out-of-range'] { color: var(--hm-out-of-range); background: var(--hm-out-of-range-bg); }
+
+.hm-button { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--hm-vital); color: var(--hm-on-vital); font: 700 14px/1 var(--font-ui); }
+.hm-button:hover { background: var(--hm-vital-hover); }
+.hm-button-secondary { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--hm-line-strong); background: transparent; color: var(--hm-text); font: 600 14px/1 var(--font-ui); }
+.hm-card { background: var(--hm-surface); border: 1px solid var(--hm-line); border-radius: var(--hm-radius-lg); }
