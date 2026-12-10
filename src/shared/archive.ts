@@ -1,3 +1,4 @@
+import type { StrengthDetail } from './workout'
 export interface GoogleBackupConfig {
   enabled: boolean
   root?: string
@@ -16,6 +17,8 @@ export interface ArchiveConfig {
   sourceFolder?: string
   googleBackup: GoogleBackupConfig
   ai?: { endpoint: string; model: string; keyRef: string }
+  /** Path to a locally built companion-app .apk, pushed to a USB-connected phone instead of distributing through Google Play. */
+  androidApkPath?: string
 }
 export interface SourceRef { sha256: string; sourcePath: string; originalName: string; kind: string }
 export interface Coverage { kind: string; state: 'available' | 'unsupported' | 'missing'; reason?: string }
@@ -26,6 +29,8 @@ export interface Activity {
   sourceHash?: string
   /** Number of GPS points in this activity's route file, when it has one. */
   trackPoints?: number
+  /** Exercises and sets logged in the phone companion app for this session. */
+  strength?: StrengthDetail
 }
 export interface HealthMetric {
   kind: string; timestamp: string; value: number; unit: string; sourceHash: string

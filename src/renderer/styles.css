@@ -42,3 +42,7 @@ html{scrollbar-width:thin;scrollbar-color:#425d50 transparent}
 @media(max-width:1180px){.map-and-ai{grid-template-columns:1fr}.ai-column{position:static;max-height:none}}
 /* Keep the calendar in view while the journal and trends scroll. */
 .app-shell>.sidebar{position:sticky;top:0;align-self:flex-start;height:100%;min-height:0;overflow-y:auto;box-sizing:border-box}
+/* Phone companion */
+.companion-settings .secondary-button{margin-top:10px}.pairing-code{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px;border:1px dashed #4b6b5c;border-radius:12px;background:#142321}.pairing-code span{font-size:12px;color:#9cafaa}.pairing-code strong{font-family:Manrope,monospace;font-size:38px;letter-spacing:6px;color:#e7efe4}.pairing-code small{font-size:11px;color:#7b938a}.usb-update-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.paired-devices{margin-top:12px}.paired-devices .source-entry{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.paired-devices .source-entry small{flex:1 1 100%}
+.set-list{margin:6px 0 2px;padding-left:18px;font-size:12.5px;color:#b6c8bf;line-height:1.6}.set-list strong{color:#e3eee0;font-weight:600;margin-right:4px}

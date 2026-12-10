@@ -9,9 +9,10 @@ import { discoverFitFiles } from './discover'
 import { buildFacts } from '../summary/facts'
 import { requestInsights } from '../summary/ai'
 import { updateManagedSummary } from '../summary/write'
+import { foldWorkouts } from './fold'
 
-const sha = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
-async function atomicWrite(path: string, bytes: string | Uint8Array): Promise<void> {
+export const sha = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
+export async function atomicWrite(path: string, bytes: string | Uint8Array): Promise<void> {
   const temp = `${path}.${randomUUID()}.tmp`
   await writeFile(temp, bytes)
   try { await rename(temp, path) }
@@ -88,7 +89,8 @@ async function saveTracks(config: ArchiveConfig, data: DayData, decoded: Decoded
   return changed
 }
 
-async function writeDay(config: ArchiveConfig, data: DayData): Promise<void> {
+export async function writeDay(config: ArchiveConfig, data: DayData): Promise<void> {
+  foldWorkouts(data)
   const dir = dayFolder(config.archiveRoot, data.day)
   await atomicWrite(join(dir, 'data', 'day.json'), JSON.stringify(data, null, 2))
   await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(await readSummary(config.archiveRoot, data.day), buildFacts(data, await historyBefore(config, data.day)), null))
@@ -206,6 +208,7 @@ async function importDeviceUnlocked(garminRoot: string, config: ArchiveConfig): 
         data.observations.push(...decoded.observations.filter(item => dayForInstant(item.timestamp, config.timeZone) === day))
         data.coverage.push(...decoded.coverage)
         data.sources.push(source)
+        foldWorkouts(data)
         await atomicWrite(join(dataDir, 'day.json'), JSON.stringify(data, null, 2))
         await atomicWrite(manifestPath, JSON.stringify([...manifest, source], null, 2))
         const history = await historyBefore(config, day)

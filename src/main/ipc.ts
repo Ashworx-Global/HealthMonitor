@@ -1,8 +1,10 @@
+import type { CompanionServer } from './companion/server'
 import { stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { ArchiveConfig, ArchiveState, ImportReport } from '../shared/archive'
 import { dayFolder, listDays, loadArchive, readDay, readSummary, readTrack } from './archive/read'
 import { loadConfig, saveConfig, detectGoogleDriveMounts } from './config'
+import { adbStatus, pushApk, type AdbStatus } from './companion/deploy'
 import { deviceRoots, findGarminVolumes } from './device/watch'
 import { generateInsights, importDevice, reprocessArchive } from './import/importer'
 import { listModels } from './summary/models'
@@ -36,9 +38,10 @@ export function validateAiSettings(ai: Record<string, unknown>): { endpoint: str
 export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
   if (!partial || typeof partial !== 'object' || Array.isArray(partial)) throw new Error('Invalid settings')
   const value = partial as Record<string, unknown>
-  if (Object.keys(value).some(k => !['archiveRoot', 'timeZone', 'ai', 'googleBackup', 'sourceFolder'].includes(k))) throw new Error('Unknown setting')
+  if (Object.keys(value).some(k => !['archiveRoot', 'timeZone', 'ai', 'googleBackup', 'sourceFolder', 'androidApkPath'].includes(k))) throw new Error('Unknown setting')
   if ('archiveRoot' in value && (typeof value.archiveRoot !== 'string' || !isAbs(value.archiveRoot) || !value.archiveRoot.trim())) throw new Error('Archive path must be absolute')
   if ('sourceFolder' in value && value.sourceFolder !== undefined && value.sourceFolder !== '' && (typeof value.sourceFolder !== 'string' || !isAbs(value.sourceFolder) || !value.sourceFolder.trim())) throw new Error('Source folder must be absolute')
+  if ('androidApkPath' in value && value.androidApkPath !== undefined && value.androidApkPath !== '' && (typeof value.androidApkPath !== 'string' || !isAbs(value.androidApkPath) || !/\.apk$/i.test(value.androidApkPath))) throw new Error('Android APK path must be an absolute path to a .apk file')
   if ('timeZone' in value) {
     if (typeof value.timeZone !== 'string') throw new Error('Invalid timezone')
     new Intl.DateTimeFormat('en-US', { timeZone: value.timeZone })
@@ -71,8 +74,26 @@ export async function archiveState(root: string): Promise<ArchiveState> {
   return await isDir(dirname(root)) ? 'not-created' : 'unreachable'
 }
 
-export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}) {
+export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer) {
+  const phone = (): CompanionServer => { if (!companion) throw new Error('Phone companion is not available'); return companion }
   return {
+    async companionStatus() { return phone().status() },
+    async companionSetEnabled(enabled: unknown) { if (typeof enabled !== 'boolean') throw new Error('Invalid value'); return phone().setEnabled(enabled) },
+    async companionStartPairing() { return phone().startPairing() },
+    async companionCancelPairing() { phone().cancelPairing(); return phone().status() },
+    async companionRemoveDevice(id: unknown) { if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) throw new Error('Invalid device id'); return phone().removeDevice(id) },
+    async companionAdbStatus(): Promise<AdbStatus> { return adbStatus() },
+    async companionPushApk(): Promise<{ serial: string; model?: string }> {
+      const apkPath = (await loadConfig(userData)).androidApkPath
+      if (!apkPath) throw new Error('Set the Android APK path in Settings first')
+      const { adbPath, devices } = await adbStatus()
+      if (!adbPath) throw new Error('adb was not found. Install Android platform-tools or set ANDROID_HOME.')
+      const ready = devices.filter(d => d.state === 'device')
+      if (ready.length === 0) throw new Error(devices.some(d => d.state === 'unauthorized') ? 'Unlock the phone and tap "Allow" on the USB debugging prompt, then try again.' : 'No phone is connected via USB.')
+      if (ready.length > 1) throw new Error('More than one phone is connected over USB. Disconnect all but one and try again.')
+      await pushApk(adbPath, ready[0].serial, apkPath)
+      return ready[0]
+    },
     async status() { const config = await loadConfig(userData); const state = await archiveState(config.archiveRoot); return { archiveRoot: config.archiveRoot, archiveAvailable: state === 'ready', archiveState: state, watchRoot: await getWatchRoot(), sourceFolder: config.sourceFolder ?? null, lastImport: getLastReport(), cloudSyncConfirmed: false, googleBackup: config.googleBackup ?? null } },
     async importNow() { const config = await loadConfig(userData); const root = await getWatchRoot() ?? config.sourceFolder; if (!root) throw new Error('Garmin watch not connected and no FIT source folder configured'); const report = await importDevice(root, config); setLastReport(report); return report },
     async generateInsights(day: unknown) { return generateInsights(await loadConfig(userData), validateDay(day)) },
@@ -90,9 +111,9 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
   }
 }
 
-export async function registerIpc(userData: string, getReport: () => ImportReport | null, setReport: (report: ImportReport) => void): Promise<void> {
+export async function registerIpc(userData: string, getReport: () => ImportReport | null, setReport: (report: ImportReport) => void, companion?: CompanionServer): Promise<void> {
   const { ipcMain } = await import('electron')
   const getRoot = async (): Promise<string | null> => (await findGarminVolumes(await deviceRoots()))[0] ?? null
-  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport)
+  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion)
   for (const [name, handler] of Object.entries(handlers)) ipcMain.handle(`garmin:${name}`, (_event, ...args: unknown[]) => (handler as (...args: unknown[]) => unknown)(...args))
 }

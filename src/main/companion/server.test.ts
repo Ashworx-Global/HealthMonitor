@@ -1,0 +1,69 @@
+import { afterEach, expect, it } from 'vitest'
+import { mkdtemp, mkdir, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createSocket } from 'node:dgram'
+import type { ArchiveConfig } from '../../shared/archive'
+import { sampleWorkout } from '../../shared/workout.fixture'
+import { CompanionServer, DISCOVERY_MESSAGE } from './server'
+
+const cleanup: (() => Promise<void>)[] = []
+afterEach(async () => { for (const fn of cleanup.splice(0)) await fn() })
+async function start(): Promise<{ server: CompanionServer; base: string; userData: string; config: ArchiveConfig; discoveryPort: number }> {
+  const root = await mkdtemp(join(tmpdir(), 'companion-')); await mkdir(join(root, 'drive'))
+  const config: ArchiveConfig = { archiveRoot: join(root, 'drive', 'GarminData'), stagingRoot: join(root, 'stage'), timeZone: 'Africa/Johannesburg', googleBackup: { enabled: false, mode: 'mounted' } }
+  const discoveryPort = 40000 + Math.floor(Math.random() * 20000)
+  const server = new CompanionServer(root, async () => config, { port: 0, host: '127.0.0.1', discoveryPort })
+  cleanup.push(async () => { await server.stop(); await rm(root, { recursive: true, force: true }) })
+  await server.setEnabled(true)
+  return { server, base: `http://127.0.0.1:${server.address}`, userData: root, config, discoveryPort }
+}
+const post = (url: string, body: unknown, token?: string) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) })
+
+it('pairs with the one-time code, stores only a token hash, and accepts workouts from the paired phone', async () => {
+  const { server, base, userData, config } = await start()
+  expect((await post(`${base}/v1/pair`, { code: '000000' })).status).toBe(403) // no pairing in progress
+  const { pairing } = await server.startPairing()
+  const paired = await (await post(`${base}/v1/pair`, { code: pairing!.code, deviceName: 'Galaxy' })).json()
+  expect(paired.token).toMatch(/^[A-Za-z0-9_-]{40,}$/)
+  expect((await server.status()).pairing).toBeNull()
+  const stored = await readFile(join(userData, 'companion.json'), 'utf8')
+  expect(stored).not.toContain(paired.token)
+  expect((await post(`${base}/v1/pair`, { code: pairing!.code })).status).toBe(403) // code is single-use
+
+  expect((await fetch(`${base}/v1/status`)).status).toBe(401)
+  expect((await post(`${base}/v1/workouts`, { workouts: [sampleWorkout()] }, 'x'.repeat(43))).status).toBe(401)
+  const result = await (await post(`${base}/v1/workouts`, { workouts: [sampleWorkout(), sampleWorkout({ id: 'bad' })] }, paired.token)).json()
+  expect(result.results[0]).toEqual({ id: sampleWorkout().id, result: 'imported' })
+  expect(result.results[1].error).toMatch(/UUID/)
+  const day = JSON.parse(await readFile(join(config.archiveRoot, '2026', '12', '08', 'data', 'day.json'), 'utf8'))
+  expect(day.sources[0].sourcePath).toBe(`companion/Galaxy/workout-${sampleWorkout().id}.json`)
+  const status = await server.status()
+  expect(status.devices[0]).toMatchObject({ name: 'Galaxy', workouts: 1 })
+  expect(status.devices[0]).not.toHaveProperty('tokenHash')
+
+  await server.removeDevice(status.devices[0].id)
+  expect((await fetch(`${base}/v1/status`, { headers: { authorization: `Bearer ${paired.token}` } })).status).toBe(401)
+})
+
+it('cancels pairing after five wrong codes', async () => {
+  const { server, base } = await start()
+  const { pairing } = await server.startPairing()
+  const wrong = pairing!.code === '111111' ? '222222' : '111111'
+  for (let i = 0; i < 4; i++) expect((await (await post(`${base}/v1/pair`, { code: wrong })).json()).error).toMatch(/not right/)
+  expect((await (await post(`${base}/v1/pair`, { code: wrong })).json()).error).toMatch(/Too many/)
+  expect((await post(`${base}/v1/pair`, { code: pairing!.code })).status).toBe(403)
+})
+
+it('rejects non-JSON and oversized bodies, and answers Wi-Fi discovery', async () => {
+  const { base, discoveryPort } = await start()
+  expect((await fetch(`${base}/v1/pair`, { method: 'POST', body: 'code=1' })).status).toBe(415)
+  expect((await fetch(`${base}/v1/pair`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(3 * 1024 * 1024) }).catch(() => ({ status: 413 }))).status).toBe(413)
+  const hello = await (await fetch(`${base}/v1/hello`)).json()
+  expect(hello.app).toBe('HealthMonitor')
+  const socket = createSocket('udp4')
+  const reply = new Promise<string>(resolve => socket.on('message', m => resolve(m.toString())))
+  socket.send(DISCOVERY_MESSAGE, discoveryPort, '127.0.0.1')
+  const parsed = JSON.parse(await reply); socket.close()
+  expect(parsed).toMatchObject({ app: 'HealthMonitor', serverId: hello.serverId })
+})

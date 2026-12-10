@@ -107,3 +107,9 @@ it('shows a calendar with sport icons on activity days, dots on health-only days
   expect(html.match(/<button[^>]*calendar-day/g)).toHaveLength(3)
   expect(html).toContain('aria-label="Next month" disabled')
 })
+it('lists the exercises and sets logged on the phone for a strength session', () => {
+  const gym: DayData = { ...day, day: '2026-12-08', activities: [{ id: 'workout-3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e', sport: 'strength', startedAt: '2026-12-08T14:05:00Z', durationSeconds: 3420, strength: { workoutId: '3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e', name: 'Push day', totalSets: 3, totalReps: 22, totalVolumeKg: 900, exercises: [{ name: 'Bench Press (Barbell)', sets: [{ kind: 'warmup', weightKg: 40, reps: 10 }, { kind: 'normal', weightKg: 60, reps: 8 }] }] } }] }
+  const html = renderToStaticMarkup(<Dashboard days={[gym]} selected={gym} summary={null} status={null} error={null} onSelect={() => {}} onImport={() => {}} initialTab="details" />)
+  expect(html).toContain('Push day · 1 exercises · 3 working sets · 900 kg volume')
+  expect(html).toContain('Bench Press (Barbell)</strong> 40 kg × 10 (warm-up), 60 kg × 8')
+})

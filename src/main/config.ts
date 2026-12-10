@@ -60,6 +60,7 @@ export async function loadConfig(userData: string): Promise<ArchiveConfig> {
     stagingRoot: join(userData, 'staging'),
     timeZone: typeof settings.timeZone === 'string' ? settings.timeZone : Intl.DateTimeFormat().resolvedOptions().timeZone,
     sourceFolder: typeof settings.sourceFolder === 'string' && settings.sourceFolder.trim() ? settings.sourceFolder.trim() : undefined,
+    androidApkPath: typeof settings.androidApkPath === 'string' && settings.androidApkPath.trim() ? settings.androidApkPath.trim() : undefined,
     googleBackup: {
       enabled: g?.enabled === true,
       mode: g?.mode === 'api' ? 'api' : 'mounted',
@@ -80,9 +81,9 @@ function defaultArchiveRoot(): string {
 }
 
 export async function saveConfig(userData: string, config: ArchiveConfig): Promise<void> {
-  const { archiveRoot, timeZone, ai, googleBackup, sourceFolder } = config
+  const { archiveRoot, timeZone, ai, googleBackup, sourceFolder, androidApkPath } = config
   const payload = {
-    archiveRoot, timeZone, ai, sourceFolder,
+    archiveRoot, timeZone, ai, sourceFolder, androidApkPath,
     googleBackup: googleBackup ? { enabled: googleBackup.enabled, mode: googleBackup.mode, root: googleBackup.root, apiClientId: googleBackup.apiClientId, apiSecretRef: googleBackup.apiSecretRef } : undefined,
   }
   await writeFile(join(userData, 'settings.json'), JSON.stringify(payload, null, 2))

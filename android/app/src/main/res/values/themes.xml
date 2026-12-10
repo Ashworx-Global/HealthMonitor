@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.HealthMonitorGym" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash</item>
+    </style>
+    <color name="splash">#0C1615</color>
+    <color name="ic_background">#0F2A24</color>
+</resources>

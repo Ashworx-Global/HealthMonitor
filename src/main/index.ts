@@ -4,6 +4,7 @@ import { startDeviceWatcher } from './device/watch'
 import { importDevice } from './import/importer'
 import { loadConfig } from './config'
 import { registerIpc } from './ipc'
+import { CompanionServer } from './companion/server'
 import type { ImportReport } from '../shared/archive'
 
 let window: BrowserWindow | null = null
@@ -36,7 +37,10 @@ void app.whenReady().then(async () => {
   ipcMain.handle('window:close', () => { window?.close() })
   ipcMain.handle('window:quit', () => { quitting = true; app.quit() })
   ipcMain.handle('window:is-maximized', () => window?.isMaximized() ?? false)
-  await registerIpc(app.getPath('userData'), () => lastReport, report => { lastReport = report })
+  const companion = new CompanionServer(app.getPath('userData'), () => loadConfig(app.getPath('userData')))
+  await registerIpc(app.getPath('userData'), () => lastReport, report => { lastReport = report }, companion)
+  void companion.start()
+  app.on('before-quit', () => { void companion.stop() })
   createWindow()
   const icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP+4/kv1QAAAABJRU5ErkJggg==')
   tray = new Tray(icon)
