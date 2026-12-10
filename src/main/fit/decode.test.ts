@@ -86,3 +86,33 @@ it('drops timestamp16 readings that have no full timestamp to anchor them', () =
   const bytes = fixture([{ num: Profile.MesgNum.MONITORING, fields: { timestamp16: 1234, heartRate: 61 } }])
   expect(decodeFit(bytes, { ...source, kind: 'Monitor' }).health).toEqual([])
 })
+const toSemicircles = (deg: number): number => Math.round(deg * 2 ** 31 / 180)
+it('extracts a GPS route in degrees with time, heart rate and altitude, skipping fixes without position', () => {
+  const start = new Date('2026-11-07T06:00:00Z')
+  const bytes = fixture([
+    { num: Profile.MesgNum.SESSION, fields: { sport: 'cycling', startTime: start, totalTimerTime: 600, totalElapsedTime: 600 } },
+    { num: Profile.MesgNum.RECORD, fields: { timestamp: start, positionLat: toSemicircles(-33.9249), positionLong: toSemicircles(18.4241), heartRate: 120, enhancedAltitude: 12.4 } },
+    { num: Profile.MesgNum.RECORD, fields: { timestamp: new Date(start.getTime() + 5000), heartRate: 125 } },
+    { num: Profile.MesgNum.RECORD, fields: { timestamp: new Date(start.getTime() + 10000), positionLat: toSemicircles(-33.9255), positionLong: toSemicircles(18.4262), heartRate: 131 } },
+  ])
+  const result = decodeFit(bytes, source)
+  expect(result.tracks).toHaveLength(1)
+  const track = result.tracks[0]
+  expect(track.activityId).toBe('abc:0')
+  expect(track.points).toHaveLength(2)
+  expect(track.points[0][0]).toBeCloseTo(-33.9249, 5)
+  expect(track.points[0][1]).toBeCloseTo(18.4241, 5)
+  expect(track.points[0].slice(2)).toEqual([0, 120, 12.4]) // FIT stores altitude in 0.2 m steps
+  expect(track.points[1].slice(2)).toEqual([10, 131, null])
+  expect(track.bounds[0][0]).toBeCloseTo(-33.9255, 5)
+  expect(result.activities[0].trackPoints).toBe(2)
+})
+it('gives indoor or pool sessions no route', () => {
+  const bytes = fixture([
+    { num: Profile.MesgNum.SESSION, fields: { sport: 'swimming', subSport: 'lapSwimming', startTime: new Date('2026-11-07T06:00:00Z'), totalTimerTime: 1800 } },
+    { num: Profile.MesgNum.RECORD, fields: { timestamp: new Date('2026-11-07T06:00:10Z'), heartRate: 110 } },
+  ])
+  const result = decodeFit(bytes, source)
+  expect(result.tracks).toEqual([])
+  expect(result.activities[0].trackPoints).toBeUndefined()
+})

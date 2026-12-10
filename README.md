@@ -67,6 +67,8 @@ Each `GarminData/YYYY/MM/DD/` includes `raw/<sha256>-<original>.fit`, `data/day.
 
 Decoded daily health metrics: steps (running totals per activity type, summed from each type's daily peak), all-day heart rate, resting heart rate, stress, respiration, and moderate/vigorous intensity minutes (vigorous counted double, Garmin's convention). Monitor readings stored with Garmin's compressed 16-bit timestamps are resolved against the preceding full timestamp. Re-importing an already archived day backfills newly supported metrics.
 
+GPS routes: activities recorded with GPS (outdoor rides, runs, walks, open-water swims) get a route file at `data/tracks/<sha256>-<session>.json` beside the day, drawn on a map in the daily journal. Pool swims and indoor sessions have no GPS and no map. **Re-process archive** (or `npx tsx scripts/reprocess-archive.ts`) creates routes for activities archived before this feature. The optional background map loads tiles from OpenStreetMap, which reveals the area being viewed; untick *Background map* to draw the route offline. Routes are never sent to the AI service.
+
 **Drive limitation:** a successful write to a mounted Drive folder does not prove Google's client uploaded it. Check Google Drive for desktop's sync status yourself. If the mount is absent, the app retains staged files locally and marks them pending. It never deletes source watch files or archived originals. Avoid storing the project repository or staging directory inside the cloud folder; only `GarminData` is the archive.
 
 ## AI and analysis

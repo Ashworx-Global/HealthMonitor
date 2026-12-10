@@ -1,10 +1,11 @@
 import { Decoder, Stream } from '@garmin/fitsdk'
-import type { Activity, Coverage, HealthMetric, SourceRef, TimestampedObservation } from '../../shared/archive'
+import type { Activity, ActivityTrack, Coverage, HealthMetric, SourceRef, TimestampedObservation, TrackPoint } from '../../shared/archive'
 
 export interface DecodedFit {
   source: SourceRef; activities: Activity[]; health: HealthMetric[]
   coverage: Coverage[]; observations: TimestampedObservation[]
   unknownMessages?: string[]
+  tracks: ActivityTrack[]
 }
 
 type Mesg = Record<string, unknown>
@@ -14,6 +15,34 @@ function iso(value: unknown): string | null {
   return null
 }
 function number(value: unknown): number | undefined { return typeof value === 'number' && Number.isFinite(value) ? value : undefined }
+
+const SEMICIRCLE_TO_DEGREES = 180 / 2 ** 31
+const MAX_TRACK_POINTS = 4000
+const round = (value: number, places: number): number => Math.round(value * 10 ** places) / 10 ** places
+
+/** GPS route for one session, from its record messages. Indoor and pool sessions have no positions and get no track. */
+export function buildTrack(activity: Activity, records: Mesg[], endMs: number): ActivityTrack | null {
+  const startMs = Date.parse(activity.startedAt)
+  const points: TrackPoint[] = []
+  for (const record of records) {
+    const at = iso(record.timestamp)
+    const lat = number(record.positionLat), lon = number(record.positionLong)
+    if (!at || lat === undefined || lon === undefined) continue
+    const ms = Date.parse(at)
+    if (ms < startMs - 60_000 || ms > endMs + 60_000) continue
+    const latDeg = lat * SEMICIRCLE_TO_DEGREES, lonDeg = lon * SEMICIRCLE_TO_DEGREES
+    if (Math.abs(latDeg) > 90 || Math.abs(lonDeg) > 180 || (latDeg === 0 && lonDeg === 0)) continue
+    const hr = number(record.heartRate)
+    const alt = number(record.enhancedAltitude ?? record.altitude)
+    points.push([round(latDeg, 6), round(lonDeg, 6), Math.max(0, Math.round((ms - startMs) / 1000)), hr !== undefined && hr > 0 ? hr : null, alt !== undefined ? round(alt, 1) : null])
+  }
+  if (points.length < 2) return null
+  // Keep files small: thin evenly, always keeping the final point.
+  const step = Math.ceil(points.length / MAX_TRACK_POINTS)
+  const kept = step > 1 ? points.filter((_, i) => i % step === 0 || i === points.length - 1) : points
+  const lats = kept.map(p => p[0]), lons = kept.map(p => p[1])
+  return { schemaVersion: 1, activityId: activity.id, sport: activity.sport, startedAt: activity.startedAt, bounds: [[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], points: kept }
+}
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31)
 /** Monitoring messages often carry only a 16-bit `timestamp16`; resolve it against the last full timestamp. */
@@ -50,6 +79,14 @@ export function decodeFit(bytes: Uint8Array, source: SourceRef): DecodedFit {
       ascentMeters: number(session.totalAscent), averageSpeedMetersPerSecond: number(session.enhancedAvgSpeed ?? session.avgSpeed),
     }
     activities.push(activity)
+  }
+  const tracks: ActivityTrack[] = []
+  const records = messages.recordMesgs ?? []
+  for (const activity of activities) {
+    const endMs = Date.parse(activity.startedAt) + Math.max(activity.durationSeconds, 0) * 1000
+    // A single-session file owns all its records; multisport files split them by session time window.
+    const track = buildTrack(activity, records, activities.length === 1 ? Number.POSITIVE_INFINITY : endMs)
+    if (track) { tracks.push(track); activity.trackPoints = track.points.length }
   }
   if (activities.length) coverage.push({ kind: 'activity', state: 'available' })
   const monitoring = messages.monitoringMesgs ?? []
@@ -99,5 +136,5 @@ export function decodeFit(bytes: Uint8Array, source: SourceRef): DecodedFit {
   if (health.length) coverage.push({ kind: 'monitoring', state: 'available' })
   const known = new Set(['fileIdMesgs', 'fileCreatorMesgs', 'sessionMesgs', 'activityMesgs', 'recordMesgs', 'lapMesgs', 'monitoringMesgs', 'monitoringInfoMesgs', 'monitoringHrDataMesgs', 'stressLevelMesgs', 'respirationRateMesgs', 'sleepLevelMesgs'])
   const unknownMessages = Object.keys(messages).filter(name => !known.has(name))
-  return { source, activities, health, observations, coverage, unknownMessages }
+  return { source, activities, health, observations, coverage, unknownMessages, tracks }
 }

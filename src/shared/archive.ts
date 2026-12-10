@@ -24,6 +24,8 @@ export interface Activity {
   distanceMeters?: number; avgHeartRateBpm?: number; maxHeartRateBpm?: number
   calories?: number; ascentMeters?: number; averageSpeedMetersPerSecond?: number
   sourceHash?: string
+  /** Number of GPS points in this activity's route file, when it has one. */
+  trackPoints?: number
 }
 export interface HealthMetric {
   kind: string; timestamp: string; value: number; unit: string; sourceHash: string
@@ -35,10 +37,25 @@ export interface DayData {
   schemaVersion: 1; day: string; activities: Activity[]; health: HealthMetric[]
   sources: SourceRef[]; coverage: Coverage[]; observations?: TimestampedObservation[]
 }
+export type ArchiveState = 'ready' | 'not-created' | 'unreachable'
 export interface AiReport { written: number; failures: string[] }
 export interface ImportReport {
   imported: number; unchanged: number; pending: number; errors: string[]
   /** Present when AI is configured: commentary written this import, and distinct failure reasons. */
   ai?: AiReport
 }
+export interface ReprocessReport { days: number; updated: number; files: number; errors: string[] }
 export interface InsightOutcome { ok: boolean; reason?: string; summary?: string | null }
+
+/** [latitude, longitude, seconds since activity start, heart rate (bpm) or null, altitude (m) or null] */
+export type TrackPoint = [number, number, number, number | null, number | null]
+export interface ActivityTrack {
+  schemaVersion: 1; activityId: string; sport: string; startedAt: string
+  bounds: [[number, number], [number, number]]
+  points: TrackPoint[]
+}
+/** Route files live at data/tracks/<sha256>-<session index>.json inside the day folder. */
+export function trackFileName(activityId: string): string {
+  if (!/^[a-f0-9]{64}:\d{1,3}$/.test(activityId) && !/^[a-z0-9]{1,64}:\d{1,3}$/.test(activityId)) throw new Error('Invalid activity id')
+  return `${activityId.replace(':', '-')}.json`
+}

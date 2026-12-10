@@ -1,9 +1,11 @@
 import { stat } from 'node:fs/promises'
-import type { ArchiveConfig, ImportReport } from '../shared/archive'
-import { dayFolder, listDays, readDay, readSummary } from './archive/read'
+import { dirname } from 'node:path'
+import type { ArchiveConfig, ArchiveState, ImportReport } from '../shared/archive'
+import { dayFolder, listDays, loadArchive, readDay, readSummary, readTrack } from './archive/read'
 import { loadConfig, saveConfig, detectGoogleDriveMounts } from './config'
 import { deviceRoots, findGarminVolumes } from './device/watch'
-import { generateInsights, importDevice } from './import/importer'
+import { generateInsights, importDevice, reprocessArchive } from './import/importer'
+import { listModels } from './summary/models'
 import { mirrorArchive } from './backup'
 
 export function validateDay(input: unknown): string {
@@ -13,6 +15,23 @@ export function validateDay(input: unknown): string {
 }
 function isAbs(path: string): boolean {
   return /^(?:[a-zA-Z]:[\\/]|\/|\\\\)/.test(path)
+}
+/** Check AI settings field by field so the user is told exactly what to fix. */
+export function validateAiSettings(ai: Record<string, unknown>): { endpoint: string; model: string; keyRef: string } {
+  let endpoint = typeof ai.endpoint === 'string' ? ai.endpoint.trim() : ''
+  const model = typeof ai.model === 'string' ? ai.model.trim() : ''
+  const keyRef = typeof ai.keyRef === 'string' ? ai.keyRef.trim() : ''
+  let url: URL
+  try { url = new URL(endpoint) } catch { throw new Error('AI endpoint must be a full URL, e.g. https://openrouter.ai/api/v1/chat/completions') }
+  if (url.protocol !== 'https:') throw new Error('AI endpoint must start with https://')
+  // People often paste the API base URL; the app needs the chat-completions endpoint.
+  if (/\/v\d+\/?$/.test(url.pathname)) endpoint = `${endpoint.replace(/\/+$/, '')}/chat/completions`
+  if (!model) throw new Error('AI model is required, e.g. openai/gpt-4o-mini on OpenRouter')
+  if (/\s/.test(model) || (/openrouter\.ai$/i.test(url.hostname) && !model.includes('/'))) throw new Error(`"${model}" looks like a display name. Use the model ID shown under the name on the provider's model page, e.g. openai/gpt-4o-mini or vendor/model:free`)
+  if (!keyRef) throw new Error('Enter the NAME of the environment variable that holds your API key, e.g. OPENROUTER_API_KEY')
+  if (/^(sk-|sk_|AIza)/.test(keyRef) || keyRef.length > 40) throw new Error('That looks like an API key. Do not paste the key here: put it in an environment variable and enter only the variable name, e.g. OPENROUTER_API_KEY')
+  if (!/^[A-Z_][A-Z_0-9]*$/.test(keyRef)) throw new Error('Key variable name may only use capital letters, digits and underscores, e.g. OPENROUTER_API_KEY')
+  return { endpoint, model, keyRef }
 }
 export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
   if (!partial || typeof partial !== 'object' || Array.isArray(partial)) throw new Error('Invalid settings')
@@ -26,8 +45,8 @@ export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
   }
   if ('ai' in value && value.ai !== undefined) {
     const ai = value.ai as Record<string, unknown>
-    if (!ai || Object.keys(ai).some(k => !['endpoint', 'model', 'keyRef'].includes(k))) throw new Error('Invalid AI settings')
-    if (typeof ai.endpoint !== 'string' || !/^https:\/\//i.test(ai.endpoint) || typeof ai.model !== 'string' || !ai.model.trim() || typeof ai.keyRef !== 'string' || !/^[A-Z_][A-Z_0-9]*$/.test(ai.keyRef)) throw new Error('Invalid AI settings')
+    if (!ai || typeof ai !== 'object' || Object.keys(ai).some(k => !['endpoint', 'model', 'keyRef'].includes(k))) throw new Error('Invalid AI settings')
+    value.ai = validateAiSettings(ai)
   }
   if ('googleBackup' in value && value.googleBackup !== undefined) {
     const gb = value.googleBackup as ArchiveConfig['googleBackup']
@@ -45,13 +64,24 @@ export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
   return value as Partial<ArchiveConfig>
 }
 
+const isDir = (path: string): Promise<boolean> => stat(path).then(s => s.isDirectory()).catch(() => false)
+/** ready: folder exists · not-created: will be created on first import · unreachable: its parent (e.g. an unmounted drive) is missing. */
+export async function archiveState(root: string): Promise<ArchiveState> {
+  if (await isDir(root)) return 'ready'
+  return await isDir(dirname(root)) ? 'not-created' : 'unreachable'
+}
+
 export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}) {
   return {
-    async status() { const config = await loadConfig(userData); return { archiveRoot: config.archiveRoot, archiveAvailable: await stat(config.archiveRoot).then(s => s.isDirectory()).catch(() => false), watchRoot: await getWatchRoot(), sourceFolder: config.sourceFolder ?? null, lastImport: getLastReport(), cloudSyncConfirmed: false, googleBackup: config.googleBackup ?? null } },
+    async status() { const config = await loadConfig(userData); const state = await archiveState(config.archiveRoot); return { archiveRoot: config.archiveRoot, archiveAvailable: state === 'ready', archiveState: state, watchRoot: await getWatchRoot(), sourceFolder: config.sourceFolder ?? null, lastImport: getLastReport(), cloudSyncConfirmed: false, googleBackup: config.googleBackup ?? null } },
     async importNow() { const config = await loadConfig(userData); const root = await getWatchRoot() ?? config.sourceFolder; if (!root) throw new Error('Garmin watch not connected and no FIT source folder configured'); const report = await importDevice(root, config); setLastReport(report); return report },
     async generateInsights(day: unknown) { return generateInsights(await loadConfig(userData), validateDay(day)) },
     async listDays() { return listDays((await loadConfig(userData)).archiveRoot) },
+    async loadArchive() { return loadArchive((await loadConfig(userData)).archiveRoot) },
+    async listModels(endpoint: unknown, keyRef: unknown) { return listModels(typeof endpoint === 'string' ? endpoint : '', typeof keyRef === 'string' ? keyRef.trim() : '') },
+    async reprocessArchive() { return reprocessArchive(await loadConfig(userData)) },
     async readDay(day: unknown) { return readDay((await loadConfig(userData)).archiveRoot, validateDay(day)) },
+    async readTrack(day: unknown, activityId: unknown) { if (typeof activityId !== 'string') throw new Error('Invalid activity id'); return readTrack((await loadConfig(userData)).archiveRoot, validateDay(day), activityId) },
     async readSummary(day: unknown) { return readSummary((await loadConfig(userData)).archiveRoot, validateDay(day)) },
     async settings() { return loadConfig(userData) },
     async saveSettings(partial: unknown) { const current = await loadConfig(userData); await saveConfig(userData, { ...current, ...validateSettings(partial) }); return loadConfig(userData) },

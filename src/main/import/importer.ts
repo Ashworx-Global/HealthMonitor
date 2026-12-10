@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative, sep } from 'node:path'
-import type { ArchiveConfig, DayData, ImportReport, InsightOutcome, SourceRef } from '../../shared/archive'
-import { decodeFit } from '../fit/decode'
+import { trackFileName, type ArchiveConfig, type DayData, type HealthMetric, type ImportReport, type InsightOutcome, type ReprocessReport, type SourceRef } from '../../shared/archive'
+import { decodeFit, type DecodedFit } from '../fit/decode'
 import { dayForInstant, daysForFit } from '../fit/day'
-import { dayFolder, listDays, readDay, readSummary } from '../archive/read'
+import { dayFolder, listDays, loadArchive, mapLimit, readDay, readSummary } from '../archive/read'
 import { discoverFitFiles } from './discover'
 import { buildFacts } from '../summary/facts'
 import { requestInsights } from '../summary/ai'
@@ -45,6 +45,89 @@ export function generateInsights(config: ArchiveConfig, day: string): Promise<In
     const summary = updateManagedSummary(await readSummary(config.archiveRoot, day), buildFacts(data, history), result.text)
     await atomicWrite(join(dayFolder(config.archiveRoot, day), 'summary.md'), summary)
     return { ok: true, summary }
+  })
+}
+
+const healthKey = (item: HealthMetric): string => `${item.sourceHash}|${item.kind}|${item.activityType ?? ''}|${item.timestamp}|${item.value}`
+/**
+ * Add whatever a (re-)decoded FIT file contributes to an archived day that the day does not have yet,
+ * e.g. metrics a newer decoder understands. Never removes recorded values except invalid stress sentinels.
+ */
+export function mergeDecoded(data: DayData, decoded: DecodedFit, day: string, timeZone: string): boolean {
+  let changed = false
+  const valid = data.health.filter(item => item.kind !== 'stress' || item.value >= 0 && item.value <= 100)
+  const known = new Set(valid.map(healthKey))
+  const extra = decoded.health.filter(item => dayForInstant(item.timestamp, timeZone) === day && !known.has(healthKey(item)))
+  if (valid.length !== data.health.length || extra.length) { data.health = [...valid, ...extra]; changed = true }
+  const seenObservations = new Set((data.observations ?? []).map(item => `${item.kind}|${item.timestamp}`))
+  const observations = decoded.observations.filter(item => dayForInstant(item.timestamp, timeZone) === day && !seenObservations.has(`${item.kind}|${item.timestamp}`))
+  if (observations.length) { data.observations = [...data.observations ?? [], ...observations]; changed = true }
+  const seenCoverage = new Set(data.coverage.map(item => `${item.kind}|${item.state}`))
+  const coverage = decoded.coverage.filter(item => !seenCoverage.has(`${item.kind}|${item.state}`))
+  if (coverage.length) { data.coverage.push(...coverage); changed = true }
+  return changed
+}
+
+/**
+ * Write route files for this day's activities that have GPS and no route file yet.
+ * Returns true when the day's activities changed (their trackPoints count), so day.json needs saving.
+ */
+async function saveTracks(config: ArchiveConfig, data: DayData, decoded: DecodedFit): Promise<boolean> {
+  let changed = false
+  for (const track of decoded.tracks) {
+    const activity = data.activities.find(item => item.id === track.activityId)
+    if (!activity) continue
+    const dir = join(dayFolder(config.archiveRoot, data.day), 'data', 'tracks')
+    const path = join(dir, trackFileName(track.activityId))
+    if (!await stat(path).then(() => true).catch(() => false)) {
+      await mkdir(dir, { recursive: true })
+      await atomicWrite(path, JSON.stringify(track))
+    }
+    if (activity.trackPoints !== track.points.length) { activity.trackPoints = track.points.length; changed = true }
+  }
+  return changed
+}
+
+async function writeDay(config: ArchiveConfig, data: DayData): Promise<void> {
+  const dir = dayFolder(config.archiveRoot, data.day)
+  await atomicWrite(join(dir, 'data', 'day.json'), JSON.stringify(data, null, 2))
+  await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(await readSummary(config.archiveRoot, data.day), buildFacts(data, await historyBefore(config, data.day)), null))
+}
+
+/**
+ * Decode the original FIT files already stored in the archive again and add anything new to each day.
+ * Use after the decoder learns new metrics, or to rebuild days imported by an older version.
+ */
+export function reprocessArchive(config: ArchiveConfig): Promise<ReprocessReport> {
+  return runExclusive(async () => {
+    const report: ReprocessReport = { days: 0, updated: 0, files: 0, errors: [] }
+    const { days, errors } = await loadArchive(config.archiveRoot)
+    report.errors.push(...errors)
+    report.days = days.length
+    await mapLimit(days, 6, async cached => {
+      try {
+        const data = await readDay(config.archiveRoot, cached.day)
+        if (!data) return
+        const dir = dayFolder(config.archiveRoot, data.day)
+        let manifest: SourceRef[] = []
+        try { manifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8')) } catch { manifest = data.sources }
+        if (!Array.isArray(manifest)) manifest = data.sources
+        let changed = false
+        for (const source of manifest) {
+          const rawPath = join(dir, 'raw', `${source.sha256}-${source.originalName}`)
+          try {
+            const bytes = await readFile(rawPath)
+            if (sha(bytes) !== source.sha256) throw new Error('archived file does not match its recorded SHA-256')
+            report.files++
+            const decoded = decodeFit(bytes, source)
+            if (mergeDecoded(data, decoded, data.day, config.timeZone)) changed = true
+            if (await saveTracks(config, data, decoded)) changed = true
+          } catch (error) { report.errors.push(`${data.day} ${source.originalName}: ${(error as Error).message ?? String(error)}`) }
+        }
+        if (changed) { await writeDay(config, data); report.updated++ }
+      } catch (error) { report.errors.push(`${cached.day}: ${(error as Error).message ?? String(error)}`) }
+    })
+    return report
   })
 }
 
@@ -98,22 +181,9 @@ async function importDeviceUnlocked(garminRoot: string, config: ArchiveConfig): 
         if (exists) {
           if (sha(await readFile(rawPath)) !== source.sha256) throw new Error(`Archived source changed: ${rawPath}`)
           if (previous) {
-            const valid = previous.health.filter(item => item.kind !== 'stress' || item.value >= 0 && item.value <= 100)
-            const knownHealth = new Set(valid.map(item => `${item.sourceHash}|${item.kind}|${item.activityType ?? ''}|${item.timestamp}|${item.value}`))
-            const extra = decoded.health.filter(item => dayForInstant(item.timestamp, config.timeZone) === day && !knownHealth.has(`${item.sourceHash}|${item.kind}|${item.activityType ?? ''}|${item.timestamp}|${item.value}`))
-            if (valid.length !== previous.health.length || extra.length) {
-              previous.health = [...valid, ...extra]
-              await atomicWrite(join(dataDir, 'day.json'), JSON.stringify(previous, null, 2))
-              await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(await readSummary(config.archiveRoot, day), buildFacts(previous, []), null))
-              changed = true
-            }
-          }
-          const missingObservations = decoded.observations.filter(item => dayForInstant(item.timestamp, config.timeZone) === day)
-          if (missingObservations.length && previous && !previous.observations?.length) {
-            previous.observations = missingObservations
-            await atomicWrite(join(dataDir, 'day.json'), JSON.stringify(previous, null, 2))
-            await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(await readSummary(config.archiveRoot, day), buildFacts(previous, []), null))
-            changed = true
+            const merged = mergeDecoded(previous, decoded, day, config.timeZone)
+            const tracked = await saveTracks(config, previous, decoded)
+            if (merged || tracked) { await writeDay(config, previous); changed = true }
           }
           if (previous && !await readSummary(config.archiveRoot, day)) {
             await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(null, buildFacts(previous, []), null))
@@ -130,6 +200,7 @@ async function importDeviceUnlocked(garminRoot: string, config: ArchiveConfig): 
         }
         const data: DayData = previous ?? { schemaVersion: 1, day, activities: [], health: [], sources: [], coverage: [], observations: [] }
         data.activities.push(...decoded.activities.filter(activity => dayForInstant(activity.startedAt, config.timeZone) === day || (Date.parse(activity.startedAt) < Date.parse(`${day}T23:59:59Z`) && Date.parse(activity.startedAt) + activity.durationSeconds * 1000 >= Date.parse(`${day}T00:00:00Z`))))
+        await saveTracks(config, data, decoded)
         data.health.push(...decoded.health.filter(item => dayForInstant(item.timestamp, config.timeZone) === day))
         data.observations ??= []
         data.observations.push(...decoded.observations.filter(item => dayForInstant(item.timestamp, config.timeZone) === day))

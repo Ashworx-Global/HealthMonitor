@@ -5,7 +5,7 @@ import type { DayData } from '../shared/archive'
 const day: DayData = { schemaVersion: 1, day: '2026-11-07', activities: [], health: [], coverage: [{ kind: 'sleep_duration', state: 'unsupported' }], observations: [{ timestamp: '2026-11-07T06:00:00Z', kind: 'sleep_level:awake', value: 1, unit: 'event' }], sources: [{ sha256: 'abc', originalName: 'ride.fit', kind: 'Activity', sourcePath: 'GARMIN/Activity/ride.fit' }] }
 it('shows archive unavailable without pretending local staged files are loaded', () => {
   const html = renderToStaticMarkup(<Dashboard days={[]} selected={null} summary={null} status={{ archiveRoot: 'G:\\My Drive\\GarminData', archiveAvailable: false, watchRoot: null, lastImport: null, cloudSyncConfirmed: false }} error="Drive archive unavailable" onSelect={() => {}} onImport={() => {}} onSettings={() => {}} />)
-  expect(html).toContain('Drive archive unavailable')
+  expect(html).toContain('Archive location unreachable')
   expect(html).toContain('Open settings')
   expect(html).not.toContain('Synced to Google')
   expect(html).not.toContain('Saved to mounted Drive')
@@ -14,7 +14,7 @@ it('shows day source and Markdown alongside unverified cloud-sync status', () =>
   const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary="# My ride" status={{ archiveRoot: 'G:\\My Drive\\GarminData', archiveAvailable: true, watchRoot: 'E:\\', lastImport: { imported: 1, unchanged: 0, pending: 0, errors: [] }, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} />)
   expect(html).toContain('ride.fit')
   expect(html).toContain('My ride')
-  expect(html).toContain('Cloud sync not verified')
+  expect(html).toContain('Archive folder ready')
   expect(html).toContain('Settings')
   expect(html).toContain('sleep-level event')
 })
@@ -25,4 +25,51 @@ it('shows AI failure reasons from the last import and an on-demand insights butt
   expect(html).toContain('OPENROUTER_API_KEY is not set')
   expect(html).toContain('Generate AI insights')
   expect(html).toContain('AI service returned HTTP 401.')
+})
+it('treats a not-yet-created archive as onboarding, not an error', () => {
+  const status = { archiveRoot: '/home/user/GarminData', archiveAvailable: false, archiveState: 'not-created' as const, watchRoot: null, lastImport: null, cloudSyncConfirmed: false as const }
+  const html = renderToStaticMarkup(<Dashboard days={[]} selected={null} summary={null} status={status} error={null} onSelect={() => {}} onImport={() => {}} onSettings={() => {}} onGuide={() => {}} />)
+  expect(html).toContain('No archive yet.')
+  expect(html).toContain('/home/user/GarminData')
+  expect(html).toContain('FIT source folder')
+  expect(html).not.toContain('role="alert"')
+  expect(html).not.toContain('Drive archive unavailable')
+})
+it('offers re-processing for a ready archive and reports its result and unreadable days', () => {
+  const status = { archiveRoot: '/archive', archiveAvailable: true, archiveState: 'ready' as const, watchRoot: null, lastImport: null, cloudSyncConfirmed: false as const }
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary={null} status={status} error={null} onSelect={() => {}} onImport={() => {}} onReprocess={() => {}} reprocess={{ busy: false, report: { days: 98, updated: 40, files: 117, errors: [] } }} archiveErrors={['2026-03-01: Unexpected token']} />)
+  expect(html).toContain('Re-process archive')
+  expect(html).toContain('Re-processed 117 archived FIT files across 98 days · 40 days gained new data.')
+  expect(html).toContain('1 archived day could not be read and is hidden: 2026-03-01')
+})
+it('renders the day summary as Markdown without running embedded HTML or links', () => {
+  const md = '<!-- garmin-data:start -->\n# 2026-11-10\n\n## Health and coverage\n- Steps: **3,219**\n\n<img src=x onerror=alert(1)>\n\nSee [click](https://evil.example) and ![pic](https://tracker.example/p.png)\n<!-- garmin-data:end -->\n'
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary={md} status={{ archiveRoot: '/a', archiveAvailable: true, watchRoot: null, lastImport: null, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} />)
+  expect(html).toContain('<h1>2026-11-10</h1>')
+  expect(html).toContain('<h2>Health and coverage</h2>')
+  expect(html).toContain('<li>Steps: <strong>3,219</strong></li>')
+  expect(html).not.toContain('garmin-data:start')
+  expect(html).not.toContain('onerror')
+  expect(html).not.toContain('<a ')
+  expect(html).toContain('class="md-link"')
+  expect(html).not.toContain('tracker.example/p.png"')
+  expect(html).toContain('[image: pic]')
+})
+it('renders the model picker as a searchable field that still accepts a typed ID', async () => {
+  const { ModelPicker } = await import('./components/ModelPicker')
+  const html = renderToStaticMarkup(<ModelPicker endpoint="https://openrouter.ai/api/v1/chat/completions" keyRef="OPENROUTER_API" value="openai/gpt-4o-mini" onChange={() => {}} />)
+  expect(html).toContain('list="ai-models"')
+  expect(html).toContain('value="openai/gpt-4o-mini"')
+  expect(html).toContain('Load models from provider')
+})
+it('marks activities with GPS routes and shows the route map for the day', () => {
+  const ride: DayData = { ...day, activities: [
+    { id: 'abc:0', sport: 'cycling', startedAt: '2026-11-07T06:15:29Z', durationSeconds: 3600, distanceMeters: 20000, trackPoints: 900 },
+    { id: 'abc:1', sport: 'training', startedAt: '2026-11-07T18:00:00Z', durationSeconds: 1800 },
+  ] }
+  const html = renderToStaticMarkup(<Dashboard days={[ride]} selected={ride} summary={null} status={{ archiveRoot: '/a', archiveAvailable: true, watchRoot: null, lastImport: null, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} />)
+  expect(html).toContain('⌖ route')
+  expect(html.match(/⌖ route/g)).toHaveLength(1)
+  expect(html).toContain('Background map')
+  expect(html).toContain('ROUTE')
 })

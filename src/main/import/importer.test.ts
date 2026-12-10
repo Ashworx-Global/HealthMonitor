@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Encoder, Profile } from '@garmin/fitsdk'
-import { generateInsights, importDevice } from './importer'
+import { generateInsights, importDevice, reprocessArchive } from './importer'
 import type { ArchiveConfig } from '../../shared/archive'
 
 const dirs: string[] = []
@@ -133,4 +133,63 @@ it('reports AI failures in the import and generates insights for a day on demand
     expect(await generateInsights(ai, '2026-11-09')).toMatchObject({ ok: false, reason: expect.stringContaining('No archived data') })
     expect(await generateInsights(config, '2026-11-07')).toMatchObject({ ok: false, reason: expect.stringContaining('not configured') })
   } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs() }
+})
+
+it('re-processes archived FIT files without the watch, adding newly decoded metrics and keeping commentary', async () => {
+  const { device, config } = await setup(); await mkdir(join(device, 'GARMIN', 'Monitor'), { recursive: true }); await mkdir(config.archiveRoot, { recursive: true })
+  const encoder = new Encoder()
+  encoder.onMesg(Profile.MesgNum.FILE_ID, { manufacturer: 'development', product: 1, type: 'monitoringB', timeCreated: new Date('2026-11-07T06:00:00Z') } as never)
+  encoder.onMesg(Profile.MesgNum.MONITORING, { timestamp: new Date('2026-11-07T06:00:00Z'), activityType: 'walking', cycles: 2000, heartRate: 66 } as never)
+  await writeFile(join(device, 'GARMIN', 'Monitor', 'day.fit'), encoder.close())
+  await importDevice(device, config)
+  await rm(device, { recursive: true, force: true }) // the watch is gone; only the archive remains
+  const dir = join(config.archiveRoot, '2026', '11', '07')
+  const data = JSON.parse(await readFile(join(dir, 'data', 'day.json'), 'utf8'))
+  data.health = [] // as if imported by an older decoder
+  await writeFile(join(dir, 'data', 'day.json'), JSON.stringify(data))
+  await writeFile(join(dir, 'summary.md'), '<!-- garmin-data:start -->\nold\n\n## AI commentary (not medical advice)\nSteady day.\n<!-- garmin-data:end -->\n')
+
+  const report = await reprocessArchive(config)
+  expect(report).toEqual({ days: 1, updated: 1, files: 1, errors: [] })
+  const restored = JSON.parse(await readFile(join(dir, 'data', 'day.json'), 'utf8'))
+  expect(restored.health).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'steps', value: 4000 }), expect.objectContaining({ kind: 'heart_rate', value: 66 })]))
+  const summary = await readFile(join(dir, 'summary.md'), 'utf8')
+  expect(summary).toContain('Steps: 4,000')
+  expect(summary).toContain('Steady day.')
+  expect(await reprocessArchive(config)).toEqual({ days: 1, updated: 0, files: 1, errors: [] })
+})
+it('reports a tampered archived FIT file instead of trusting it', async () => {
+  const { device, config } = await setup(); await putRide(device); await mkdir(config.archiveRoot, { recursive: true })
+  await importDevice(device, config)
+  const raw = join(config.archiveRoot, '2026', '11', '07', 'raw')
+  const [name] = await readdir(raw)
+  await writeFile(join(raw, name), 'corrupted')
+  const report = await reprocessArchive(config)
+  expect(report.errors).toEqual([expect.stringContaining('SHA-256')])
+})
+
+it('saves GPS routes beside the day and backfills them for archived rides on re-process', async () => {
+  const { device, config } = await setup(); await mkdir(config.archiveRoot, { recursive: true })
+  const semi = (deg: number): number => Math.round(deg * 2 ** 31 / 180)
+  const start = new Date('2026-11-07T06:15:29Z')
+  const encoder = new Encoder()
+  encoder.onMesg(Profile.MesgNum.FILE_ID, { manufacturer: 'development', product: 1, type: 'activity', timeCreated: start } as never)
+  encoder.onMesg(Profile.MesgNum.SESSION, { sport: 'cycling', startTime: start, totalTimerTime: 60, totalDistance: 500 } as never)
+  for (let i = 0; i < 3; i++) encoder.onMesg(Profile.MesgNum.RECORD, { timestamp: new Date(start.getTime() + i * 20000), positionLat: semi(-33.92 - i / 1000), positionLong: semi(18.42 + i / 1000) } as never)
+  await writeFile(join(device, 'GARMIN', 'Activity', 'ride.fit'), encoder.close())
+  await importDevice(device, config)
+  const { readTrack } = await import('../archive/read')
+  const dayData = JSON.parse(await readFile(join(config.archiveRoot, '2026', '11', '07', 'data', 'day.json'), 'utf8'))
+  const id = dayData.activities[0].id
+  expect(dayData.activities[0].trackPoints).toBe(3)
+  expect((await readTrack(config.archiveRoot, '2026-11-07', id))?.points).toHaveLength(3)
+
+  // Simulate a day archived before routes existed, then re-process it from the archive alone.
+  await rm(join(config.archiveRoot, '2026', '11', '07', 'data', 'tracks'), { recursive: true, force: true })
+  delete dayData.activities[0].trackPoints
+  await writeFile(join(config.archiveRoot, '2026', '11', '07', 'data', 'day.json'), JSON.stringify(dayData))
+  await rm(device, { recursive: true, force: true })
+  expect(await reprocessArchive(config)).toMatchObject({ updated: 1, errors: [] })
+  expect((await readTrack(config.archiveRoot, '2026-11-07', id))?.points).toHaveLength(3)
+  await expect(readTrack(config.archiveRoot, '2026-11-07', '../../etc/passwd')).rejects.toThrow('Invalid activity id')
 })

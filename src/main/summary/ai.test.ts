@@ -53,3 +53,7 @@ it('retries without JSON mode when the provider rejects it', async () => {
   expect(bodies[0]).toContain('response_format')
   expect(bodies[1]).not.toContain('response_format')
 })
+it('reports a timeout while the reply body is still arriving as a timeout, not bad JSON', async () => {
+  const slowBody = async (): Promise<Response> => ({ ok: true, status: 200, json: async () => { throw new DOMException('signal timed out', 'TimeoutError') } }) as unknown as Response
+  expect(await requestInsights(data, [], settings, slowBody as typeof fetch, env)).toMatchObject({ ok: false, reason: expect.stringContaining('did not finish answering within 120 seconds') })
+})

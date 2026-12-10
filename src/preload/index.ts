@@ -1,13 +1,18 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ArchiveConfig, DayData, ImportReport, InsightOutcome } from '../shared/archive'
+import type { ActivityTrack, ArchiveConfig, ArchiveState, DayData, ImportReport, InsightOutcome, ReprocessReport } from '../shared/archive'
 import type { MirrorReport } from '../main/backup'
+import type { ModelListResult } from '../main/summary/models'
 
 export interface GarminBridge {
-  status(): Promise<{ archiveRoot: string; archiveAvailable: boolean; watchRoot: string | null; sourceFolder?: string | null; lastImport: ImportReport | null; cloudSyncConfirmed: false; googleBackup: ArchiveConfig['googleBackup'] | null }>
+  status(): Promise<{ archiveRoot: string; archiveAvailable: boolean; archiveState: ArchiveState; watchRoot: string | null; sourceFolder?: string | null; lastImport: ImportReport | null; cloudSyncConfirmed: false; googleBackup: ArchiveConfig['googleBackup'] | null }>
   importNow(): Promise<ImportReport>
   listDays(): Promise<string[]>
+  loadArchive(): Promise<{ days: DayData[]; errors: string[] }>
+  reprocessArchive(): Promise<ReprocessReport>
+  listModels(endpoint: string, keyRef: string): Promise<ModelListResult>
   readDay(day: string): Promise<DayData | null>
   readSummary(day: string): Promise<string | null>
+  readTrack(day: string, activityId: string): Promise<ActivityTrack | null>
   generateInsights(day: string): Promise<InsightOutcome>
   settings(): Promise<ArchiveConfig>
   saveSettings(partial: Partial<ArchiveConfig>): Promise<ArchiveConfig>
@@ -36,8 +41,11 @@ const windowControls: WindowControlsBridge = {
 }
 const api: GarminBridge = {
   status: () => ipcRenderer.invoke('garmin:status'), importNow: () => ipcRenderer.invoke('garmin:importNow'),
-  listDays: () => ipcRenderer.invoke('garmin:listDays'), readDay: day => ipcRenderer.invoke('garmin:readDay', day),
+  listDays: () => ipcRenderer.invoke('garmin:listDays'),
+  loadArchive: () => ipcRenderer.invoke('garmin:loadArchive'), reprocessArchive: () => ipcRenderer.invoke('garmin:reprocessArchive'),
+  listModels: (endpoint, keyRef) => ipcRenderer.invoke('garmin:listModels', endpoint, keyRef), readDay: day => ipcRenderer.invoke('garmin:readDay', day),
   readSummary: day => ipcRenderer.invoke('garmin:readSummary', day),
+  readTrack: (day, activityId) => ipcRenderer.invoke('garmin:readTrack', day, activityId),
   generateInsights: day => ipcRenderer.invoke('garmin:generateInsights', day),
   settings: () => ipcRenderer.invoke('garmin:settings'), saveSettings: partial => ipcRenderer.invoke('garmin:saveSettings', partial),
   mirrorToGoogle: () => ipcRenderer.invoke('garmin:mirrorToGoogle'),

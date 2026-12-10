@@ -1,12 +1,14 @@
 import type { ArchiveConfig, DayData } from '../../shared/archive'
 import { summarizeDay } from '../../shared/daily'
+import { readEnvVar } from '../env'
 
 export type InsightResult =
   | { ok: true; text: string }
   /** `skipped` means AI is simply not configured, which is not an error. */
   | { ok: false; reason: string; skipped?: boolean }
 
-const TIMEOUT_MS = 45_000
+/** Free and reasoning models on OpenRouter can think for a minute or more before answering. */
+const TIMEOUT_MS = 120_000
 const SYSTEM_PROMPT = [
   'Write cautious, evidence-based, non-medical commentary about comparable trends in the supplied daily health aggregates.',
   'Rules: write NO digits or numbers at all (describe trends in words such as "higher", "fewer", "steady");',
@@ -44,8 +46,9 @@ async function errorDetail(response: Response): Promise<string> {
 
 export async function requestInsights(day: DayData, history: DayData[], settings: ArchiveConfig['ai'], http: typeof fetch = fetch, env: NodeJS.ProcessEnv = process.env): Promise<InsightResult> {
   if (!settings?.endpoint) return { ok: false, skipped: true, reason: 'AI is not configured' }
-  const key = env[settings.keyRef]
-  if (!key) return { ok: false, reason: `Environment variable ${settings.keyRef} is not set for GarminData. Set it, then restart the app.` }
+  // Tests pass their own env; the real app also checks the login shell (see readEnvVar).
+  const key = env === process.env ? await readEnvVar(settings.keyRef) : env[settings.keyRef]
+  if (!key) return { ok: false, reason: `Environment variable ${settings.keyRef} is not set for GarminData or in your login shell profile (e.g. ~/.profile). Check the name in Settings matches exactly.` }
   const recent = history.slice(-7)
   const permittedDates = new Set([day.day, ...recent.map(h => h.day)])
   const messages = [
@@ -79,7 +82,12 @@ export async function requestInsights(day: DayData, history: DayData[], settings
     const body = await response.json() as { choices?: { message?: { content?: unknown } }[] }
     const raw = body.choices?.[0]?.message?.content
     content = typeof raw === 'string' ? raw : undefined
-  } catch { return { ok: false, reason: 'AI service response was not valid JSON (is the endpoint OpenAI-compatible chat completions?)' } }
+  } catch (error) {
+    // The time limit also covers reading the body, so a slow model can run out of time here.
+    const name = (error as Error)?.name
+    if (name === 'TimeoutError' || name === 'AbortError') return { ok: false, reason: `AI service did not finish answering within ${TIMEOUT_MS / 1000} seconds. Slow free models can take this long; try again or pick a faster model.` }
+    return { ok: false, reason: 'AI service response was not valid JSON (is the endpoint OpenAI-compatible chat completions?)' }
+  }
   if (!content?.trim()) return { ok: false, reason: 'AI reply was empty' }
 
   let result: { commentary?: unknown; dates?: unknown }
