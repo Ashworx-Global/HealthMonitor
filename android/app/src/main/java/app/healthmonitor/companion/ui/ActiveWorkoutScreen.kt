@@ -147,7 +147,7 @@ private fun RestTimerBar(vm: AppViewModel) {
 }
 
 @Composable
-private fun ExerciseCard(
+fun ExerciseCard(
     exercise: LoggedExercise,
     onAddSet: () -> Unit,
     onToggleDone: (Int) -> Unit,
@@ -158,6 +158,7 @@ private fun ExerciseCard(
     onMoveDown: () -> Unit,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
+    showDoneCheckbox: Boolean = true,
 ) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -181,6 +182,7 @@ private fun ExerciseCard(
                     onToggleDone = { onToggleDone(setIndex) },
                     onUpdate = { onUpdateSet(setIndex, it) },
                     onRemove = { onRemoveSet(setIndex) },
+                    showDoneCheckbox = showDoneCheckbox,
                 )
             }
             TextButton(onClick = onAddSet) { Text("+ Add set") }
@@ -189,7 +191,7 @@ private fun ExerciseCard(
 }
 
 @Composable
-private fun SetRow(index: Int, set: LoggedSet, tracking: Tracking, onToggleDone: () -> Unit, onUpdate: (LoggedSet) -> Unit, onRemove: () -> Unit) {
+fun SetRow(index: Int, set: LoggedSet, tracking: Tracking, onToggleDone: () -> Unit, onUpdate: (LoggedSet) -> Unit, onRemove: () -> Unit, showDoneCheckbox: Boolean = true) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         KindChip(set.kind, onCycle = { onUpdate(set.copy(kind = nextKind(set.kind))) })
         Text("${index + 1}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(18.dp))
@@ -201,19 +203,19 @@ private fun SetRow(index: Int, set: LoggedSet, tracking: Tracking, onToggleDone:
         } else {
             NumberField(set.durationSeconds?.toString() ?: "", "sec", Modifier.weight(1f)) { onUpdate(set.copy(durationSeconds = it.toIntOrNull())) }
         }
-        Checkbox(checked = set.done, onCheckedChange = { onToggleDone() })
+        if (showDoneCheckbox) Checkbox(checked = set.done, onCheckedChange = { onToggleDone() })
         IconButton(onClick = onRemove) { Text("✕") }
     }
 }
 
 @Composable
-private fun KindChip(kind: SetKind, onCycle: () -> Unit) {
+fun KindChip(kind: SetKind, onCycle: () -> Unit) {
     val label = if (kind == SetKind.NORMAL) "·" else kind.badge
     TextButton(onClick = onCycle, modifier = Modifier.width(44.dp)) { Text(label, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
-private fun NumberField(value: String, suffix: String, modifier: Modifier, onChange: (String) -> Unit) {
+fun NumberField(value: String, suffix: String, modifier: Modifier, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -224,13 +226,13 @@ private fun NumberField(value: String, suffix: String, modifier: Modifier, onCha
     )
 }
 
-private fun nextKind(kind: SetKind): SetKind = when (kind) {
+fun nextKind(kind: SetKind): SetKind = when (kind) {
     SetKind.NORMAL -> SetKind.WARMUP
     SetKind.WARMUP -> SetKind.DROP
     SetKind.DROP -> SetKind.FAILURE
     SetKind.FAILURE -> SetKind.NORMAL
 }
 
-private fun formatNumber(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+fun formatNumber(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
 
-private fun Modifier.clickableText(onClick: () -> Unit): Modifier = this.clickable(onClick = onClick)
+fun Modifier.clickableText(onClick: () -> Unit): Modifier = this.clickable(onClick = onClick)

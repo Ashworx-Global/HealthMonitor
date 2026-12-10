@@ -50,7 +50,12 @@ fun DetailScreen(vm: AppViewModel, id: String) {
             TopAppBar(
                 title = { Text(workout?.name ?: "Workout") },
                 navigationIcon = { TextButton(onClick = { vm.back() }) { Text("Back") } },
-                actions = { if (workout != null) TextButton(onClick = { confirmDelete = true }) { Text("Delete") } },
+                actions = {
+                    if (workout != null) {
+                        TextButton(onClick = { vm.startEditingWorkout(id) }) { Text("Edit") }
+                        TextButton(onClick = { confirmDelete = true }) { Text("Delete") }
+                    }
+                },
             )
         },
     ) { padding ->

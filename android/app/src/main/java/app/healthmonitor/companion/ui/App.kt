@@ -14,5 +14,6 @@ fun HealthMonitorApp(vm: AppViewModel) {
         Screen.PickExercise -> PickExerciseScreen(vm)
         Screen.Pair -> PairScreen(vm)
         is Screen.Detail -> DetailScreen(vm, screen.id)
+        is Screen.EditWorkout -> EditWorkoutScreen(vm)
     }
 }

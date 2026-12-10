@@ -15,6 +15,7 @@ import app.healthmonitor.companion.data.ExerciseLibrary
 import app.healthmonitor.companion.data.Store
 import app.healthmonitor.companion.model.LoggedExercise
 import app.healthmonitor.companion.model.LoggedSet
+import app.healthmonitor.companion.model.SetKind
 import app.healthmonitor.companion.model.Workout
 import app.healthmonitor.companion.sync.FoundComputer
 import app.healthmonitor.companion.sync.Pairing
@@ -33,6 +34,7 @@ sealed interface Screen {
     data object PickExercise : Screen
     data object Pair : Screen
     data class Detail(val id: String) : Screen
+    data class EditWorkout(val id: String) : Screen
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -41,6 +43,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var screen by mutableStateOf<Screen>(Screen.Home); private set
     var history by mutableStateOf(store.history()); private set
     var active by mutableStateOf(store.active()); private set
+    /** A finished workout being corrected; null outside the edit screen. */
+    var editing by mutableStateOf<Workout?>(null); private set
     var pairing by mutableStateOf(store.pairing()); private set
     var custom by mutableStateOf(store.customExercises()); private set
     var syncing by mutableStateOf(false); private set
@@ -63,8 +67,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun go(to: Screen) { screen = to; if (to == Screen.Pair) { pairMessage = null; if (found.isEmpty()) discover() } }
     fun back() {
-        screen = when (screen) {
-            Screen.PickExercise -> Screen.ActiveWorkout
+        val current = screen
+        screen = when (current) {
+            Screen.PickExercise -> editing?.let { Screen.EditWorkout(it.id) } ?: Screen.ActiveWorkout
+            is Screen.EditWorkout -> { editing = null; Screen.Detail(current.id) }
             else -> Screen.Home
         }
     }
@@ -85,10 +91,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun rename(name: String) = edit { it.copy(name = name.take(80)) }
     fun addExercise(def: ExerciseDef) {
+        val editingId = editing?.id
         val previous = previousSets(def.name)
-        val sets = if (previous.isNotEmpty()) previous.map { LoggedSet(kind = it.kind) } else listOf(LoggedSet())
-        edit { it.copy(exercises = it.exercises + LoggedExercise(def.name, def.muscle, def.tracking, sets)) }
-        screen = Screen.ActiveWorkout
+        val sets = if (previous.isNotEmpty()) previous.map { LoggedSet(kind = it.kind, done = editingId != null) } else listOf(LoggedSet(done = editingId != null))
+        if (editingId != null) {
+            editEditing { it.copy(exercises = it.exercises + LoggedExercise(def.name, def.muscle, def.tracking, sets)) }
+            screen = Screen.EditWorkout(editingId)
+        } else {
+            edit { it.copy(exercises = it.exercises + LoggedExercise(def.name, def.muscle, def.tracking, sets)) }
+            screen = Screen.ActiveWorkout
+        }
     }
     fun addCustomExercise(def: ExerciseDef) {
         custom = (listOf(def) + custom).distinctBy { it.name.lowercase() }
@@ -137,6 +149,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun deleteWorkout(id: String) { saveHistory(history.filterNot { it.id == id }); screen = Screen.Home }
     private fun saveHistory(list: List<Workout>) { history = list; store.saveHistory(list) }
+
+    // ---------- Editing a finished workout (e.g. to correct it after an app issue) ----------
+    fun startEditingWorkout(id: String) {
+        val w = history.firstOrNull { it.id == id } ?: return
+        editing = w
+        screen = Screen.EditWorkout(id)
+    }
+    private fun editEditing(transform: (Workout) -> Workout) { editing?.let { editing = transform(it) } }
+    private fun editEditingExercise(index: Int, transform: (LoggedExercise) -> LoggedExercise) =
+        editEditing { w -> w.copy(exercises = w.exercises.mapIndexed { i, e -> if (i == index) transform(e) else e }) }
+
+    fun renameEditing(name: String) = editEditing { it.copy(name = name.take(80)) }
+    fun removeExerciseEditing(index: Int) = editEditing { w -> w.copy(exercises = w.exercises.filterIndexed { i, _ -> i != index }) }
+    fun moveExerciseEditing(index: Int, by: Int) = editEditing { w ->
+        val to = index + by
+        if (to !in w.exercises.indices) w else w.copy(exercises = w.exercises.toMutableList().apply { add(to, removeAt(index)) })
+    }
+    fun addSetEditing(index: Int) = editEditingExercise(index) { e ->
+        val last = e.sets.lastOrNull()
+        e.copy(sets = e.sets + LoggedSet(kind = if (last?.kind == SetKind.WARMUP) SetKind.NORMAL else last?.kind ?: SetKind.NORMAL, weightKg = last?.weightKg, reps = last?.reps, durationSeconds = last?.durationSeconds, done = true))
+    }
+    fun updateSetEditing(index: Int, set: Int, value: LoggedSet) = editEditingExercise(index) { e -> e.copy(sets = e.sets.mapIndexed { j, s -> if (j == set) value else s }) }
+    fun removeSetEditing(index: Int, set: Int) = editEditingExercise(index) { e -> e.copy(sets = e.sets.filterIndexed { j, _ -> j != set }) }
+
+    /** Keep only sets with enough entered to count, mark the workout unsynced, and re-send it. Returns false if nothing would be left. */
+    fun saveEditing(): Boolean {
+        val w = editing ?: return false
+        val exercises = w.exercises.map { e -> e.copy(sets = e.sets.filter { it.complete(e.tracking) }.map { it.copy(done = true) }) }.filter { it.sets.isNotEmpty() }
+        if (exercises.isEmpty()) return false
+        val saved = w.copy(exercises = exercises, name = w.name.ifBlank { defaultName() }, synced = false, syncError = null)
+        saveHistory(history.map { if (it.id == saved.id) saved else it })
+        editing = null
+        screen = Screen.Detail(saved.id)
+        sync()
+        return true
+    }
 
     // ---------- Rest timer ----------
     private var restJob: Job? = null
