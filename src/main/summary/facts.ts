@@ -1,4 +1,5 @@
 import type { DayData, StrengthSet, StrengthWorkout } from '../../shared/archive'
+import { workoutsOfDay } from '../../shared/hevy'
 import { SUMMARIZED_KINDS, summarizeDay } from '../../shared/daily'
 
 const kg = (value: number): string => `${Number.isInteger(value) ? value : value.toFixed(1)} kg`
@@ -32,7 +33,7 @@ export function buildFacts(day: DayData, history: DayData[]): string {
     lines.push(`- ${detail.join(' · ')}`)
     if (activity.workout) lines.push(...workoutLines(activity.workout))
   }
-  const workouts = day.activities.flatMap(a => a.workout ? [a.workout] : [])
+  const workouts = workoutsOfDay(day)
   if (workouts.length) {
     const sets = workouts.reduce((n, w) => n + w.totalSets, 0), volume = workouts.reduce((n, w) => n + w.volumeKg, 0)
     lines.push('', '## Strength training', `- ${workouts.length} Hevy ${workouts.length === 1 ? 'workout' : 'workouts'}: ${sets} sets, ${Math.round(volume * 10) / 10 > 0 ? `${(Math.round(volume * 10) / 10).toLocaleString('en-US')} kg total volume (weight × reps)` : 'no weighted sets'}`)

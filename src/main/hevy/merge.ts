@@ -1,4 +1,5 @@
 import type { Activity, DayData, StrengthWorkout } from '../../shared/archive'
+import { workoutsOfDay } from '../../shared/hevy'
 import { workoutDurationSeconds } from './normalize'
 
 /** Garmin sports a gym visit can be recorded as (the FR55 has no dedicated strength profile, so cardio/other count). */
@@ -21,9 +22,7 @@ export function sameSession(garmin: Activity, workout: StrengthWorkout): boolean
 }
 
 /** Hevy workouts stored on this day, whether attached to a watch session or standing alone. */
-export function workoutsOf(data: DayData): StrengthWorkout[] {
-  return data.activities.flatMap(a => a.workout ? [a.workout] : [])
-}
+export const workoutsOf = workoutsOfDay
 
 /** Drop duplicates: one workout ID once (latest wins), and a CSV copy of a workout the API also delivered. */
 function distinct(workouts: StrengthWorkout[]): StrengthWorkout[] {
