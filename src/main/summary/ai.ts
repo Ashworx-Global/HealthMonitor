@@ -48,7 +48,7 @@ export async function requestInsights(day: DayData, history: DayData[], settings
   if (!settings?.endpoint) return { ok: false, skipped: true, reason: 'AI is not configured' }
   // Tests pass their own env; the real app also checks the login shell (see readEnvVar).
   const key = env === process.env ? await readEnvVar(settings.keyRef) : env[settings.keyRef]
-  if (!key) return { ok: false, reason: `Environment variable ${settings.keyRef} is not set for GarminData or in your login shell profile (e.g. ~/.profile). Check the name in Settings matches exactly.` }
+  if (!key) return { ok: false, reason: `Environment variable ${settings.keyRef} is not set for HealthMonitor or in your login shell profile (e.g. ~/.profile). Check the name in Settings matches exactly.` }
   const recent = history.slice(-7)
   const permittedDates = new Set([day.day, ...recent.map(h => h.day)])
   const messages = [

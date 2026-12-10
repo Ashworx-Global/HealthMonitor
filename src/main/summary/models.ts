@@ -36,7 +36,7 @@ export async function listModels(endpoint: string, keyRef: string, http: typeof 
     return { ok: false, reason: name === 'TimeoutError' || name === 'AbortError' ? 'The provider did not list its models within 20 seconds' : `Could not reach ${new URL(source).host}: ${(error as Error)?.message ?? String(error)}` }
   }
   if (!response.ok) {
-    const hint = response.status === 401 || response.status === 403 ? (key ? ' Check the API key.' : ` Environment variable ${keyRef || '(none)'} is not set for GarminData; this provider needs it to list models.`) : ''
+    const hint = response.status === 401 || response.status === 403 ? (key ? ' Check the API key.' : ` Environment variable ${keyRef || '(none)'} is not set for HealthMonitor; this provider needs it to list models.`) : ''
     return { ok: false, reason: `Model list request returned HTTP ${response.status}.${hint}` }
   }
   let body: { data?: unknown }
