@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Dashboard } from './App'
-import type { DayData } from '../shared/archive'
+import type { DayData, StrengthWorkout } from '../shared/archive'
 const day: DayData = { schemaVersion: 1, day: '2026-11-07', activities: [], health: [], coverage: [{ kind: 'sleep_duration', state: 'unsupported' }], observations: [{ timestamp: '2026-11-07T06:00:00Z', kind: 'sleep_level:awake', value: 1, unit: 'event' }], sources: [{ sha256: 'abc', originalName: 'ride.fit', kind: 'Activity', sourcePath: 'GARMIN/Activity/ride.fit' }] }
 it('shows archive unavailable without pretending local staged files are loaded', () => {
   const html = renderToStaticMarkup(<Dashboard days={[]} selected={null} summary={null} status={{ archiveRoot: 'G:\\My Drive\\GarminData', archiveAvailable: false, watchRoot: null, lastImport: null, cloudSyncConfirmed: false }} error="Drive archive unavailable" onSelect={() => {}} onImport={() => {}} onSettings={() => {}} />)
@@ -26,6 +26,21 @@ it('shows AI failure reasons from the last import and an on-demand insights butt
   expect(html).toContain('OPENROUTER_API_KEY is not set')
   expect(html).toContain('Generate AI insights')
   expect(html).toContain('AI service returned HTTP 401.')
+})
+it('shows a grouped exercise summary in the map tab for a Hevy gym day with no GPS route', () => {
+  const workout: StrengthWorkout = {
+    source: 'hevy', workoutId: 'w1', origin: 'api', title: 'Push Day',
+    startedAt: '2026-11-07T07:00:00Z', endedAt: '2026-11-07T08:00:00Z',
+    exercises: [{ title: 'Bench Press', sets: [{ index: 0, type: 'normal', weightKg: 60, reps: 10 }] }],
+    totalSets: 1, totalReps: 10, volumeKg: 600, sourceHash: 'hevy-hash',
+  }
+  const gymDay: DayData = { ...day, activities: [{ id: 'hevy-w1', sport: 'strength', startedAt: workout.startedAt, durationSeconds: 3600, source: 'hevy', sourceHash: 'hevy-hash', workout }] }
+  const html = renderToStaticMarkup(<Dashboard days={[gymDay]} selected={gymDay} summary={null} status={null} error={null} onSelect={() => {}} onImport={() => {}} initialTab="map" />)
+  expect(html).toContain('Today')
+  expect(html).toContain('lifting')
+  expect(html).toContain('Bench Press')
+  expect(html).toContain('600')
+  expect(html).not.toContain('No GPS route')
 })
 it('treats a not-yet-created archive as onboarding, not an error', () => {
   const status = { archiveRoot: '/home/user/GarminData', archiveAvailable: false, archiveState: 'not-created' as const, watchRoot: null, lastImport: null, cloudSyncConfirmed: false as const }
@@ -112,4 +127,21 @@ it('lists the exercises and sets logged on the phone for a strength session', ()
   const html = renderToStaticMarkup(<Dashboard days={[gym]} selected={gym} summary={null} status={null} error={null} onSelect={() => {}} onImport={() => {}} initialTab="details" />)
   expect(html).toContain('Push day · 1 exercises · 3 working sets · 900 kg volume')
   expect(html).toContain('Bench Press (Barbell)</strong> 40 kg × 10 (warm-up), 60 kg × 8')
+})
+it('shows the HealthMonitor name and mark instead of the old GarminData branding', () => {
+  const html = renderToStaticMarkup(<Dashboard days={[]} selected={null} summary={null} status={{ archiveRoot: '/a', archiveAvailable: false, archiveState: 'not-created', watchRoot: null, lastImport: null, cloudSyncConfirmed: false }} error={null} onSelect={() => {}} onImport={() => {}} />)
+  expect(html).toContain('Health<span class="wordmark-light">Monitor</span>')
+  expect(html).toContain('HealthMonitor will create')
+  expect(html).toContain('HealthMonitor · Local-first archive')
+  expect(html).not.toContain('GarminData will create')
+  expect(html).not.toContain('◈')
+})
+it('offers System, Dark and Light themes in settings with the current one selected', async () => {
+  const { ThemeSwitcher } = await import('./components/ThemeSwitcher')
+  const html = renderToStaticMarkup(<ThemeSwitcher initial="light" />)
+  expect(html).toContain('Appearance')
+  expect(html.match(/type="radio"/g)).toHaveLength(3)
+  expect(html).toContain('checked="" value="light"')
+  expect(html).toContain('System')
+  expect(html).toContain('Dark')
 })

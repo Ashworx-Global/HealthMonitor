@@ -1,7 +1,7 @@
 import type { CompanionServer } from './companion/server'
 import { stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type { ArchiveConfig, ArchiveState, ImportReport } from '../shared/archive'
+import type { ArchiveConfig, ArchiveState, HevySettings, ImportReport } from '../shared/archive'
 import { dayFolder, listDays, loadArchive, readDay, readSummary, readTrack } from './archive/read'
 import { loadConfig, saveConfig, detectGoogleDriveMounts } from './config'
 import { adbStatus, pushApk, type AdbStatus } from './companion/deploy'
@@ -9,6 +9,10 @@ import { deviceRoots, findGarminVolumes } from './device/watch'
 import { generateInsights, importDevice, reprocessArchive } from './import/importer'
 import { listModels } from './summary/models'
 import { mirrorArchive } from './backup'
+import { importHevyCsvFile, syncHevy } from './hevy/import'
+
+/** Ask the user for a Hevy CSV export; returns its path, or null when cancelled. */
+export type CsvPicker = () => Promise<string | null>
 
 export function validateDay(input: unknown): string {
   if (typeof input !== 'string') throw new Error('Invalid day')
@@ -35,10 +39,26 @@ export function validateAiSettings(ai: Record<string, unknown>): { endpoint: str
   if (!/^[A-Z_][A-Z_0-9]*$/.test(keyRef)) throw new Error('Key variable name may only use capital letters, digits and underscores, e.g. OPENROUTER_API_KEY')
   return { endpoint, model, keyRef }
 }
+/** Check Hevy settings: only the NAME of the API-key variable (never the key) and an absolute CSV folder. Empty fields switch that route off. */
+export function validateHevySettings(hevy: Record<string, unknown>): HevySettings | undefined {
+  if (!hevy || typeof hevy !== 'object' || Array.isArray(hevy) || Object.keys(hevy).some(k => !['keyRef', 'csvFolder'].includes(k))) throw new Error('Invalid Hevy settings')
+  if (hevy.keyRef !== undefined && typeof hevy.keyRef !== 'string') throw new Error('Hevy key variable name must be text')
+  if (hevy.csvFolder !== undefined && typeof hevy.csvFolder !== 'string') throw new Error('Hevy CSV folder must be text')
+  const keyRef = (hevy.keyRef as string | undefined)?.trim() ?? ''
+  const csvFolder = (hevy.csvFolder as string | undefined)?.trim() ?? ''
+  if (keyRef) {
+    // Hevy API keys are UUIDs; catch one pasted here by mistake.
+    if (/[0-9a-f]{8}-[0-9a-f]{4}-/i.test(keyRef) || /^(sk-|sk_|AIza)/.test(keyRef) || keyRef.length > 40) throw new Error('That looks like an API key. Do not paste the key here: put it in an environment variable and enter only the variable name, e.g. HEVY_API_KEY')
+    if (!/^[A-Z_][A-Z_0-9]*$/.test(keyRef)) throw new Error('Hevy key variable name may only use capital letters, digits and underscores, e.g. HEVY_API_KEY')
+  }
+  if (csvFolder && !isAbs(csvFolder)) throw new Error('Hevy CSV folder must be an absolute path')
+  if (!keyRef && !csvFolder) return undefined
+  return { keyRef: keyRef || undefined, csvFolder: csvFolder || undefined }
+}
 export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
   if (!partial || typeof partial !== 'object' || Array.isArray(partial)) throw new Error('Invalid settings')
   const value = partial as Record<string, unknown>
-  if (Object.keys(value).some(k => !['archiveRoot', 'timeZone', 'ai', 'googleBackup', 'sourceFolder', 'androidApkPath'].includes(k))) throw new Error('Unknown setting')
+  if (Object.keys(value).some(k => !['archiveRoot', 'timeZone', 'ai', 'googleBackup', 'sourceFolder', 'androidApkPath', 'hevy'].includes(k))) throw new Error('Unknown setting')
   if ('archiveRoot' in value && (typeof value.archiveRoot !== 'string' || !isAbs(value.archiveRoot) || !value.archiveRoot.trim())) throw new Error('Archive path must be absolute')
   if ('sourceFolder' in value && value.sourceFolder !== undefined && value.sourceFolder !== '' && (typeof value.sourceFolder !== 'string' || !isAbs(value.sourceFolder) || !value.sourceFolder.trim())) throw new Error('Source folder must be absolute')
   if ('androidApkPath' in value && value.androidApkPath !== undefined && value.androidApkPath !== '' && (typeof value.androidApkPath !== 'string' || !isAbs(value.androidApkPath) || !/\.apk$/i.test(value.androidApkPath))) throw new Error('Android APK path must be an absolute path to a .apk file')
@@ -51,6 +71,7 @@ export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
     if (!ai || typeof ai !== 'object' || Object.keys(ai).some(k => !['endpoint', 'model', 'keyRef'].includes(k))) throw new Error('Invalid AI settings')
     value.ai = validateAiSettings(ai)
   }
+  if ('hevy' in value && value.hevy !== undefined) value.hevy = validateHevySettings(value.hevy as Record<string, unknown>)
   if ('googleBackup' in value && value.googleBackup !== undefined) {
     const gb = value.googleBackup as ArchiveConfig['googleBackup']
     if (gb && typeof gb === 'object') {
@@ -74,7 +95,7 @@ export async function archiveState(root: string): Promise<ArchiveState> {
   return await isDir(dirname(root)) ? 'not-created' : 'unreachable'
 }
 
-export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer) {
+export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer, pickCsv: CsvPicker = async () => null) {
   const phone = (): CompanionServer => { if (!companion) throw new Error('Phone companion is not available'); return companion }
   return {
     async companionStatus() { return phone().status() },
@@ -106,6 +127,9 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
     async readSummary(day: unknown) { return readSummary((await loadConfig(userData)).archiveRoot, validateDay(day)) },
     async settings() { return loadConfig(userData) },
     async saveSettings(partial: unknown) { const current = await loadConfig(userData); await saveConfig(userData, { ...current, ...validateSettings(partial) }); return loadConfig(userData) },
+    async syncHevy() { const config = await loadConfig(userData); if (!config.hevy?.keyRef && !config.hevy?.csvFolder) throw new Error('Hevy is not set up. Enter an API key variable name or a CSV folder in Settings → Hevy.'); return syncHevy(config) },
+    /** The path comes from the main-process file dialog, never from the renderer. */
+    async importHevyCsv() { const path = await pickCsv(); if (!path) return null; return importHevyCsvFile(await loadConfig(userData), path) },
     async detectGoogleDrive() { return { mounts: await detectGoogleDriveMounts() } },
     async mirrorToGoogle() { const report = await mirrorArchive(await loadConfig(userData)); return { ...report, googleBackupMode: (await loadConfig(userData)).googleBackup?.mode ?? 'mounted' } },
   }
@@ -114,6 +138,11 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
 export async function registerIpc(userData: string, getReport: () => ImportReport | null, setReport: (report: ImportReport) => void, companion?: CompanionServer): Promise<void> {
   const { ipcMain } = await import('electron')
   const getRoot = async (): Promise<string | null> => (await findGarminVolumes(await deviceRoots()))[0] ?? null
-  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion)
+  const pickCsv: CsvPicker = async () => {
+    const { dialog } = await import('electron')
+    const result = await dialog.showOpenDialog({ title: 'Choose a Hevy workout export', properties: ['openFile'], filters: [{ name: 'Hevy CSV export', extensions: ['csv'] }] })
+    return result.canceled ? null : result.filePaths[0] ?? null
+  }
+  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion, pickCsv)
   for (const [name, handler] of Object.entries(handlers)) ipcMain.handle(`garmin:${name}`, (_event, ...args: unknown[]) => (handler as (...args: unknown[]) => unknown)(...args))
 }

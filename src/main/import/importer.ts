@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative, sep } from 'node:path'
-import { trackFileName, type ArchiveConfig, type DayData, type HealthMetric, type ImportReport, type InsightOutcome, type ReprocessReport, type SourceRef } from '../../shared/archive'
+import { isHevySource, trackFileName, type ArchiveConfig, type DayData, type HealthMetric, type ImportReport, type InsightOutcome, type ReprocessReport, type SourceRef } from '../../shared/archive'
 import { decodeFit, type DecodedFit } from '../fit/decode'
 import { dayForInstant, daysForFit } from '../fit/day'
 import { dayFolder, listDays, loadArchive, mapLimit, readDay, readSummary } from '../archive/read'
@@ -10,6 +10,7 @@ import { buildFacts } from '../summary/facts'
 import { requestInsights } from '../summary/ai'
 import { updateManagedSummary } from '../summary/write'
 import { foldWorkouts } from './fold'
+import { reconcileWorkouts } from '../hevy/merge'
 
 export const sha = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
 export async function atomicWrite(path: string, bytes: string | Uint8Array): Promise<void> {
@@ -89,6 +90,7 @@ async function saveTracks(config: ArchiveConfig, data: DayData, decoded: Decoded
   return changed
 }
 
+/** Save day.json and refresh the managed facts in summary.md. */
 export async function writeDay(config: ArchiveConfig, data: DayData): Promise<void> {
   foldWorkouts(data)
   const dir = dayFolder(config.archiveRoot, data.day)
@@ -116,6 +118,8 @@ export function reprocessArchive(config: ArchiveConfig): Promise<ReprocessReport
         if (!Array.isArray(manifest)) manifest = data.sources
         let changed = false
         for (const source of manifest) {
+          // Hevy payloads are JSON/CSV, not FIT; their workouts are already in day.json.
+          if (isHevySource(source)) continue
           const rawPath = join(dir, 'raw', `${source.sha256}-${source.originalName}`)
           try {
             const bytes = await readFile(rawPath)
@@ -126,6 +130,7 @@ export function reprocessArchive(config: ArchiveConfig): Promise<ReprocessReport
             if (await saveTracks(config, data, decoded)) changed = true
           } catch (error) { report.errors.push(`${data.day} ${source.originalName}: ${(error as Error).message ?? String(error)}`) }
         }
+        if (reconcileWorkouts(data)) changed = true
         if (changed) { await writeDay(config, data); report.updated++ }
       } catch (error) { report.errors.push(`${cached.day}: ${(error as Error).message ?? String(error)}`) }
     })
@@ -203,6 +208,8 @@ async function importDeviceUnlocked(garminRoot: string, config: ArchiveConfig): 
         const data: DayData = previous ?? { schemaVersion: 1, day, activities: [], health: [], sources: [], coverage: [], observations: [] }
         data.activities.push(...decoded.activities.filter(activity => dayForInstant(activity.startedAt, config.timeZone) === day || (Date.parse(activity.startedAt) < Date.parse(`${day}T23:59:59Z`) && Date.parse(activity.startedAt) + activity.durationSeconds * 1000 >= Date.parse(`${day}T00:00:00Z`))))
         await saveTracks(config, data, decoded)
+        // A gym session from the watch may match a Hevy workout already on this day.
+        reconcileWorkouts(data)
         data.health.push(...decoded.health.filter(item => dayForInstant(item.timestamp, config.timeZone) === day))
         data.observations ??= []
         data.observations.push(...decoded.observations.filter(item => dayForInstant(item.timestamp, config.timeZone) === day))
