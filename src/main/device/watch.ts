@@ -1,21 +1,31 @@
 import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
+/** A single slow or disconnected mount (e.g. a stale network drive) must not stall scanning the rest, or starve Node's small fs thread pool for the whole app. */
+const SCAN_TIMEOUT_MS = 1500
+
+async function withTimeout<T>(promise: Promise<T>, fallback: T): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>(resolve => setTimeout(() => resolve(fallback), SCAN_TIMEOUT_MS)),
+  ])
+}
+
+const isDir = (path: string): Promise<boolean> => withTimeout(stat(path).then(s => s.isDirectory()).catch(() => false), false)
+
 export async function findGarminVolumes(roots: string[]): Promise<string[]> {
-  const found: string[] = []
-  for (const root of roots) {
-    const activity = await stat(join(root, 'GARMIN', 'Activity')).then(s => s.isDirectory()).catch(() => false)
-    const settings = await stat(join(root, 'GARMIN', 'Settings')).then(s => s.isDirectory()).catch(() => false)
-    if (activity || settings) found.push(root)
-  }
-  return found
+  const checked = await Promise.all(roots.map(async root => {
+    const [activity, settings] = await Promise.all([isDir(join(root, 'GARMIN', 'Activity')), isDir(join(root, 'GARMIN', 'Settings'))])
+    return (activity || settings) ? root : null
+  }))
+  return checked.filter((root): root is string => root !== null)
 }
 
 const winDriveRoots = (): string[] => Array.from({ length: 26 }, (_, i) => `${String.fromCharCode(65 + i)}:\\`)
 
 async function listDirs(path: string): Promise<string[]> {
   try {
-    return (await readdir(path, { withFileTypes: true }))
+    return (await withTimeout(readdir(path, { withFileTypes: true }), []))
       .filter(entry => entry.isDirectory() || entry.isSymbolicLink())
       .map(entry => join(path, entry.name))
   } catch { return [] }
