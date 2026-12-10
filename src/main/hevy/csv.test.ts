@@ -22,6 +22,21 @@ it('reads Hevy\'s "DD Mon YYYY, HH:MM" export format in a given time zone', () =
   expect(date.toISOString()).toBe('2026-01-15T05:30:00.000Z')
 })
 
+it('reads Hevy\'s current "Mon D, YYYY, H:MM AM/PM" export format', () => {
+  expect(parseHevyTime('Nov 17, 2026, 6:19 AM', 'UTC').toISOString()).toBe('2026-11-17T06:19:00.000Z')
+  expect(parseHevyTime('Aug 1, 2026, 3:59 PM', 'UTC').toISOString()).toBe('2026-08-01T15:59:00.000Z')
+})
+
+it('handles 12 AM (midnight) and 12 PM (noon) correctly', () => {
+  expect(parseHevyTime('Jan 1, 2026, 12:00 AM', 'UTC').toISOString()).toBe('2026-01-01T00:00:00.000Z')
+  expect(parseHevyTime('Jan 1, 2026, 12:00 PM', 'UTC').toISOString()).toBe('2026-01-01T12:00:00.000Z')
+})
+
+it('respects the time zone for the AM/PM export format too', () => {
+  const date = parseHevyTime('Nov 17, 2026, 6:19 AM', 'Africa/Johannesburg') // UTC+2, no DST
+  expect(date.toISOString()).toBe('2026-11-17T04:19:00.000Z')
+})
+
 it('reads an ISO 8601 timestamp with an explicit zone as-is', () => {
   expect(parseHevyTime('2026-01-15T05:30:00Z', 'Africa/Johannesburg').toISOString()).toBe('2026-01-15T05:30:00.000Z')
 })
