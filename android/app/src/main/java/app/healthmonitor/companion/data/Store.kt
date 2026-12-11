@@ -56,6 +56,11 @@ class Store(context: Context) {
         get() = prefs.getInt("rest", 90)
         set(value) = prefs.edit().putInt("rest", value).apply()
 
+    /** sha256 of the build this phone last installed through the computer's wireless update push; null until the first install. */
+    var installedUpdateSha: String?
+        get() = prefs.getString("installedUpdateSha", null)
+        set(value) = prefs.edit().putString("installedUpdateSha", value).apply()
+
     fun pairing(): Pairing? {
         val token = prefs.getString("token", null) ?: return null
         return Pairing(prefs.getString("host", null) ?: return null, prefs.getInt("port", 47321), token, prefs.getString("serverId", "") ?: "", prefs.getString("serverName", "Computer") ?: "Computer")

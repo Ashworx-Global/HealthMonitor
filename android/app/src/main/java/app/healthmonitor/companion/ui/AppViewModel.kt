@@ -24,11 +24,13 @@ import app.healthmonitor.companion.model.SetKind
 import app.healthmonitor.companion.model.Workout
 import app.healthmonitor.companion.sync.FoundComputer
 import app.healthmonitor.companion.sync.Pairing
+import app.healthmonitor.companion.sync.PendingUpdate
 import app.healthmonitor.companion.sync.SyncClient
 import app.healthmonitor.companion.sync.SyncException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -65,6 +67,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var nutritionLibrary by mutableStateOf(store.nutritionLibrary()); private set
     val nutritionPending get() = nutritionHistory.count { !it.synced }
 
+    // ---------- Wireless app updates ----------
+    var pendingUpdate by mutableStateOf<PendingUpdate?>(null); private set
+    var updateBusy by mutableStateOf(false); private set
+    var updateMessage by mutableStateOf<String?>(null); private set
+
     // Pairing screen state
     var found by mutableStateOf<List<FoundComputer>>(emptyList()); private set
     var searching by mutableStateOf(false); private set
@@ -74,7 +81,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val pending get() = history.count { !it.synced }
     val exercises: List<ExerciseDef> get() = (custom + ExerciseLibrary.all).distinctBy { it.name.lowercase() }
 
-    init { if (pairing != null && (pending > 0 || nutritionPending > 0)) sync() }
+    // Always check in on launch, even with nothing to upload, so a pushed update is noticed promptly.
+    init { if (pairing != null) sync() }
 
     /** The top-level tab (Training or Food) to return to when backing out of Pair/Detail/etc. */
     private var lastTop: Screen = Screen.Home
@@ -288,8 +296,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     sentNutrition = results.size; failedNutrition = results.values.count { it != null }
                 }
                 runCatching { withReconnect { SyncClient.fetchNutritionLibrary(it) } }.onSuccess { nutritionLibrary = it; store.saveNutritionLibrary(it) }
+                val check = withReconnect { SyncClient.check(it) }
+                pendingUpdate = check.update?.takeIf { it.sha256 != store.installedUpdateSha }
                 syncMessage = when {
-                    sentWorkouts == 0 && sentNutrition == 0 -> { withReconnect { SyncClient.check(it) }; "Connected to ${p.serverName}." }
+                    sentWorkouts == 0 && sentNutrition == 0 -> "Connected to ${check.name}."
                     failedWorkouts + failedNutrition == 0 -> "Backed up ${sentWorkouts + sentNutrition} ${if (sentWorkouts + sentNutrition == 1) "item" else "items"} to ${p.serverName}."
                     else -> "${failedWorkouts + failedNutrition} ${if (failedWorkouts + failedNutrition == 1) "item was" else "items were"} not accepted — open it to see why."
                 }
@@ -320,4 +330,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         sync()
     }
     fun deleteNutritionEntry(id: String) = saveNutritionHistory(nutritionHistory.filterNot { it.id == id })
+
+    // ---------- Wireless app updates ----------
+    /** Downloads the APK the computer pushed and hands it to the system installer. The install itself still needs the user's tap, per Android policy. */
+    fun downloadAndInstallUpdate() {
+        val p = pairing ?: return
+        val update = pendingUpdate ?: return
+        if (updateBusy) return
+        updateBusy = true; updateMessage = null
+        viewModelScope.launch {
+            try {
+                val app = getApplication<Application>()
+                val dest = File(app.cacheDir, "update.apk")
+                SyncClient.downloadUpdate(p, dest)
+                store.installedUpdateSha = update.sha256
+                pendingUpdate = null
+                val uri = androidx.core.content.FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", dest)
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                app.startActivity(intent)
+            } catch (e: SyncException) { updateMessage = e.message }
+            catch (e: Exception) { updateMessage = "Could not download the update: ${e.message}" }
+            finally { updateBusy = false }
+        }
+    }
+    fun dismissUpdate() { pendingUpdate = null }
 }

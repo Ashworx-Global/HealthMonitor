@@ -23,6 +23,8 @@ export interface GarminBridge {
   companionRemoveDevice(id: string): Promise<CompanionStatus>
   companionAdbStatus(): Promise<AdbStatus>
   companionPushApk(): Promise<{ serial: string; model?: string }>
+  companionPushUpdate(): Promise<CompanionStatus>
+  companionClearPushedUpdate(): Promise<CompanionStatus>
   generateInsights(day: string): Promise<InsightOutcome>
   settings(): Promise<ArchiveConfig>
   saveSettings(partial: Partial<ArchiveConfig>): Promise<ArchiveConfig>
@@ -69,6 +71,8 @@ const api: GarminBridge = {
   companionRemoveDevice: id => ipcRenderer.invoke('garmin:companionRemoveDevice', id),
   companionAdbStatus: () => ipcRenderer.invoke('garmin:companionAdbStatus'),
   companionPushApk: () => ipcRenderer.invoke('garmin:companionPushApk'),
+  companionPushUpdate: () => ipcRenderer.invoke('garmin:companionPushUpdate'),
+  companionClearPushedUpdate: () => ipcRenderer.invoke('garmin:companionClearPushedUpdate'),
   generateInsights: day => ipcRenderer.invoke('garmin:generateInsights', day),
   settings: () => ipcRenderer.invoke('garmin:settings'), saveSettings: partial => ipcRenderer.invoke('garmin:saveSettings', partial),
   mirrorToGoogle: () => ipcRenderer.invoke('garmin:mirrorToGoogle'),

@@ -1,5 +1,26 @@
-import { describe, expect, test } from 'vitest'
-import { explainAdbFailure } from './deploy'
+import { afterEach, describe, expect, test } from 'vitest'
+import { explainAdbFailure, fingerprintApk } from './deploy'
+
+describe('fingerprintApk', () => {
+  const dirs: string[] = []
+  afterEach(async () => { const { rm } = await import('node:fs/promises'); for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true }) })
+  test('hashes the file content and reports its size', async () => {
+    const { mkdtemp, writeFile } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const dir = await mkdtemp(join(tmpdir(), 'garmin-apk-')); dirs.push(dir)
+    const apk = join(dir, 'app.apk')
+    await writeFile(apk, 'fake apk bytes')
+    const result = await fingerprintApk(apk)
+    expect(result.size).toBe('fake apk bytes'.length)
+    expect(result.sha256).toMatch(/^[a-f0-9]{64}$/)
+    await writeFile(apk, 'fake apk bytes')
+    expect((await fingerprintApk(apk)).sha256).toBe(result.sha256)
+  })
+  test('rejects a missing file', async () => {
+    await expect(fingerprintApk('/does/not/exist.apk')).rejects.toThrow()
+  })
+})
 
 describe('explainAdbFailure', () => {
   test('tells the user to approve the USB debugging prompt', () => {

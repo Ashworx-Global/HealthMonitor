@@ -1,4 +1,6 @@
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -42,6 +44,20 @@ export async function pushApk(adbPath: string, serial: string, apkPath: string):
   if (!(await stat(apkPath).then(s => s.isFile()).catch(() => false))) throw new Error(`No APK file at ${apkPath}`)
   try { await run(adbPath, ['-s', serial, 'install', '-r', apkPath], { maxBuffer: 16 * 1024 * 1024 }) }
   catch (cause) { throw new Error(explainAdbFailure(cause)) }
+}
+
+/** Content fingerprint of the configured APK, so the phone can tell whether it already has this build — independent of version numbers. */
+export async function fingerprintApk(apkPath: string): Promise<{ sha256: string; size: number }> {
+  const info = await stat(apkPath)
+  if (!info.isFile()) throw new Error(`No APK file at ${apkPath}`)
+  const hash = createHash('sha256')
+  await new Promise<void>((resolve, reject) => {
+    const stream = createReadStream(apkPath)
+    stream.on('data', (chunk: string | Buffer) => hash.update(chunk))
+    stream.on('end', () => resolve())
+    stream.on('error', reject)
+  })
+  return { sha256: hash.digest('hex'), size: info.size }
 }
 
 export function explainAdbFailure(cause: unknown): string {

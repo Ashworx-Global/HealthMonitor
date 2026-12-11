@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createSocket, type Socket } from 'node:dgram'
+import { createReadStream } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { hostname, networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import type { ArchiveConfig } from '../../shared/archive'
@@ -9,6 +10,7 @@ import { validateWorkout } from '../../shared/workout'
 import { DEFAULT_PRESETS, validateNutritionEntry, type NutritionLibrary } from '../../shared/nutrition'
 import { importWorkout, type WorkoutResult } from '../import/workouts'
 import { importNutrition, type NutritionResult } from '../import/nutrition'
+import { fingerprintApk } from './deploy'
 
 export const COMPANION_PORT = 47321
 export const DISCOVERY_PORT = 47322
@@ -20,11 +22,13 @@ const MAX_WORKOUTS = 50
 const MAX_NUTRITION = 50
 
 interface StoredDevice { id: string; name: string; tokenHash: string; pairedAt: string; lastSeen?: string; workouts?: number; nutrition?: number }
-interface StoredState { enabled: boolean; serverId: string; devices: StoredDevice[] }
+export interface PendingUpdate { sha256: string; size: number; pushedAt: string }
+interface StoredState { enabled: boolean; serverId: string; devices: StoredDevice[]; pushedUpdate?: PendingUpdate }
 export interface CompanionDevice { id: string; name: string; pairedAt: string; lastSeen?: string; workouts: number; nutrition: number }
 export interface CompanionStatus {
   enabled: boolean; running: boolean; port: number; addresses: string[]; name: string
   devices: CompanionDevice[]; pairing: { code: string; expiresAt: string } | null; error: string | null
+  pushedUpdate: PendingUpdate | null
 }
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex')
@@ -58,7 +62,7 @@ export class CompanionServer {
     if (this.state) return this.state
     try {
       const parsed = JSON.parse(await readFile(this.file, 'utf8')) as Partial<StoredState>
-      this.state = { enabled: parsed.enabled === true, serverId: typeof parsed.serverId === 'string' ? parsed.serverId : randomUUID(), devices: Array.isArray(parsed.devices) ? parsed.devices : [] }
+      this.state = { enabled: parsed.enabled === true, serverId: typeof parsed.serverId === 'string' ? parsed.serverId : randomUUID(), devices: Array.isArray(parsed.devices) ? parsed.devices : [], pushedUpdate: parsed.pushedUpdate }
     } catch { this.state = { enabled: false, serverId: randomUUID(), devices: [] } }
     return this.state
   }
@@ -74,8 +78,27 @@ export class CompanionServer {
     return {
       enabled: state.enabled, running: this.http?.listening ?? false, port: this.port, addresses: lanAddresses(), name: hostname(),
       devices: state.devices.map(({ id, name, pairedAt, lastSeen, workouts, nutrition }) => ({ id, name, pairedAt, lastSeen, workouts: workouts ?? 0, nutrition: nutrition ?? 0 })),
-      pairing, error: this.error,
+      pairing, error: this.error, pushedUpdate: state.pushedUpdate ?? null,
     }
+  }
+
+  /** Fingerprints the configured APK and marks it as the build paired phones should fetch and install next time they check in. */
+  async pushUpdate(): Promise<CompanionStatus> {
+    const config = await this.getConfig()
+    if (!config.androidApkPath) throw new Error('Set the Android APK path in Settings first')
+    let fingerprint: { sha256: string; size: number }
+    try { fingerprint = await fingerprintApk(config.androidApkPath) }
+    catch { throw new Error(`No APK file at ${config.androidApkPath}`) }
+    const state = await this.load()
+    state.pushedUpdate = { ...fingerprint, pushedAt: new Date().toISOString() }
+    await this.save()
+    return this.status()
+  }
+  async clearPushedUpdate(): Promise<CompanionStatus> {
+    const state = await this.load()
+    delete state.pushedUpdate
+    await this.save()
+    return this.status()
   }
   private get port(): number { return this.options.port ?? COMPANION_PORT }
 
@@ -149,10 +172,14 @@ export class CompanionServer {
       }
       if (req.method === 'POST' && path === '/v1/pair') return reply(200, await this.pair(await readJson(req)))
       const device = await this.authenticate(req)
-      if (req.method === 'GET' && path === '/v1/status') return reply(200, { ok: true, name: hostname(), deviceName: device.name })
+      if (req.method === 'GET' && path === '/v1/status') {
+        const state = await this.load()
+        return reply(200, { ok: true, name: hostname(), deviceName: device.name, update: state.pushedUpdate ?? null })
+      }
       if (req.method === 'POST' && path === '/v1/workouts') return reply(200, await this.receive(device, await readJson(req)))
       if (req.method === 'GET' && path === '/v1/nutrition-library') return reply(200, await this.library())
       if (req.method === 'POST' && path === '/v1/nutrition') return reply(200, await this.receiveNutrition(device, await readJson(req)))
+      if (req.method === 'GET' && path === '/v1/update/apk') return await this.streamApk(res)
       throw new HttpError(404, 'Not found')
     } catch (error) {
       if (error instanceof HttpError) return reply(error.status, { error: error.message })
@@ -233,6 +260,23 @@ export class CompanionServer {
     device.lastSeen = new Date().toISOString()
     await this.save()
     return { results }
+  }
+
+  /** Streams the configured APK to a paired phone once an update has been pushed. Never rethrows once headers are sent — the stream itself ends the response on error. */
+  private async streamApk(res: ServerResponse): Promise<void> {
+    const config = await this.getConfig()
+    const state = await this.load()
+    if (!config.androidApkPath || !state.pushedUpdate) throw new HttpError(404, 'No update has been pushed')
+    let size: number
+    try { size = (await stat(config.androidApkPath)).size }
+    catch { throw new HttpError(404, 'The configured APK file is missing') }
+    await new Promise<void>(resolve => {
+      res.writeHead(200, { 'content-type': 'application/vnd.android.package-archive', 'content-length': String(size), 'cache-control': 'no-store' })
+      const stream = createReadStream(config.androidApkPath as string)
+      stream.on('error', () => { res.destroy(); resolve() })
+      stream.on('end', resolve)
+      stream.pipe(res)
+    })
   }
 }
 

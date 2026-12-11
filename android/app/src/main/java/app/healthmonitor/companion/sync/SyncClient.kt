@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.HttpURLConnection
@@ -22,6 +23,9 @@ private const val DISCOVERY_MESSAGE = "HEALTHMONITOR_DISCOVER_V1"
 
 data class Pairing(val host: String, val port: Int, val token: String, val serverId: String, val serverName: String)
 data class FoundComputer(val name: String, val host: String, val port: Int, val serverId: String)
+/** An app update the computer has pushed; sha256 is a content fingerprint of the APK, not a version number. */
+data class PendingUpdate(val sha256: String, val size: Long, val pushedAt: String)
+data class ServerCheck(val name: String, val update: PendingUpdate?)
 class SyncException(message: String) : Exception(message)
 
 /** Talks to the Health Monitor desktop app on the local network (or over USB via `adb reverse`). */
@@ -60,7 +64,11 @@ object SyncClient {
         Pairing(host, port, reply.getString("token"), reply.getString("serverId"), reply.optString("name", host))
     }
 
-    suspend fun check(p: Pairing): String = withContext(Dispatchers.IO) { request("GET", p.host, p.port, "/v1/status", p.token, null).optString("name", p.serverName) }
+    suspend fun check(p: Pairing): ServerCheck = withContext(Dispatchers.IO) {
+        val reply = request("GET", p.host, p.port, "/v1/status", p.token, null)
+        val update = reply.optJSONObject("update")?.let { PendingUpdate(it.getString("sha256"), it.optLong("size"), it.optString("pushedAt")) }
+        ServerCheck(reply.optString("name", p.serverName), update)
+    }
 
     /** Upload workouts; returns per-workout error messages (null = archived). */
     suspend fun upload(p: Pairing, workouts: List<Workout>): Map<String, String?> = withContext(Dispatchers.IO) {
@@ -79,6 +87,28 @@ object SyncClient {
     /** Pull the quick-add presets and meal combos configured on the computer. */
     suspend fun fetchNutritionLibrary(p: Pairing): NutritionLibrary = withContext(Dispatchers.IO) {
         nutritionLibraryFromJson(request("GET", p.host, p.port, "/v1/nutrition-library", p.token, null))
+    }
+
+    /** Downloads the pushed APK to `destination`. Throws on anything other than a 2xx response. */
+    suspend fun downloadUpdate(p: Pairing, destination: File): Unit = withContext(Dispatchers.IO) {
+        val hostPart = if (p.host.contains(':')) "[${p.host}]" else p.host
+        val connection = URL("http://$hostPart:${p.port}/v1/update/apk").openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 4000
+            connection.readTimeout = 30000
+            connection.setRequestProperty("authorization", "Bearer ${p.token}")
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                val text = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                val json = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
+                throw SyncException(json.optString("error").ifBlank { "Health Monitor answered with HTTP $status" })
+            }
+            connection.inputStream.use { input -> destination.outputStream().use { output -> input.copyTo(output) } }
+        } catch (e: SyncException) { throw e
+        } catch (e: java.io.IOException) {
+            throw SyncException("Can't reach Health Monitor at ${p.host}:${p.port}. Is the computer on, the app open, and the phone on the same Wi-Fi?")
+        } finally { connection.disconnect() }
     }
 
     private fun request(method: String, host: String, port: Int, path: String, token: String?, body: JSONObject?): JSONObject {

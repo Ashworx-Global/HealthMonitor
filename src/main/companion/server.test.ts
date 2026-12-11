@@ -76,6 +76,37 @@ it('cancels pairing after five wrong codes', async () => {
   expect((await post(`${base}/v1/pair`, { code: pairing!.code })).status).toBe(403)
 })
 
+it('pushes an APK update over Wi-Fi and serves it only to paired, authenticated phones', async () => {
+  const { server, base, userData, config } = await start()
+  await expect(server.pushUpdate()).rejects.toThrow(/Set the Android APK path/)
+  const apkPath = join(userData, 'app.apk')
+  config.androidApkPath = apkPath
+  await expect(server.pushUpdate()).rejects.toThrow(/No APK file at/)
+  const { writeFile } = await import('node:fs/promises')
+  await writeFile(apkPath, 'fake apk bytes')
+  const status = await server.pushUpdate()
+  expect(status.pushedUpdate).toMatchObject({ size: 'fake apk bytes'.length })
+  expect(status.pushedUpdate!.sha256).toMatch(/^[a-f0-9]{64}$/)
+
+  expect((await fetch(`${base}/v1/update/apk`)).status).toBe(401) // no token
+
+  const { pairing } = await server.startPairing()
+  const paired = await (await post(`${base}/v1/pair`, { code: pairing!.code, deviceName: 'Galaxy' })).json()
+  const authed = await (await fetch(`${base}/v1/status`, { headers: { authorization: `Bearer ${paired.token}` } })).json()
+  expect(authed.update).toMatchObject({ sha256: status.pushedUpdate!.sha256 })
+
+  const apkResponse = await fetch(`${base}/v1/update/apk`, { headers: { authorization: `Bearer ${paired.token}` } })
+  expect(apkResponse.status).toBe(200)
+  expect(apkResponse.headers.get('content-type')).toBe('application/vnd.android.package-archive')
+  expect(await apkResponse.text()).toBe('fake apk bytes')
+
+  const cleared = await server.clearPushedUpdate()
+  expect(cleared.pushedUpdate).toBeNull()
+  expect((await fetch(`${base}/v1/update/apk`, { headers: { authorization: `Bearer ${paired.token}` } })).status).toBe(404)
+  const afterClear = await (await fetch(`${base}/v1/status`, { headers: { authorization: `Bearer ${paired.token}` } })).json()
+  expect(afterClear.update).toBeNull()
+})
+
 it('rejects non-JSON and oversized bodies, and answers Wi-Fi discovery', async () => {
   const { base, discoveryPort } = await start()
   expect((await fetch(`${base}/v1/pair`, { method: 'POST', body: 'code=1' })).status).toBe(415)

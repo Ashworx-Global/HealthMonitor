@@ -106,6 +106,8 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
     async companionCancelPairing() { phone().cancelPairing(); return phone().status() },
     async companionRemoveDevice(id: unknown) { if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) throw new Error('Invalid device id'); return phone().removeDevice(id) },
     async companionAdbStatus(): Promise<AdbStatus> { return adbStatus() },
+    async companionPushUpdate() { return phone().pushUpdate() },
+    async companionClearPushedUpdate() { return phone().clearPushedUpdate() },
     async companionPushApk(): Promise<{ serial: string; model?: string }> {
       const apkPath = (await loadConfig(userData)).androidApkPath
       if (!apkPath) throw new Error('Set the Android APK path in Settings first')

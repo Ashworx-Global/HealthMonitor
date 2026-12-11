@@ -53,6 +53,7 @@ fun HomeScreen(vm: AppViewModel) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (vm.pendingUpdate != null) item { UpdateBanner(vm) }
             vm.active?.let { active ->
                 item {
                     Card(onClick = { vm.go(Screen.ActiveWorkout) }, modifier = Modifier.fillMaxWidth()) {

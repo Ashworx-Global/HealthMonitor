@@ -38,6 +38,27 @@ function UsbUpdate({ apkPath, onError }: { apkPath?: string; onError: (message: 
   </div>
 }
 
+/** Push the configured APK to every paired phone over Wi-Fi: they fetch and install it next time they check in, no USB needed. */
+function WirelessUpdate({ apkPath, pushedUpdate, pairedCount, onError, onPushed }: { apkPath?: string; pushedUpdate: CompanionStatus['pushedUpdate']; pairedCount: number; onError: (message: string) => void; onPushed: (status: CompanionStatus) => void }) {
+  const [busy, setBusy] = useState(false)
+  const push = () => {
+    setBusy(true)
+    void window.garmin.companionPushUpdate().then(onPushed).catch(cause => onError(String(cause))).finally(() => setBusy(false))
+  }
+  const clear = () => {
+    setBusy(true)
+    void window.garmin.companionClearPushedUpdate().then(onPushed).catch(cause => onError(String(cause))).finally(() => setBusy(false))
+  }
+  return <div className="settings-divider">
+    <h3>Wireless app updates</h3>
+    <p>Push the companion app to every paired phone over Wi-Fi — each phone fetches and installs it the next time it syncs, no cable needed.</p>
+    <button type="button" className="secondary-button" disabled={!apkPath || busy || pairedCount === 0} onClick={push}>{busy ? 'Working…' : '📲 Push update to paired phones'}</button>
+    {!apkPath && <small className="hint">Set the Android APK path above first.</small>}
+    {apkPath && pairedCount === 0 && <small className="hint">Pair a phone first.</small>}
+    {pushedUpdate && <div className="import-status">Pushed {new Date(pushedUpdate.pushedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · {(pushedUpdate.size / 1024 / 1024).toFixed(1)} MB · sha256 {pushedUpdate.sha256.slice(0, 10)}…<button type="button" className="error-action" disabled={busy} onClick={clear}>Stop offering it</button></div>}
+  </div>
+}
+
 /** Settings section for the Android companion: turn the receiver on, pair a phone with a one-time code, remove phones. */
 export function CompanionSettings({ onError, apkPath }: { onError: (message: string) => void; apkPath?: string }) {
   const [status, setStatus] = useState<CompanionStatus | null>(null)
@@ -69,6 +90,7 @@ export function CompanionSettings({ onError, apkPath }: { onError: (message: str
       {status.devices.map(d => <div className="source-entry" key={d.id}>{d.name}<small>Paired {when(d.pairedAt)} · last sync {when(d.lastSeen)} · {d.workouts} {d.workouts === 1 ? 'workout' : 'workouts'}</small>
         <button type="button" className="error-action" onClick={() => act(window.garmin.companionRemoveDevice(d.id))}>Remove</button></div>)}
     </div>}
+    <WirelessUpdate apkPath={apkPath} pushedUpdate={status.pushedUpdate} pairedCount={status.devices.length} onError={onError} onPushed={setStatus} />
     <UsbUpdate apkPath={apkPath} onError={onError} />
   </div>
 }
