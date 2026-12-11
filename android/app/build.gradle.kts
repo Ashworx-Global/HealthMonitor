@@ -14,7 +14,11 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        // Signed with the debug key so the release build can be installed directly (USB or the Wi-Fi push)
+        // without a Play Store listing or a separate release keystore to manage.
+        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

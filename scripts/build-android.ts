@@ -5,14 +5,18 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 /**
- * Builds the Android companion app's debug APK as part of `npm run build`, so it's sitting at its usual
- * Gradle output path (android/app/build/outputs/apk/debug/app-debug.apk) ready to push to a phone — no
- * manual Gradle invocation needed. Skips (without failing the desktop build) when a Java runtime or the
- * Android SDK isn't set up on this machine; a real compile failure once both are found still fails the build.
+ * Builds the Android companion app's debug and release APKs as part of `npm run build`, so they're sitting at
+ * their usual Gradle output paths ready to push to a phone — no manual Gradle invocation needed. The release
+ * build is signed with the debug key (see android/app/build.gradle.kts) so it installs the same way, without a
+ * separate keystore to manage. Skips (without failing the desktop build) when a Java runtime or the Android SDK
+ * isn't set up on this machine; a real compile failure once both are found still fails the build.
  */
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const androidDir = join(root, 'android')
-const apkPath = join(androidDir, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')
+const apkPaths = {
+  debug: join(androidDir, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'),
+  release: join(androidDir, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'),
+}
 
 const javaBin = process.platform === 'win32' ? 'java.exe' : 'java'
 const hasJavaOnPath = (): boolean => { const result = spawnSync('java', ['-version']); return result.error === undefined && result.status !== null }
@@ -42,12 +46,14 @@ if (androidHome === null && !existsSync(join(androidDir, 'local.properties'))) {
   process.exit(0)
 }
 
-console.log('[build-android] Building the companion app debug APK…')
+console.log('[build-android] Building the companion app debug and release APKs…')
 const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew'
-const result = spawnSync(gradlew, ['assembleDebug'], {
+const result = spawnSync(gradlew, ['assembleDebug', 'assembleRelease'], {
   cwd: androidDir,
   stdio: 'inherit',
   env: { ...process.env, ...(javaHome ? { JAVA_HOME: javaHome } : {}), ...(androidHome ? { ANDROID_HOME: androidHome } : {}) },
 })
 if (result.status !== 0) { console.error('[build-android] Build failed.'); process.exit(result.status ?? 1) }
-console.log(existsSync(apkPath) ? `[build-android] Built ${apkPath}` : `[build-android] Build reported success but ${apkPath} is missing.`)
+for (const [variant, apkPath] of Object.entries(apkPaths)) {
+  console.log(existsSync(apkPath) ? `[build-android] Built ${variant}: ${apkPath}` : `[build-android] Build reported success but ${apkPath} is missing.`)
+}
