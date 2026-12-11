@@ -5,7 +5,7 @@ import type { ArchiveConfig, ArchiveState, HevySettings, ImportReport } from '..
 import { validateNutritionLibrary } from '../shared/nutrition'
 import { dayFolder, listDays, loadArchive, readDay, readSummary, readTrack } from './archive/read'
 import { loadConfig, saveConfig, detectGoogleDriveMounts } from './config'
-import { adbStatus, pushApk, type AdbStatus } from './companion/deploy'
+import { adbStatus, pushApk, readApkVersion, type AdbStatus } from './companion/deploy'
 import { deviceRoots, findGarminVolumes } from './device/watch'
 import { generateInsights, importDevice, reprocessArchive } from './import/importer'
 import { listModels } from './summary/models'
@@ -106,6 +106,14 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
     async companionCancelPairing() { phone().cancelPairing(); return phone().status() },
     async companionRemoveDevice(id: unknown) { if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) throw new Error('Invalid device id'); return phone().removeDevice(id) },
     async companionAdbStatus(): Promise<AdbStatus> { return adbStatus() },
+    /** The APK Settings is currently pointed at, whether or not it's been pushed yet, so the UI can show what it would push. */
+    async companionApkInfo(): Promise<{ path: string | null; exists: boolean; versionCode?: number; versionName?: string }> {
+      const apkPath = (await loadConfig(userData)).androidApkPath
+      if (!apkPath) return { path: null, exists: false }
+      const exists = await stat(apkPath).then(s => s.isFile()).catch(() => false)
+      if (!exists) return { path: apkPath, exists: false }
+      return { path: apkPath, exists: true, ...(await readApkVersion(apkPath) ?? {}) }
+    },
     async companionPushUpdate() { return phone().pushUpdate() },
     async companionClearPushedUpdate() { return phone().clearPushedUpdate() },
     async companionPushApk(): Promise<{ serial: string; model?: string }> {

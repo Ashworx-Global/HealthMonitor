@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.healthmonitor.companion.sync.COMPANION_PORT
 import app.healthmonitor.companion.sync.FoundComputer
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,6 +100,39 @@ fun PairScreen(vm: AppViewModel) {
                         onClick = { vm.pair(computer.host, computer.port, code) },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         enabled = code.length == 6 && !vm.pairBusy,
+                    ) { Text(if (vm.pairBusy) "Pairing…" else "Pair") }
+                }
+                if (selected == null) {
+                    Spacer(Modifier.height(16.dp))
+                    var manualHost by remember { mutableStateOf("") }
+                    var manualCode by remember { mutableStateOf("") }
+                    Text("Not showing up? Enter it directly", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Read the address from Health Monitor → Settings → Phone companion (e.g. 192.168.1.42). Useful when a VPN or the Wi-Fi network is blocking the search above.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = manualHost,
+                        onValueChange = { manualHost = it.trim() },
+                        label = { Text("Computer's address") },
+                        placeholder = { Text("192.168.1.42") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                    OutlinedTextField(
+                        value = manualCode,
+                        onValueChange = { if (it.length <= 6) manualCode = it.filter(Char::isDigit) },
+                        label = { Text("6-digit code") },
+                        placeholder = { Text("000000") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                    Button(
+                        onClick = { vm.pair(manualHost, COMPANION_PORT, manualCode) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        enabled = manualHost.isNotBlank() && manualCode.length == 6 && !vm.pairBusy,
                     ) { Text(if (vm.pairBusy) "Pairing…" else "Pair") }
                 }
                 vm.pairMessage?.let { message ->
