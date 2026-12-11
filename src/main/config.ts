@@ -4,6 +4,20 @@ import { homedir, userInfo } from 'node:os'
 import type { ArchiveConfig } from '../shared/archive'
 import { validateNutritionLibrary } from '../shared/nutrition'
 
+/**
+ * Where `npm run build` (scripts/build-android.ts) leaves the companion app's APKs when run from this
+ * source checkout — release preferred (it's the one meant to be pushed), falling back to debug. Only
+ * applies when the setting is empty, so a path the user set explicitly is never second-guessed, and in a
+ * packaged build (no android/ folder alongside it) this correctly finds nothing and leaves it to the user.
+ */
+export async function defaultAndroidApkPath(): Promise<string | undefined> {
+  for (const variant of ['release', 'debug']) {
+    const candidate = join(__dirname, '..', '..', 'android', 'app', 'build', 'outputs', 'apk', variant, `app-${variant}.apk`)
+    if (await stat(candidate).then(s => s.isFile()).catch(() => false)) return candidate
+  }
+  return undefined
+}
+
 function googleDriveCandidates(): string[] {
   const home = homedir()
   if (process.platform === 'win32') {
@@ -61,7 +75,7 @@ export async function loadConfig(userData: string): Promise<ArchiveConfig> {
     stagingRoot: join(userData, 'staging'),
     timeZone: typeof settings.timeZone === 'string' ? settings.timeZone : Intl.DateTimeFormat().resolvedOptions().timeZone,
     sourceFolder: typeof settings.sourceFolder === 'string' && settings.sourceFolder.trim() ? settings.sourceFolder.trim() : undefined,
-    androidApkPath: typeof settings.androidApkPath === 'string' && settings.androidApkPath.trim() ? settings.androidApkPath.trim() : undefined,
+    androidApkPath: typeof settings.androidApkPath === 'string' && settings.androidApkPath.trim() ? settings.androidApkPath.trim() : await defaultAndroidApkPath(),
     googleBackup: {
       enabled: g?.enabled === true,
       mode: g?.mode === 'api' ? 'api' : 'mounted',

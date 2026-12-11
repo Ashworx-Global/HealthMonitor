@@ -10,7 +10,7 @@ import { validateWorkout } from '../../shared/workout'
 import { DEFAULT_PRESETS, validateNutritionEntry, type NutritionLibrary } from '../../shared/nutrition'
 import { importWorkout, type WorkoutResult } from '../import/workouts'
 import { importNutrition, type NutritionResult } from '../import/nutrition'
-import { fingerprintApk } from './deploy'
+import { fingerprintApk, readApkVersion } from './deploy'
 
 export const COMPANION_PORT = 47321
 export const DISCOVERY_PORT = 47322
@@ -22,7 +22,7 @@ const MAX_WORKOUTS = 50
 const MAX_NUTRITION = 50
 
 interface StoredDevice { id: string; name: string; tokenHash: string; pairedAt: string; lastSeen?: string; workouts?: number; nutrition?: number }
-export interface PendingUpdate { sha256: string; size: number; pushedAt: string }
+export interface PendingUpdate { sha256: string; size: number; pushedAt: string; versionCode?: number; versionName?: string }
 interface StoredState { enabled: boolean; serverId: string; devices: StoredDevice[]; pushedUpdate?: PendingUpdate }
 export interface CompanionDevice { id: string; name: string; pairedAt: string; lastSeen?: string; workouts: number; nutrition: number }
 export interface CompanionStatus {
@@ -114,8 +114,9 @@ export class CompanionServer {
     let fingerprint: { sha256: string; size: number }
     try { fingerprint = await fingerprintApk(config.androidApkPath) }
     catch { throw new Error(`No APK file at ${config.androidApkPath}`) }
+    const version = await readApkVersion(config.androidApkPath)
     const state = await this.load()
-    state.pushedUpdate = { ...fingerprint, pushedAt: new Date().toISOString() }
+    state.pushedUpdate = { ...fingerprint, ...version, pushedAt: new Date().toISOString() }
     await this.save()
     return this.status()
   }

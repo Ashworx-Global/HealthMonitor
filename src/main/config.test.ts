@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { loadConfig } from './config'
+import { defaultAndroidApkPath, loadConfig } from './config'
 
 const dirs: string[] = []
 afterEach(async () => { for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true }) })
@@ -16,6 +16,20 @@ it('defaults without creating it', async () => {
   expect(config.archiveRoot).toBe(expectedDefault)
   expect(config.stagingRoot).toBe(join(dir, 'staging'))
   expect(config.timeZone).toBeTruthy()
+})
+
+it('never overrides an explicitly configured Android APK path with the auto-detected one', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'garmin-config-')); dirs.push(dir)
+  await writeFile(join(dir, 'settings.json'), JSON.stringify({ archiveRoot: 'C:\\Drive', timeZone: 'UTC', androidApkPath: '/custom/path/app.apk' }))
+  expect((await loadConfig(dir)).androidApkPath).toBe('/custom/path/app.apk')
+})
+
+it('defaultAndroidApkPath only ever returns an APK that actually exists on disk', async () => {
+  const { stat } = await import('node:fs/promises')
+  const path = await defaultAndroidApkPath()
+  if (path === undefined) return // fine when this checkout has no built android/ project
+  expect(path).toMatch(/\.apk$/)
+  await expect(stat(path).then(s => s.isFile())).resolves.toBe(true)
 })
 
 it('loads overrides without accepting a raw API secret in settings', async () => {

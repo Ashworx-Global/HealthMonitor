@@ -4,6 +4,18 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// versionCode must strictly increase for a phone to accept an update, so it's tied to something that only
+// goes up on its own: the number of commits. versionName adds the short commit sha so two builds are never
+// mistaken for the same one. Falls back to 1 / "dev" when building from a source tree with no git history.
+val gitCommitCount: Int = providers.exec {
+    commandLine("git", "rev-list", "--count", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().toIntOrNull() ?: 1 }.getOrElse(1)
+val gitShortSha: String = providers.exec {
+    commandLine("git", "rev-parse", "--short=7", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().ifBlank { "dev" } }.getOrElse("dev")
+
 android {
     namespace = "app.healthmonitor.companion"
     compileSdk = 36
@@ -11,8 +23,8 @@ android {
         applicationId = "app.healthmonitor.companion"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = gitCommitCount
+        versionName = "0.1.0+$gitCommitCount.$gitShortSha"
     }
     buildTypes {
         // Signed with the debug key so the release build can be installed directly (USB or the Wi-Fi push)

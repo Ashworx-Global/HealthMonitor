@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -58,6 +58,20 @@ export async function fingerprintApk(apkPath: string): Promise<{ sha256: string;
     stream.on('error', reject)
   })
   return { sha256: hash.digest('hex'), size: info.size }
+}
+
+/**
+ * The versionCode/versionName Gradle built this APK with, read from the `output-metadata.json` it writes
+ * next to every APK it produces. Null when the file isn't there — e.g. an APK that wasn't built by this
+ * project's Gradle setup — so the rest of the app can fall back to showing just the content fingerprint.
+ */
+export async function readApkVersion(apkPath: string): Promise<{ versionCode: number; versionName: string } | null> {
+  try {
+    const metadata = JSON.parse(await readFile(join(dirname(apkPath), 'output-metadata.json'), 'utf8')) as { elements?: { outputFile?: string; versionCode?: number; versionName?: string }[] }
+    const element = metadata.elements?.find(e => e.outputFile === apkPath.split(/[/\\]/).pop()) ?? metadata.elements?.[0]
+    if (typeof element?.versionCode !== 'number' || typeof element?.versionName !== 'string') return null
+    return { versionCode: element.versionCode, versionName: element.versionName }
+  } catch { return null }
 }
 
 export function explainAdbFailure(cause: unknown): string {

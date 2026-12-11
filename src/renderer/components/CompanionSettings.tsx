@@ -4,12 +4,20 @@ import type { AdbStatus } from '../../main/companion/deploy'
 
 const when = (iso?: string): string => iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'never'
 
+/** The build Settings is currently pointed at, if any — shown next to both the USB and wireless push buttons so it's clear what's about to go out. */
+function useApkInfo(apkPath: string | undefined, onError: (message: string) => void) {
+  const [info, setInfo] = useState<{ path: string | null; exists: boolean; versionCode?: number; versionName?: string } | null>(null)
+  useEffect(() => { void window.garmin.companionApkInfo().then(setInfo).catch(cause => onError(String(cause))) }, [apkPath, onError])
+  return info
+}
+
 /** Push a locally built APK to a USB-connected phone with adb, instead of distributing through Google Play. */
 function UsbUpdate({ apkPath, onError }: { apkPath?: string; onError: (message: string) => void }) {
   const [adb, setAdb] = useState<AdbStatus | null>(null)
   const [checking, setChecking] = useState(false)
   const [pushing, setPushing] = useState(false)
   const [result, setResult] = useState<string | null>(null)
+  const apk = useApkInfo(apkPath, onError)
   const refresh = useCallback(() => {
     setChecking(true)
     return window.garmin.companionAdbStatus().then(setAdb).catch(cause => onError(String(cause))).finally(() => setChecking(false))
@@ -38,6 +46,8 @@ function UsbUpdate({ apkPath, onError }: { apkPath?: string; onError: (message: 
     </div>
     <button type="button" className="secondary-button" disabled={!apkPath || ready.length !== 1 || pushing} onClick={push}>{pushing ? <><span className="spinner" aria-hidden="true"/> Updating phone…</> : 'Push update via USB'}</button>
     {!apkPath && <small className="hint">Set the Android APK path above first.</small>}
+    {apkPath && apk && !apk.exists && <small className="hint">No APK file at that path — run `npm run build` first.</small>}
+    {apkPath && apk?.exists && <small className="hint">Will install {apk.versionName ? `v${apk.versionName}` : 'build'}{apk.versionCode ? ` (${apk.versionCode})` : ''}.</small>}
     {result && <div className="import-status">{result}</div>}
   </div>
 }
@@ -45,6 +55,7 @@ function UsbUpdate({ apkPath, onError }: { apkPath?: string; onError: (message: 
 /** Push the configured APK to every paired phone over Wi-Fi: they fetch and install it next time they check in, no USB needed. */
 function WirelessUpdate({ apkPath, pushedUpdate, pairedCount, onError, onPushed }: { apkPath?: string; pushedUpdate: CompanionStatus['pushedUpdate']; pairedCount: number; onError: (message: string) => void; onPushed: (status: CompanionStatus) => void }) {
   const [busy, setBusy] = useState(false)
+  const apk = useApkInfo(apkPath, onError)
   const push = () => {
     setBusy(true)
     void window.garmin.companionPushUpdate().then(onPushed).catch(cause => onError(String(cause))).finally(() => setBusy(false))
@@ -58,8 +69,10 @@ function WirelessUpdate({ apkPath, pushedUpdate, pairedCount, onError, onPushed 
     <p>Push the companion app to every paired phone over Wi-Fi — each phone fetches and installs it the next time it syncs, no cable needed.</p>
     <button type="button" className="secondary-button" disabled={!apkPath || busy || pairedCount === 0} onClick={push}>{busy ? 'Working…' : '📲 Push update to paired phones'}</button>
     {!apkPath && <small className="hint">Set the Android APK path above first.</small>}
+    {apkPath && apk && !apk.exists && <small className="hint">No APK file at that path — run `npm run build` first.</small>}
+    {apkPath && apk?.exists && <small className="hint">Will push {apk.versionName ? `v${apk.versionName}` : 'build'}{apk.versionCode ? ` (${apk.versionCode})` : ''}.</small>}
     {apkPath && pairedCount === 0 && <small className="hint">Pair a phone first.</small>}
-    {pushedUpdate && <div className="import-status">Pushed {new Date(pushedUpdate.pushedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · {(pushedUpdate.size / 1024 / 1024).toFixed(1)} MB · sha256 {pushedUpdate.sha256.slice(0, 10)}…<button type="button" className="error-action" disabled={busy} onClick={clear}>Stop offering it</button></div>}
+    {pushedUpdate && <div className="import-status">Pushed {pushedUpdate.versionName ? `v${pushedUpdate.versionName} ` : ''}{new Date(pushedUpdate.pushedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · {(pushedUpdate.size / 1024 / 1024).toFixed(1)} MB · sha256 {pushedUpdate.sha256.slice(0, 10)}…<button type="button" className="error-action" disabled={busy} onClick={clear}>Stop offering it</button></div>}
   </div>
 }
 
