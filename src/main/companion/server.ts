@@ -3,7 +3,7 @@ import { createSocket, type Socket } from 'node:dgram'
 import { createReadStream } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { readFile, rename, stat, writeFile } from 'node:fs/promises'
-import { hostname, networkInterfaces } from 'node:os'
+import { hostname, networkInterfaces, type NetworkInterfaceInfo } from 'node:os'
 import { join } from 'node:path'
 import type { ArchiveConfig } from '../../shared/archive'
 import { validateWorkout } from '../../shared/workout'
@@ -32,12 +32,37 @@ export interface CompanionStatus {
 }
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex')
-/** Private IPv4 addresses of this computer, so the phone can be told where to connect. */
-export function lanAddresses(): string[] {
-  return Object.values(networkInterfaces()).flat()
-    .filter((i): i is NonNullable<typeof i> => !!i && i.family === 'IPv4' && !i.internal)
-    .map(i => i.address)
+
+interface LanInterface { name: string; address: string; netmask: string }
+
+const VIRTUAL_ADAPTER_NAME = /veth|docker|br-|vmnet|vboxnet|virbr|(^|[^a-z])tun\d|(^|[^a-z])tap\d|utun|wireguard|^wg\d|tailscale|zerotier|(^|[^a-z])zt\d|hyper-v|vethernet/i
+const isRfc1918 = (ip: string): boolean => {
+  const parts = ip.split('.').map(Number)
+  if (parts.length !== 4 || parts.some(n => Number.isNaN(n))) return false
+  const [a, b] = parts
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
 }
+/** Real Wi-Fi/Ethernet interfaces before VPNs, container bridges and other virtual adapters, and ordinary home/office ranges before anything else — so both the UI and discovery prefer an address the phone can actually reach. */
+function lanInterfaces(interfaces: () => NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces): LanInterface[] {
+  const found: LanInterface[] = []
+  for (const [name, addrs] of Object.entries(interfaces())) {
+    for (const addr of addrs ?? []) if (addr.family === 'IPv4' && !addr.internal) found.push({ name, address: addr.address, netmask: addr.netmask })
+  }
+  const score = (i: LanInterface): number => (isRfc1918(i.address) ? 2 : 0) + (VIRTUAL_ADAPTER_NAME.test(i.name) ? 0 : 1)
+  return found.sort((a, b) => score(b) - score(a))
+}
+/** IPv4 addresses of this computer, so the phone can be told where to connect — best candidate first. */
+export function lanAddresses(interfaces: () => NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces): string[] {
+  return lanInterfaces(interfaces).map(i => i.address)
+}
+
+const ipToInt = (ip: string): number => ip.split('.').map(Number).reduce((acc, part) => (acc << 8) + part, 0) >>> 0
+/** Is `ip` on the same subnet as this interface, given its netmask? */
+export function sameSubnet(ip: string, candidate: LanInterface): boolean {
+  const mask = ipToInt(candidate.netmask)
+  return (ipToInt(ip) & mask) === (ipToInt(candidate.address) & mask)
+}
+
 class HttpError extends Error { constructor(readonly status: number, message: string) { super(message) } }
 
 /**
@@ -152,7 +177,14 @@ export class CompanionServer {
       if (message.toString('utf8').trim() !== DISCOVERY_MESSAGE) return
       void this.load().then(state => {
         const reply = Buffer.from(JSON.stringify({ app: 'HealthMonitor', serverId: state.serverId, name: hostname(), port: this.address ?? this.port }))
-        socket.send(reply, from.port, from.address)
+        // Reply from the interface whose subnet actually matches the phone, not whatever the OS routing table
+        // would otherwise pick — on a machine with a VPN or another virtual adapter active, that can be a
+        // non-LAN address the phone can never reach, even though the computer is right there on the Wi-Fi.
+        const match = lanInterfaces().find(i => sameSubnet(from.address, i))
+        if (!match) { socket.send(reply, from.port, from.address); return }
+        const replySocket = createSocket('udp4')
+        replySocket.on('error', () => replySocket.close())
+        replySocket.bind(0, match.address, () => { replySocket.send(reply, from.port, from.address, () => replySocket.close()) })
       })
     })
     socket.bind(this.options.discoveryPort ?? DISCOVERY_PORT)

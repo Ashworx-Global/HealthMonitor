@@ -6,7 +6,7 @@ import { createSocket } from 'node:dgram'
 import type { ArchiveConfig } from '../../shared/archive'
 import { sampleWorkout } from '../../shared/workout.fixture'
 import { DEFAULT_PRESETS } from '../../shared/nutrition'
-import { CompanionServer, DISCOVERY_MESSAGE } from './server'
+import { CompanionServer, DISCOVERY_MESSAGE, lanAddresses, sameSubnet } from './server'
 
 const cleanup: (() => Promise<void>)[] = []
 afterEach(async () => { for (const fn of cleanup.splice(0)) await fn() })
@@ -118,4 +118,20 @@ it('rejects non-JSON and oversized bodies, and answers Wi-Fi discovery', async (
   socket.send(DISCOVERY_MESSAGE, discoveryPort, '127.0.0.1')
   const parsed = JSON.parse(await reply); socket.close()
   expect(parsed).toMatchObject({ app: 'HealthMonitor', serverId: hello.serverId })
+})
+
+it('tells a phone\'s address apart from a VPN or other virtual adapter sharing the same computer', () => {
+  const lan = { name: 'wlan0', address: '192.168.1.42', netmask: '255.255.255.0' }
+  expect(sameSubnet('192.168.1.200', lan)).toBe(true) // phone on the same Wi-Fi subnet
+  expect(sameSubnet('192.169.110.212', lan)).toBe(false) // a VPN/virtual adapter's address, not reachable from the phone's subnet
+  expect(sameSubnet('10.8.0.5', lan)).toBe(false)
+})
+
+it('prefers a real LAN address over a VPN or virtual adapter, and a private range over a public-looking one', () => {
+  const addresses = lanAddresses(() => ({
+    tun0: [{ address: '192.169.110.212', netmask: '255.255.255.0', family: 'IPv4', internal: false, mac: '', cidr: null }],
+    wlan0: [{ address: '192.168.1.42', netmask: '255.255.255.0', family: 'IPv4', internal: false, mac: '', cidr: null }],
+    'vEthernet (WSL)': [{ address: '172.20.0.1', netmask: '255.255.240.0', family: 'IPv4', internal: false, mac: '', cidr: null }],
+  }))
+  expect(addresses[0]).toBe('192.168.1.42')
 })
