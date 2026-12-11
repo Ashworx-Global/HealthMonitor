@@ -1,4 +1,5 @@
 import type { StrengthDetail } from './workout'
+import type { NutritionEntry, NutritionLibrary } from './nutrition'
 export interface GoogleBackupConfig {
   enabled: boolean
   root?: string
@@ -20,6 +21,8 @@ export interface ArchiveConfig {
   /** Path to a locally built companion-app .apk, pushed to a USB-connected phone instead of distributing through Google Play. */
   androidApkPath?: string
   hevy?: HevySettings
+  /** Quick-add drink/food presets and repeatable meal combos, pushed to paired phones. */
+  nutrition?: NutritionLibrary
 }
 /** Hevy gym-log import. Only the NAME of the environment variable holding the API key is stored, never the key. */
 export interface HevySettings {
@@ -84,6 +87,8 @@ export interface TimestampedObservation { timestamp: string; kind: string; value
 export interface DayData {
   schemaVersion: 1; day: string; activities: Activity[]; health: HealthMetric[]
   sources: SourceRef[]; coverage: Coverage[]; observations?: TimestampedObservation[]
+  /** Food and drink logged on the phone companion app for this day. */
+  nutrition?: NutritionEntry[]
 }
 export type ArchiveState = 'ready' | 'not-created' | 'unreachable'
 export interface AiReport { written: number; failures: string[] }

@@ -1,5 +1,8 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { validateDay, validateSettings } from './ipc'
+
+const dirs: string[] = []
+afterEach(async () => { const { rm } = await import('node:fs/promises'); for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true }) })
 it('rejects path traversal and invalid setting paths', () => {
   expect(() => validateDay('../../private')).toThrow()
   expect(() => validateSettings({ archiveRoot: '' })).toThrow()
@@ -62,4 +65,20 @@ it('rejects a model display name in place of a model ID', async () => {
   expect(() => validateAiSettings({ ...base, model: 'gpt4' })).toThrow(/display name/)
   expect(validateAiSettings({ ...base, model: 'vendor/model:free' }).model).toBe('vendor/model:free')
   expect(validateAiSettings({ endpoint: 'https://api.openai.com/v1/chat/completions', keyRef: 'OPENAI_KEY', model: 'gpt-4o-mini' }).model).toBe('gpt-4o-mini')
+})
+it('reports an import in progress while importNow runs, so the desktop app can show a loading indicator', async () => {
+  const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { createBridgeHandlers } = await import('./ipc')
+  const dir = await mkdtemp(join(tmpdir(), 'garmin-importing-')); dirs.push(dir)
+  const device = join(dir, 'device'); await mkdir(device, { recursive: true })
+  await writeFile(join(dir, 'settings.json'), JSON.stringify({ archiveRoot: join(dir, 'archive'), sourceFolder: device, timeZone: 'Africa/Johannesburg' }))
+  let importing = false
+  const seen: boolean[] = []
+  const handlers = createBridgeHandlers(dir, async () => null, () => null, () => {}, undefined, async () => null, () => importing, value => { importing = value; seen.push(value) })
+  expect((await handlers.status()).importing).toBe(false)
+  await handlers.importNow()
+  expect(seen).toEqual([true, false])
+  expect((await handlers.status()).importing).toBe(false)
 })

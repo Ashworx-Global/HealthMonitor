@@ -1,6 +1,9 @@
 package app.healthmonitor.companion.sync
 
+import app.healthmonitor.companion.model.NutritionEntry
+import app.healthmonitor.companion.model.NutritionLibrary
 import app.healthmonitor.companion.model.Workout
+import app.healthmonitor.companion.model.nutritionLibraryFromJson
 import app.healthmonitor.companion.model.toWireJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,6 +67,18 @@ object SyncClient {
         val reply = request("POST", p.host, p.port, "/v1/workouts", p.token, JSONObject().put("workouts", JSONArray(workouts.map { it.toWireJson() })))
         val results = reply.getJSONArray("results")
         (0 until results.length()).associate { i -> results.getJSONObject(i).let { r -> r.getString("id") to (if (r.has("error")) r.getString("error") else null) } }
+    }
+
+    /** Upload logged food/drink; returns per-entry error messages (null = archived). */
+    suspend fun uploadNutrition(p: Pairing, entries: List<NutritionEntry>): Map<String, String?> = withContext(Dispatchers.IO) {
+        val reply = request("POST", p.host, p.port, "/v1/nutrition", p.token, JSONObject().put("entries", JSONArray(entries.map { it.toWireJson() })))
+        val results = reply.getJSONArray("results")
+        (0 until results.length()).associate { i -> results.getJSONObject(i).let { r -> r.getString("id") to (if (r.has("error")) r.getString("error") else null) } }
+    }
+
+    /** Pull the quick-add presets and meal combos configured on the computer. */
+    suspend fun fetchNutritionLibrary(p: Pairing): NutritionLibrary = withContext(Dispatchers.IO) {
+        nutritionLibraryFromJson(request("GET", p.host, p.port, "/v1/nutrition-library", p.token, null))
     }
 
     private fun request(method: String, host: String, port: Int, path: String, token: String?, body: JSONObject?): JSONObject {

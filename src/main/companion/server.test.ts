@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { createSocket } from 'node:dgram'
 import type { ArchiveConfig } from '../../shared/archive'
 import { sampleWorkout } from '../../shared/workout.fixture'
+import { DEFAULT_PRESETS } from '../../shared/nutrition'
 import { CompanionServer, DISCOVERY_MESSAGE } from './server'
 
 const cleanup: (() => Promise<void>)[] = []
@@ -44,6 +45,26 @@ it('pairs with the one-time code, stores only a token hash, and accepts workouts
 
   await server.removeDevice(status.devices[0].id)
   expect((await fetch(`${base}/v1/status`, { headers: { authorization: `Bearer ${paired.token}` } })).status).toBe(401)
+})
+
+it('serves the default nutrition library and accepts logged entries from the paired phone', async () => {
+  const { server, base, config } = await start()
+  const { pairing } = await server.startPairing()
+  const paired = await (await post(`${base}/v1/pair`, { code: pairing!.code, deviceName: 'Galaxy' })).json()
+
+  const lib = await (await fetch(`${base}/v1/nutrition-library`, { headers: { authorization: `Bearer ${paired.token}` } })).json()
+  expect(lib.presets).toHaveLength(DEFAULT_PRESETS.length)
+  expect(lib.presets.find((p: { id: string }) => p.id === 'water').servings).toEqual([{ label: 'Glass', volumeMl: 250 }, { label: 'Tin', volumeMl: 330 }])
+
+  const entry = { schemaVersion: 1, id: '11111111-2222-3333-4444-555555555555', name: 'Coke', category: 'drink', loggedAt: '2026-12-08T08:00:00Z', volumeMl: 330 }
+  const result = await (await post(`${base}/v1/nutrition`, { entries: [entry, { ...entry, id: 'bad' }] }, paired.token)).json()
+  expect(result.results[0]).toEqual({ id: entry.id, result: 'imported' })
+  expect(result.results[1].error).toMatch(/UUID/)
+  const day = JSON.parse(await readFile(join(config.archiveRoot, '2026', '12', '08', 'data', 'day.json'), 'utf8'))
+  expect(day.nutrition).toHaveLength(1)
+  expect(day.nutrition[0]).toMatchObject({ name: 'Coke', volumeMl: 330, device: 'Galaxy' })
+  const status = await server.status()
+  expect(status.devices[0]).toMatchObject({ nutrition: 1 })
 })
 
 it('cancels pairing after five wrong codes', async () => {

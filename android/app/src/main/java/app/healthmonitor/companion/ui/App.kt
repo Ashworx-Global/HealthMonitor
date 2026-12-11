@@ -7,9 +7,10 @@ import androidx.compose.runtime.Composable
 @Composable
 fun HealthMonitorApp(vm: AppViewModel) {
     val screen = vm.screen
-    BackHandler(enabled = screen != Screen.Home) { vm.back() }
+    BackHandler(enabled = screen != Screen.Home && screen != Screen.FoodHome) { vm.back() }
     when (screen) {
         Screen.Home -> HomeScreen(vm)
+        Screen.FoodHome -> FoodScreen(vm)
         Screen.ActiveWorkout -> ActiveWorkoutScreen(vm)
         Screen.PickExercise -> PickExerciseScreen(vm)
         Screen.Pair -> PairScreen(vm)

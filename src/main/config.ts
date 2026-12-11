@@ -2,6 +2,7 @@ import { readFile, writeFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { homedir, userInfo } from 'node:os'
 import type { ArchiveConfig } from '../shared/archive'
+import { validateNutritionLibrary } from '../shared/nutrition'
 
 function googleDriveCandidates(): string[] {
   const home = homedir()
@@ -73,6 +74,10 @@ export async function loadConfig(userData: string): Promise<ArchiveConfig> {
   const hevyKeyRef = typeof hevy?.keyRef === 'string' && hevy.keyRef.trim() ? hevy.keyRef.trim() : undefined
   const hevyCsvFolder = typeof hevy?.csvFolder === 'string' && hevy.csvFolder.trim() ? hevy.csvFolder.trim() : undefined
   if (hevyKeyRef || hevyCsvFolder) config.hevy = { keyRef: hevyKeyRef, csvFolder: hevyCsvFolder }
+  if (settings.nutrition && typeof settings.nutrition === 'object') {
+    const lib = validateNutritionLibrary(settings.nutrition)
+    if (lib.presets.length || lib.mealTemplates.length) config.nutrition = lib
+  }
   if (ai && typeof ai.endpoint === 'string' && typeof ai.model === 'string' && typeof ai.keyRef === 'string')
     config.ai = { endpoint: ai.endpoint, model: ai.model, keyRef: ai.keyRef }
   return config
@@ -85,11 +90,12 @@ function defaultArchiveRoot(): string {
 }
 
 export async function saveConfig(userData: string, config: ArchiveConfig): Promise<void> {
-  const { archiveRoot, timeZone, ai, googleBackup, sourceFolder, androidApkPath, hevy } = config
+  const { archiveRoot, timeZone, ai, googleBackup, sourceFolder, androidApkPath, hevy, nutrition } = config
   const payload = {
     archiveRoot, timeZone, ai, sourceFolder, androidApkPath,
     hevy: hevy && (hevy.keyRef || hevy.csvFolder) ? { keyRef: hevy.keyRef, csvFolder: hevy.csvFolder } : undefined,
     googleBackup: googleBackup ? { enabled: googleBackup.enabled, mode: googleBackup.mode, root: googleBackup.root, apiClientId: googleBackup.apiClientId, apiSecretRef: googleBackup.apiSecretRef } : undefined,
+    nutrition: nutrition && (nutrition.presets.length || nutrition.mealTemplates.length) ? nutrition : undefined,
   }
   await writeFile(join(userData, 'settings.json'), JSON.stringify(payload, null, 2))
 }

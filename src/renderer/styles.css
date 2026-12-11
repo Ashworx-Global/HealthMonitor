@@ -72,3 +72,32 @@ html{scrollbar-width:thin;scrollbar-color:var(--hm-line-strong) transparent}
 .theme-preview-system>span:first-child{background:#F5F8F7}.theme-preview-system>span:first-child::after{background:#0B7A62}
 .theme-preview-system>span:last-child{background:#0B1416}.theme-preview-system>span:last-child::after{background:#5ED3B5}
 .settings-dialog .theme-note{display:block;margin-top:10px}
+/* Food & drink settings */
+.nutrition-subhead{font-size:13px;margin:16px 0 4px;color:var(--hm-text)}
+.icon-button{border:1px solid var(--hm-line);background:var(--hm-sunken);color:var(--hm-muted);border-radius:6px;width:24px;height:24px;line-height:1;cursor:pointer;flex:0 0 auto}
+.icon-button:hover{color:var(--hm-text);border-color:var(--hm-line-strong)}
+.nutrition-preset-row,.nutrition-template-row{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-top:1px solid var(--hm-line)}
+.nutrition-preset-row:first-child,.nutrition-template-row:first-child{border-top:none}
+.nutrition-name{flex:0 0 150px}
+.nutrition-servings,.nutrition-items{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nutrition-serving,.nutrition-item{display:flex;align-items:center;gap:4px;background:var(--hm-sunken);border:1px solid var(--hm-line);border-radius:8px;padding:4px 6px}
+.nutrition-serving-label{width:64px}
+.nutrition-serving-ml{width:52px}
+.nutrition-qty{width:110px}
+.nutrition-serving input,.nutrition-item input{border:0;background:transparent;padding:2px 4px}
+.nutrition-serving small{color:var(--hm-muted);font-size:11px}
+.nutrition-presets,.nutrition-templates{margin-bottom:8px}
+/* Food & drink journal tab */
+.nutrition-entries{display:flex;flex-direction:column;gap:6px}
+.nutrition-entry{display:flex;justify-content:space-between;align-items:center;background:var(--hm-sunken);border:1px solid var(--hm-line);border-radius:10px;padding:8px 12px}
+.nutrition-entry strong{font-size:13px}
+.nutrition-entry small{color:var(--hm-muted);font-size:11px;display:block}
+.nutrition-totals{display:flex;gap:16px;margin-bottom:12px}
+.nutrition-totals>div{background:var(--hm-sunken);border:1px solid var(--hm-line);border-radius:10px;padding:8px 14px}
+.nutrition-totals strong{display:block;font-size:18px}
+.nutrition-totals small{color:var(--hm-muted);font-size:11px}
+.spinner{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.7;animation:hm-spin .7s linear infinite;vertical-align:-1px;margin-right:6px}
+.import-button:disabled{opacity:.75;cursor:progress}
+.import-button:disabled:hover{background:var(--hm-vital)}
+.pill.importing{background:var(--hm-vital-soft);color:var(--hm-vital-text);display:inline-flex;align-items:center}
+@keyframes hm-spin{to{transform:rotate(360deg)}}

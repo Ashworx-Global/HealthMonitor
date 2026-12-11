@@ -6,7 +6,9 @@ import { hostname, networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import type { ArchiveConfig } from '../../shared/archive'
 import { validateWorkout } from '../../shared/workout'
+import { DEFAULT_PRESETS, validateNutritionEntry, type NutritionLibrary } from '../../shared/nutrition'
 import { importWorkout, type WorkoutResult } from '../import/workouts'
+import { importNutrition, type NutritionResult } from '../import/nutrition'
 
 export const COMPANION_PORT = 47321
 export const DISCOVERY_PORT = 47322
@@ -15,10 +17,11 @@ const PAIRING_MS = 5 * 60_000
 const MAX_ATTEMPTS = 5
 const MAX_BODY = 2 * 1024 * 1024
 const MAX_WORKOUTS = 50
+const MAX_NUTRITION = 50
 
-interface StoredDevice { id: string; name: string; tokenHash: string; pairedAt: string; lastSeen?: string; workouts?: number }
+interface StoredDevice { id: string; name: string; tokenHash: string; pairedAt: string; lastSeen?: string; workouts?: number; nutrition?: number }
 interface StoredState { enabled: boolean; serverId: string; devices: StoredDevice[] }
-export interface CompanionDevice { id: string; name: string; pairedAt: string; lastSeen?: string; workouts: number }
+export interface CompanionDevice { id: string; name: string; pairedAt: string; lastSeen?: string; workouts: number; nutrition: number }
 export interface CompanionStatus {
   enabled: boolean; running: boolean; port: number; addresses: string[]; name: string
   devices: CompanionDevice[]; pairing: { code: string; expiresAt: string } | null; error: string | null
@@ -47,7 +50,7 @@ export class CompanionServer {
   constructor(
     private readonly userData: string,
     private readonly getConfig: () => Promise<ArchiveConfig>,
-    private readonly options: { port?: number; discoveryPort?: number; host?: string; onWorkout?: (result: WorkoutResult) => void } = {},
+    private readonly options: { port?: number; discoveryPort?: number; host?: string; onWorkout?: (result: WorkoutResult) => void; onNutrition?: (result: NutritionResult) => void } = {},
   ) {}
 
   private get file(): string { return join(this.userData, 'companion.json') }
@@ -70,7 +73,7 @@ export class CompanionServer {
     const pairing = this.pairing && this.pairing.expires > Date.now() ? { code: this.pairing.code, expiresAt: new Date(this.pairing.expires).toISOString() } : null
     return {
       enabled: state.enabled, running: this.http?.listening ?? false, port: this.port, addresses: lanAddresses(), name: hostname(),
-      devices: state.devices.map(({ id, name, pairedAt, lastSeen, workouts }) => ({ id, name, pairedAt, lastSeen, workouts: workouts ?? 0 })),
+      devices: state.devices.map(({ id, name, pairedAt, lastSeen, workouts, nutrition }) => ({ id, name, pairedAt, lastSeen, workouts: workouts ?? 0, nutrition: nutrition ?? 0 })),
       pairing, error: this.error,
     }
   }
@@ -148,6 +151,8 @@ export class CompanionServer {
       const device = await this.authenticate(req)
       if (req.method === 'GET' && path === '/v1/status') return reply(200, { ok: true, name: hostname(), deviceName: device.name })
       if (req.method === 'POST' && path === '/v1/workouts') return reply(200, await this.receive(device, await readJson(req)))
+      if (req.method === 'GET' && path === '/v1/nutrition-library') return reply(200, await this.library())
+      if (req.method === 'POST' && path === '/v1/nutrition') return reply(200, await this.receiveNutrition(device, await readJson(req)))
       throw new HttpError(404, 'Not found')
     } catch (error) {
       if (error instanceof HttpError) return reply(error.status, { error: error.message })
@@ -196,6 +201,33 @@ export class CompanionServer {
         if (result !== 'unchanged') device.workouts = (device.workouts ?? 0) + 1
         results.push({ id, result })
         this.options.onWorkout?.(result)
+      } catch (error) { results.push({ id, error: error instanceof Error ? error.message : String(error) }) }
+    }
+    device.lastSeen = new Date().toISOString()
+    await this.save()
+    return { results }
+  }
+
+  /** The quick-add presets and meal combos configured in Settings, or the built-in defaults when none are set. */
+  private async library(): Promise<NutritionLibrary> {
+    const config = await this.getConfig()
+    return config.nutrition && (config.nutrition.presets.length || config.nutrition.mealTemplates.length)
+      ? config.nutrition : { presets: DEFAULT_PRESETS, mealTemplates: [] }
+  }
+
+  private async receiveNutrition(device: StoredDevice, body: unknown): Promise<{ results: { id: string; result?: NutritionResult; error?: string }[] }> {
+    const list = (body as { entries?: unknown })?.entries
+    if (!Array.isArray(list) || list.length > MAX_NUTRITION) throw new HttpError(400, `Send between 0 and ${MAX_NUTRITION} nutrition entries`)
+    const config = await this.getConfig()
+    const results: { id: string; result?: NutritionResult; error?: string }[] = []
+    for (const raw of list) {
+      const id = typeof (raw as { id?: unknown })?.id === 'string' ? (raw as { id: string }).id.slice(0, 40) : '?'
+      try {
+        const entry = { ...validateNutritionEntry(raw), device: device.name }
+        const result = await importNutrition(config, entry)
+        if (result !== 'unchanged') device.nutrition = (device.nutrition ?? 0) + 1
+        results.push({ id, result })
+        this.options.onNutrition?.(result)
       } catch (error) { results.push({ id, error: error instanceof Error ? error.message : String(error) }) }
     }
     device.lastSeen = new Date().toISOString()

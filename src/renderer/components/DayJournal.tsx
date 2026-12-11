@@ -7,6 +7,7 @@ import { RouteMap } from './RouteMap'
 import { SportIcon } from './SportIcon'
 import { SummaryMarkdown } from './SummaryMarkdown'
 import { describeSets } from '../../shared/workout'
+import { describeAmount } from '../../shared/nutrition'
 
 export type JournalTab = 'summary' | 'details' | 'map'
 export interface InsightState { busy: boolean; ok?: boolean; message?: string }
@@ -105,6 +106,19 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
             {a.strength && <ul className="set-list">{a.strength.exercises.map((e, i) => <li key={i}><strong>{e.name}</strong> {describeSets(e.sets)}</li>)}</ul>}
             {a.workout && <WorkoutDetail workout={a.workout} />}
           </div>) : <p className="subtle">No activities in these files.</p>}
+          <h3>Food &amp; drink</h3>
+          {selected.nutrition?.length ? <>
+            <div className="nutrition-totals">
+              <div><strong>{selected.nutrition.reduce((sum, n) => sum + (n.volumeMl ?? 0), 0).toLocaleString()} ml</strong><small>Fluids logged</small></div>
+              <div><strong>{selected.nutrition.length}</strong><small>{selected.nutrition.length === 1 ? 'item' : 'items'} logged</small></div>
+            </div>
+            <div className="nutrition-entries">
+              {[...selected.nutrition].sort((a, b) => a.loggedAt.localeCompare(b.loggedAt)).map(n => <div className="nutrition-entry" key={n.id}>
+                <div><strong>{n.name}</strong><small>{new Date(n.loggedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {n.category}</small></div>
+                <span>{describeAmount(n)}</span>
+              </div>)}
+            </div>
+          </> : <p className="subtle">Nothing logged on the phone's Food tab for this day.</p>}
           <h3>Data coverage</h3>
           {selected.coverage.length ? selected.coverage.map((c, i) => <div className="coverage-entry" key={`${c.kind}-${i}`}>{c.kind.replaceAll('_', ' ')} <span>{c.state}</span></div>) : <p className="subtle">No health records extracted.</p>}
           {!!selected.observations?.filter(o => o.kind.startsWith('sleep_level:')).length && <p className="subtle">{selected.observations.filter(o => o.kind.startsWith('sleep_level:')).length} sleep-level event(s) decoded · not a verified total sleep duration.</p>}

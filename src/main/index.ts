@@ -33,6 +33,7 @@ let window: BrowserWindow | null = null
 let tray: Tray | null = null
 let quitting = false
 let lastReport: ImportReport | null = null
+let importing = false
 function createWindow(): void {
   window = new BrowserWindow({ width: 1280, height: 860, minWidth: 980, minHeight: 640, frame: false, autoHideMenuBar: true, title: APP_NAME, icon: nativeImage.createFromDataURL(APP_ICON), backgroundColor: windowBackground(), webPreferences: { preload: join(__dirname, '../preload/index.mjs'), contextIsolation: true, nodeIntegration: false, sandbox: false } })
   const sendMaximized = (value: boolean): void => { window?.webContents.send('window:maximized-changed', value) }
@@ -72,7 +73,7 @@ void app.whenReady().then(async () => {
   })
   nativeTheme.on('updated', () => { window?.setBackgroundColor(windowBackground()) })
   const companion = new CompanionServer(userData, () => loadConfig(userData))
-  await registerIpc(userData, () => lastReport, report => { lastReport = report }, companion)
+  await registerIpc(userData, () => lastReport, report => { lastReport = report }, companion, () => importing, value => { importing = value })
   void companion.start()
   app.on('before-quit', () => { void companion.stop() })
   createWindow()
@@ -84,8 +85,11 @@ void app.whenReady().then(async () => {
     { label: 'Quit', click: () => { quitting = true; app.quit() } },
   ]))
   const stop = startDeviceWatcher(async root => {
-    lastReport = await importDevice(root, await loadConfig(app.getPath('userData')))
-    if (lastReport.pending) throw new Error('Import awaiting Drive')
+    importing = true
+    try {
+      lastReport = await importDevice(root, await loadConfig(app.getPath('userData')))
+      if (lastReport.pending) throw new Error('Import awaiting Drive')
+    } finally { importing = false }
   })
   // The renderer re-reads the archive every 30 s, so new Hevy days appear without a signal.
   const stopHevy = startHevyCsvWatcher(() => loadConfig(app.getPath('userData')), report => {

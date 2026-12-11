@@ -7,7 +7,7 @@ import type { ModelListResult } from '../main/summary/models'
 import type { ThemeChoice } from '../shared/appearance'
 
 export interface GarminBridge {
-  status(): Promise<{ archiveRoot: string; archiveAvailable: boolean; archiveState: ArchiveState; watchRoot: string | null; sourceFolder?: string | null; lastImport: ImportReport | null; cloudSyncConfirmed: false; googleBackup: ArchiveConfig['googleBackup'] | null }>
+  status(): Promise<{ archiveRoot: string; archiveAvailable: boolean; archiveState: ArchiveState; watchRoot: string | null; sourceFolder?: string | null; lastImport: ImportReport | null; importing: boolean; cloudSyncConfirmed: false; googleBackup: ArchiveConfig['googleBackup'] | null }>
   importNow(): Promise<ImportReport>
   listDays(): Promise<string[]>
   loadArchive(): Promise<{ days: DayData[]; errors: string[] }>

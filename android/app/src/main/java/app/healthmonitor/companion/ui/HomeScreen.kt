@@ -46,6 +46,7 @@ fun HomeScreen(vm: AppViewModel) {
         floatingActionButton = {
             if (vm.active == null) ExtendedFloatingActionButton(onClick = { vm.startWorkout() }) { Text("Start workout") }
         },
+        bottomBar = { BottomNav(Screen.Home) { vm.go(it) } },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),

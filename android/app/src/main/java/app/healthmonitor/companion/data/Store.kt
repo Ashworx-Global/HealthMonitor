@@ -2,7 +2,12 @@ package app.healthmonitor.companion.data
 
 import android.content.Context
 import android.util.AtomicFile
+import app.healthmonitor.companion.model.DEFAULT_NUTRITION_LIBRARY
+import app.healthmonitor.companion.model.NutritionEntry
+import app.healthmonitor.companion.model.NutritionLibrary
 import app.healthmonitor.companion.model.Workout
+import app.healthmonitor.companion.model.nutritionEntryFromStorage
+import app.healthmonitor.companion.model.nutritionLibraryFromJson
 import app.healthmonitor.companion.model.toStorageJson
 import app.healthmonitor.companion.model.workoutFromStorage
 import app.healthmonitor.companion.sync.Pairing
@@ -37,6 +42,15 @@ class Store(context: Context) {
         (0 until list.length()).map { i -> list.getJSONObject(i).let { ExerciseDef(it.getString("name"), it.optString("muscle", "Other"), runCatching { app.healthmonitor.companion.model.Tracking.valueOf(it.optString("tracking")) }.getOrDefault(app.healthmonitor.companion.model.Tracking.WEIGHT_REPS)) } }
     } ?: emptyList()
     fun saveCustomExercises(list: List<ExerciseDef>) = prefs.edit().putString("custom", JSONArray(list.map { JSONObject().put("name", it.name).put("muscle", it.muscle).put("tracking", it.tracking.name) }).toString()).apply()
+
+    fun nutritionHistory(): List<NutritionEntry> = read("nutrition-history.json")?.let { text ->
+        val list = JSONArray(text)
+        (0 until list.length()).mapNotNull { runCatching { nutritionEntryFromStorage(list.getJSONObject(it)) }.getOrNull() }
+    } ?: emptyList()
+    fun saveNutritionHistory(entries: List<NutritionEntry>) = write("nutrition-history.json", JSONArray(entries.map { it.toStorageJson() }).toString())
+
+    fun nutritionLibrary(): NutritionLibrary = read("nutrition-library.json")?.let { runCatching { nutritionLibraryFromJson(JSONObject(it)) }.getOrNull() } ?: DEFAULT_NUTRITION_LIBRARY
+    fun saveNutritionLibrary(library: NutritionLibrary) = write("nutrition-library.json", library.toStorageJson().toString())
 
     var restSeconds: Int
         get() = prefs.getInt("rest", 90)

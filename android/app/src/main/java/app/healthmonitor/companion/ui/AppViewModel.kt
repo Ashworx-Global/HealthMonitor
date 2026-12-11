@@ -15,6 +15,11 @@ import app.healthmonitor.companion.data.ExerciseLibrary
 import app.healthmonitor.companion.data.Store
 import app.healthmonitor.companion.model.LoggedExercise
 import app.healthmonitor.companion.model.LoggedSet
+import app.healthmonitor.companion.model.MealTemplate
+import app.healthmonitor.companion.model.NutritionCategory
+import app.healthmonitor.companion.model.NutritionEntry
+import app.healthmonitor.companion.model.NutritionPreset
+import app.healthmonitor.companion.model.ServingOption
 import app.healthmonitor.companion.model.SetKind
 import app.healthmonitor.companion.model.Workout
 import app.healthmonitor.companion.sync.FoundComputer
@@ -30,6 +35,7 @@ import java.util.UUID
 
 sealed interface Screen {
     data object Home : Screen
+    data object FoodHome : Screen
     data object ActiveWorkout : Screen
     data object PickExercise : Screen
     data object Pair : Screen
@@ -54,6 +60,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var restEndsAt by mutableStateOf<Long?>(null); private set
     var restTotal by mutableStateOf(0); private set
 
+    // ---------- Food & drink ----------
+    var nutritionHistory by mutableStateOf(store.nutritionHistory()); private set
+    var nutritionLibrary by mutableStateOf(store.nutritionLibrary()); private set
+    val nutritionPending get() = nutritionHistory.count { !it.synced }
+
     // Pairing screen state
     var found by mutableStateOf<List<FoundComputer>>(emptyList()); private set
     var searching by mutableStateOf(false); private set
@@ -63,15 +74,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val pending get() = history.count { !it.synced }
     val exercises: List<ExerciseDef> get() = (custom + ExerciseLibrary.all).distinctBy { it.name.lowercase() }
 
-    init { if (pairing != null && pending > 0) sync() }
+    init { if (pairing != null && (pending > 0 || nutritionPending > 0)) sync() }
 
-    fun go(to: Screen) { screen = to; if (to == Screen.Pair) { pairMessage = null; if (found.isEmpty()) discover() } }
+    /** The top-level tab (Training or Food) to return to when backing out of Pair/Detail/etc. */
+    private var lastTop: Screen = Screen.Home
+    fun go(to: Screen) {
+        if (to == Screen.Home || to == Screen.FoodHome) lastTop = to
+        screen = to
+        if (to == Screen.Pair) { pairMessage = null; if (found.isEmpty()) discover() }
+    }
     fun back() {
         val current = screen
         screen = when (current) {
             Screen.PickExercise -> editing?.let { Screen.EditWorkout(it.id) } ?: Screen.ActiveWorkout
             is Screen.EditWorkout -> { editing = null; Screen.Detail(current.id) }
-            else -> Screen.Home
+            else -> lastTop
         }
     }
 
@@ -235,7 +252,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val p = SyncClient.pair(host.trim(), port, code.filter(Char::isDigit), deviceName())
                 pairing = p; store.savePairing(p)
                 pairMessage = null
-                screen = Screen.Home
+                screen = lastTop
                 sync()
             } catch (e: SyncException) { pairMessage = e.message }
             catch (e: Exception) { pairMessage = "Pairing failed: ${e.message}" }
@@ -244,24 +261,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun unpair() { pairing = null; store.savePairing(null); syncMessage = null }
 
-    /** Send every workout not yet archived. If the computer's address changed, find it again on the Wi-Fi. */
+    /** Send every workout and food/drink entry not yet archived, and refresh the meal library. If the computer's address changed, find it again on the Wi-Fi. */
     fun sync() {
-        val p = pairing ?: run { syncMessage = "Pair with Health Monitor to back up your workouts."; return }
+        var p = pairing ?: run { syncMessage = "Pair with Health Monitor to back up your workouts and food log."; return }
         if (syncing) return
-        val todo = history.filter { !it.synced }
+        val workoutsTodo = history.filter { !it.synced }
+        val nutritionTodo = nutritionHistory.filter { !it.synced }
         syncing = true
         viewModelScope.launch {
             try {
-                if (todo.isEmpty()) { SyncClient.check(p); syncMessage = "Connected to ${p.serverName}."; return@launch }
-                val results = try { SyncClient.upload(p, todo) } catch (e: SyncException) {
+                suspend fun <T> withReconnect(block: suspend (Pairing) -> T): T = try { block(p) } catch (e: SyncException) {
                     val moved = runCatching { SyncClient.discover() }.getOrDefault(emptyList()).firstOrNull { it.serverId == p.serverId && it.host != p.host } ?: throw e
-                    val updated = p.copy(host = moved.host, port = moved.port)
-                    pairing = updated; store.savePairing(updated)
-                    SyncClient.upload(updated, todo)
+                    p = p.copy(host = moved.host, port = moved.port); pairing = p; store.savePairing(p)
+                    block(p)
                 }
-                saveHistory(history.map { w -> if (results.containsKey(w.id)) { val error = results[w.id]; w.copy(synced = error == null, syncError = error) } else w })
-                val failed = results.values.count { it != null }
-                syncMessage = if (failed == 0) "Backed up ${results.size} ${if (results.size == 1) "workout" else "workouts"} to ${pairing?.serverName}." else "$failed ${if (failed == 1) "workout was" else "workouts were"} not accepted — open it to see why."
+                var failedWorkouts = 0; var sentWorkouts = 0
+                if (workoutsTodo.isNotEmpty()) {
+                    val results = withReconnect { SyncClient.upload(it, workoutsTodo) }
+                    saveHistory(history.map { w -> if (results.containsKey(w.id)) { val error = results[w.id]; w.copy(synced = error == null, syncError = error) } else w })
+                    sentWorkouts = results.size; failedWorkouts = results.values.count { it != null }
+                }
+                var failedNutrition = 0; var sentNutrition = 0
+                if (nutritionTodo.isNotEmpty()) {
+                    val results = withReconnect { SyncClient.uploadNutrition(it, nutritionTodo) }
+                    saveNutritionHistory(nutritionHistory.map { n -> if (results.containsKey(n.id)) { val error = results[n.id]; n.copy(synced = error == null, syncError = error) } else n })
+                    sentNutrition = results.size; failedNutrition = results.values.count { it != null }
+                }
+                runCatching { withReconnect { SyncClient.fetchNutritionLibrary(it) } }.onSuccess { nutritionLibrary = it; store.saveNutritionLibrary(it) }
+                syncMessage = when {
+                    sentWorkouts == 0 && sentNutrition == 0 -> { withReconnect { SyncClient.check(it) }; "Connected to ${p.serverName}." }
+                    failedWorkouts + failedNutrition == 0 -> "Backed up ${sentWorkouts + sentNutrition} ${if (sentWorkouts + sentNutrition == 1) "item" else "items"} to ${p.serverName}."
+                    else -> "${failedWorkouts + failedNutrition} ${if (failedWorkouts + failedNutrition == 1) "item was" else "items were"} not accepted — open it to see why."
+                }
             } catch (e: SyncException) {
                 syncMessage = e.message
                 if (e.message?.contains("no longer paired") == true) unpair()
@@ -269,4 +300,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             finally { syncing = false }
         }
     }
+
+    // ---------- Food & drink logging ----------
+    private fun saveNutritionHistory(list: List<NutritionEntry>) { nutritionHistory = list; store.saveNutritionHistory(list) }
+    private fun logEntry(name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?, templateId: String?) {
+        val entry = NutritionEntry(UUID.randomUUID().toString(), name, category, OffsetDateTime.now().withNano(0).toString(), volumeMl, quantity, templateId)
+        saveNutritionHistory(listOf(entry) + nutritionHistory)
+        sync()
+    }
+    fun logPreset(preset: NutritionPreset, serving: ServingOption) = logEntry(preset.name, preset.category, serving.volumeMl, null, preset.id)
+    fun logCustom(name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?) {
+        if (name.isBlank()) return
+        logEntry(name.trim().take(80), category, volumeMl, quantity?.trim()?.takeIf { it.isNotBlank() }, null)
+    }
+    fun logMealTemplate(template: MealTemplate) {
+        val now = OffsetDateTime.now().withNano(0).toString()
+        val entries = template.items.map { NutritionEntry(UUID.randomUUID().toString(), it.name, NutritionCategory.FOOD, now, it.volumeMl, it.quantity, template.id) }
+        saveNutritionHistory(entries + nutritionHistory)
+        sync()
+    }
+    fun deleteNutritionEntry(id: String) = saveNutritionHistory(nutritionHistory.filterNot { it.id == id })
 }

@@ -2,6 +2,7 @@ import type { CompanionServer } from './companion/server'
 import { stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { ArchiveConfig, ArchiveState, HevySettings, ImportReport } from '../shared/archive'
+import { validateNutritionLibrary } from '../shared/nutrition'
 import { dayFolder, listDays, loadArchive, readDay, readSummary, readTrack } from './archive/read'
 import { loadConfig, saveConfig, detectGoogleDriveMounts } from './config'
 import { adbStatus, pushApk, type AdbStatus } from './companion/deploy'
@@ -58,7 +59,7 @@ export function validateHevySettings(hevy: Record<string, unknown>): HevySetting
 export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
   if (!partial || typeof partial !== 'object' || Array.isArray(partial)) throw new Error('Invalid settings')
   const value = partial as Record<string, unknown>
-  if (Object.keys(value).some(k => !['archiveRoot', 'timeZone', 'ai', 'googleBackup', 'sourceFolder', 'androidApkPath', 'hevy'].includes(k))) throw new Error('Unknown setting')
+  if (Object.keys(value).some(k => !['archiveRoot', 'timeZone', 'ai', 'googleBackup', 'sourceFolder', 'androidApkPath', 'hevy', 'nutrition'].includes(k))) throw new Error('Unknown setting')
   if ('archiveRoot' in value && (typeof value.archiveRoot !== 'string' || !isAbs(value.archiveRoot) || !value.archiveRoot.trim())) throw new Error('Archive path must be absolute')
   if ('sourceFolder' in value && value.sourceFolder !== undefined && value.sourceFolder !== '' && (typeof value.sourceFolder !== 'string' || !isAbs(value.sourceFolder) || !value.sourceFolder.trim())) throw new Error('Source folder must be absolute')
   if ('androidApkPath' in value && value.androidApkPath !== undefined && value.androidApkPath !== '' && (typeof value.androidApkPath !== 'string' || !isAbs(value.androidApkPath) || !/\.apk$/i.test(value.androidApkPath))) throw new Error('Android APK path must be an absolute path to a .apk file')
@@ -72,6 +73,7 @@ export function validateSettings(partial: unknown): Partial<ArchiveConfig> {
     value.ai = validateAiSettings(ai)
   }
   if ('hevy' in value && value.hevy !== undefined) value.hevy = validateHevySettings(value.hevy as Record<string, unknown>)
+  if ('nutrition' in value && value.nutrition !== undefined) value.nutrition = validateNutritionLibrary(value.nutrition)
   if ('googleBackup' in value && value.googleBackup !== undefined) {
     const gb = value.googleBackup as ArchiveConfig['googleBackup']
     if (gb && typeof gb === 'object') {
@@ -95,7 +97,7 @@ export async function archiveState(root: string): Promise<ArchiveState> {
   return await isDir(dirname(root)) ? 'not-created' : 'unreachable'
 }
 
-export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer, pickCsv: CsvPicker = async () => null) {
+export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer, pickCsv: CsvPicker = async () => null, getImporting: () => boolean = () => false, setImporting: (importing: boolean) => void = () => {}) {
   const phone = (): CompanionServer => { if (!companion) throw new Error('Phone companion is not available'); return companion }
   return {
     async companionStatus() { return phone().status() },
@@ -115,8 +117,14 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
       await pushApk(adbPath, ready[0].serial, apkPath)
       return ready[0]
     },
-    async status() { const config = await loadConfig(userData); const state = await archiveState(config.archiveRoot); return { archiveRoot: config.archiveRoot, archiveAvailable: state === 'ready', archiveState: state, watchRoot: await getWatchRoot(), sourceFolder: config.sourceFolder ?? null, lastImport: getLastReport(), cloudSyncConfirmed: false, googleBackup: config.googleBackup ?? null } },
-    async importNow() { const config = await loadConfig(userData); const root = await getWatchRoot() ?? config.sourceFolder; if (!root) throw new Error('Garmin watch not connected and no FIT source folder configured'); const report = await importDevice(root, config); setLastReport(report); return report },
+    async status() { const config = await loadConfig(userData); const state = await archiveState(config.archiveRoot); return { archiveRoot: config.archiveRoot, archiveAvailable: state === 'ready', archiveState: state, watchRoot: await getWatchRoot(), sourceFolder: config.sourceFolder ?? null, lastImport: getLastReport(), importing: getImporting(), cloudSyncConfirmed: false, googleBackup: config.googleBackup ?? null } },
+    async importNow() {
+      const config = await loadConfig(userData); const root = await getWatchRoot() ?? config.sourceFolder
+      if (!root) throw new Error('Garmin watch not connected and no FIT source folder configured')
+      setImporting(true)
+      try { const report = await importDevice(root, config); setLastReport(report); return report }
+      finally { setImporting(false) }
+    },
     async generateInsights(day: unknown) { return generateInsights(await loadConfig(userData), validateDay(day)) },
     async listDays() { return listDays((await loadConfig(userData)).archiveRoot) },
     async loadArchive() { return loadArchive((await loadConfig(userData)).archiveRoot) },
@@ -135,7 +143,7 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
   }
 }
 
-export async function registerIpc(userData: string, getReport: () => ImportReport | null, setReport: (report: ImportReport) => void, companion?: CompanionServer): Promise<void> {
+export async function registerIpc(userData: string, getReport: () => ImportReport | null, setReport: (report: ImportReport) => void, companion?: CompanionServer, getImporting: () => boolean = () => false, setImporting: (importing: boolean) => void = () => {}): Promise<void> {
   const { ipcMain } = await import('electron')
   const getRoot = async (): Promise<string | null> => (await findGarminVolumes(await deviceRoots()))[0] ?? null
   const pickCsv: CsvPicker = async () => {
@@ -143,6 +151,6 @@ export async function registerIpc(userData: string, getReport: () => ImportRepor
     const result = await dialog.showOpenDialog({ title: 'Choose a Hevy workout export', properties: ['openFile'], filters: [{ name: 'Hevy CSV export', extensions: ['csv'] }] })
     return result.canceled ? null : result.filePaths[0] ?? null
   }
-  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion, pickCsv)
+  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion, pickCsv, getImporting, setImporting)
   for (const [name, handler] of Object.entries(handlers)) ipcMain.handle(`garmin:${name}`, (_event, ...args: unknown[]) => (handler as (...args: unknown[]) => unknown)(...args))
 }
