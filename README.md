@@ -1,18 +1,14 @@
-# GarminData
+# HealthMonitor
 
-Cross-platform desktop archive for a connected Forerunner 55 (Windows, macOS, Linux). The app reads the watch, stages original FIT files, converts them into daily JSON, writes a Markdown summary, and copies everything into your archive folder. An optional Google Drive mirror copies the whole archive to your mounted Drive folder or via the official Drive API.
+Cross-platform desktop archive for a connected Forerunner 55 (Windows, macOS, Linux). The app reads the watch, stages original FIT files, converts them into daily JSON, writes a Markdown summary, and copies everything into your archive folder. An optional Google Drive mirror copies the whole archive to your mounted Drive folder or via the official Drive API. An Android companion app lets you log gym workouts and food/drink on your phone and sync them back into the same archive — see [Phone companion](#phone-companion-android) below.
 
-![GarminData dashboard — overview with archive stats, activity and stress trends, and the day-by-day journal (sample data shown)](docs/screenshot-dashboard.jpg)
-
-*Screenshot shows the app running with synthetic sample data.*
+![HealthMonitor dashboard — calendar, the day's recorded activity and health coverage, and recent-activity comparison](docs/screenshot-dashboard.jpg)
 
 ## First-time setup — where does everything come from?
 
-Open the app → **⚙ Settings**. The **❓ Setup guide** button in the top bar walks through every step below.
+Open the app → **⚙ Settings**, now organized into tabs (General, AI commentary, Google Drive, Phone companion, Hevy, Nutrition) so every section has room to breathe. The **❓ Setup guide** button in the top bar walks through every step below.
 
 ![Setup guide modal — where FIT files come from, watch-unreachable options, archive layout, Google Drive and AI setup](docs/setup-guide.jpg)
-
-*Setup guide with synthetic sample data.*
 
 ### 1. Where the FIT files come from
 The watch stores original `.fit` files internally. Plug it in with a USB **data** cable (charging-only cables carry no data). It mounts as an external drive and the app scans it automatically; use **Import watch** to trigger a scan manually. Files are read from `GARMIN/Activity`, `GARMIN/Sleep`, `GARMIN/Monitor`, `GARMIN/Metrics`, `GARMIN/SUMMARY`, `GARMIN/Totals`, `GARMIN/Records`, `GARMIN/HSA`. The app copies FIT files — it never writes to or deletes from the watch.
@@ -24,11 +20,9 @@ The watch stores original `.fit` files internally. Plug it in with a USB **data*
 - Put exported `.fit` files into any folder and set **FIT source folder** in Settings — the next import reads them from there, even with no watch attached.
 
 ### 3. Where to put the files
-The **archive folder** (Settings → Archive folder) is your permanent, organized copy. Every day becomes `GarminData/YYYY/MM/DD/` with `raw/<sha256>-<name>.fit`, `data/day.json`, `manifest.json` and `summary.md`. Any absolute path works — local disk, external drive, or a mounted Google Drive folder.
+The **archive folder** (Settings → General → Archive folder) is your permanent, organized copy. Every day becomes `GarminData/YYYY/MM/DD/` with `raw/<sha256>-<name>.fit`, `data/day.json`, `manifest.json` and `summary.md`. Any absolute path works — local disk, external drive, or a mounted Google Drive folder.
 
-![Archive settings dialog — archive folder, FIT source folder, AI settings and Google Drive backup](docs/settings-dialog.jpg)
-
-*Archive settings with synthetic sample data.*
+![Settings → General tab — appearance, archive folder, FIT source folder, timezone](docs/settings-general.jpg)
 
 ## Run
 
@@ -63,21 +57,44 @@ For now, use **Mounted Drive**, which is fully functional. Both modes are verifi
 
 ## Hevy gym log
 
-GarminData can back up gym workouts logged in the [Hevy](https://www.hevyapp.com/) app and show them beside your watch data. Settings → *Hevy gym log* has two independent routes — use either or both:
+HealthMonitor can back up gym workouts logged in the [Hevy](https://www.hevyapp.com/) app and show them beside your watch data. Settings → *Hevy gym log* has two independent routes — use either or both:
 
 **Hevy API (Hevy Pro account).** Hevy's public API ([developers.hevy.com](https://developers.hevy.com/)) requires a Pro subscription. In the Hevy app go to **Settings → Developer → API Key**, then:
 
-1. Put the key in an environment variable, never in the app (e.g. `export HEVY_API_KEY="..."` on Linux/macOS, or *Edit environment variables for your account* on Windows). Restart GarminData afterwards.
+1. Put the key in an environment variable, never in the app (e.g. `export HEVY_API_KEY="..."` on Linux/macOS, or *Edit environment variables for your account* on Windows). Restart HealthMonitor afterwards.
 2. In Settings, enter the variable's **name** (e.g. `HEVY_API_KEY`), not the key.
 3. Press **Sync now**. The first sync pulls every workout (paginated, 10 at a time per Hevy's limit); later syncs ask only for what changed since the last sync via Hevy's `/workouts/events` endpoint, including deletions.
 
 **Hevy CSV export (any account, including free).** In the Hevy app: **Settings → Export & Import data → Export workouts**. Either:
 - Pick the exported file once with **Import CSV…**, or
-- Set a **CSV export folder** in Settings and drop exports there; GarminData watches it (checked roughly once a minute) and imports new or changed files automatically, and also scans it on **Sync now**.
+- Set a **CSV export folder** in Settings and drop exports there; HealthMonitor watches it (checked roughly once a minute) and imports new or changed files automatically, and also scans it on **Sync now**.
 
 Both routes archive the raw payload (the JSON Hevy returned, or the matching CSV rows) immutably under that day's `raw/` folder, verified by SHA-256 like FIT files, and are included in the Google Drive mirror. A Hevy workout that overlaps a watch-recorded session (by at least half the shorter one's duration, or 10 minutes) is shown as one activity — heart rate from the watch, exercises and sets from Hevy — instead of two. A workout with no matching watch session becomes its own "strength" activity. Editing or deleting a workout in Hevy (API route only) updates or removes it on the next sync; CSV exports have no IDs, so re-importing the same file does not duplicate workouts but cannot detect a deletion from Hevy's side.
 
 **What Hevy does not provide:** no GPS or heart-rate data from the workout itself (Hevy does not record either) — the watch is still the heart-rate source for a matched session. The CSV export has no stable workout ID or `updated_at`, so CSV-only syncing cannot tell an edit from a new workout with the same title and time; it is deduplicated by title + start + end time instead. Body-weight sets with no logged weight contribute reps but not volume.
+
+## Phone companion (Android)
+
+An Android app (`android/`, package `app.healthmonitor.companion`) lets you log gym workouts and food/drink from your phone — no Google Play listing involved. It talks to this desktop app directly over your local network; nothing goes through the internet.
+
+![Settings → Phone companion tab — pairing, wireless and USB app updates](docs/settings-phone-companion.jpg)
+
+**Pairing.** Settings → *Phone companion* → enable *"Let paired phones send workouts to this computer"* → **Pair a phone**. Enter the 6-digit code shown into the phone app within its countdown. The phone finds the computer by broadcasting on the local network (UDP discovery); if that's blocked by your router or a VPN, the phone's pairing screen also accepts the computer's address typed in directly (shown in Settings → Phone companion, or in the desktop titlebar).
+
+**Gym workouts.** Log sets, reps and weight on the phone mid-workout; finished workouts sync to this computer next time the phone is reachable, and are archived and matched against watch data exactly like a Hevy workout (see above).
+
+**Food & drink.** The phone's **Food** tab quick-logs drinks and meals against presets and repeatable combos you define in Settings → *Nutrition* (e.g. "Water" with Glass/Tin sizes, or a "Breakfast" combo of oats + banana + coffee). Entries sync back and are archived alongside the day's other data.
+
+![Settings → Nutrition tab — quick-add presets and meal combos for the phone's Food tab](docs/settings-nutrition.jpg)
+
+<table><tr>
+<td><img src="docs/phone-training-tab.jpg" alt="Phone app — Training tab showing a workout in progress and recent sessions" width="280"></td>
+<td><img src="docs/phone-food-tab.jpg" alt="Phone app — Food tab with quick-add drink and meal presets" width="280"></td>
+</tr></table>
+
+**Keeping the phone's app up to date.** `npm run build` builds a signed APK (`android/app/build/outputs/apk/{debug,release}/app-*.apk`) alongside the desktop app, versioned from git (`versionCode` = commit count, so Android always accepts the update; `versionName` includes the short commit SHA). Settings → Phone companion auto-detects this built APK — no path to set unless you keep it somewhere else. Two ways to install it on a phone:
+- **Wireless:** **Push update to paired phones** — each paired phone fetches and installs it the next time it syncs, no cable needed.
+- **USB:** connect the phone with a USB **data** cable and enable USB debugging, then **Push update via USB** (uses `adb`; install Android platform-tools or set `ANDROID_HOME` if it isn't found).
 
 ## Archive structure
 
@@ -93,7 +110,7 @@ GPS routes: activities recorded with GPS (outdoor rides, runs, walks, open-water
 
 AI is optional. Any HTTPS **OpenAI-compatible chat-completions** endpoint works: OpenRouter, OpenAI, Groq, or a local server behind HTTPS.
 
-1. Put your API key in an environment variable, never in the app. For example, on Linux/macOS add `export OPENROUTER_API_KEY="sk-or-..."` to `~/.profile` and log out and back in. On Windows use *Edit environment variables for your account*. Restart GarminData afterwards.
+1. Put your API key in an environment variable, never in the app. For example, on Linux/macOS add `export OPENROUTER_API_KEY="sk-or-..."` to `~/.profile` and log out and back in. On Windows use *Edit environment variables for your account*. Restart HealthMonitor afterwards.
 2. In **⚙ Settings**, fill in:
    - **AI endpoint:** e.g. `https://openrouter.ai/api/v1/chat/completions`
    - **AI model:** e.g. `openai/gpt-4o-mini` or an `anthropic/claude-…` model on OpenRouter
