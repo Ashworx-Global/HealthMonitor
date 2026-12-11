@@ -11,7 +11,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "build": "electron-vite build && tsx scripts/build-android.ts",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",

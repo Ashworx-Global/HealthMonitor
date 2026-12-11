@@ -7,9 +7,13 @@ const when = (iso?: string): string => iso ? new Date(iso).toLocaleString([], { 
 /** Push a locally built APK to a USB-connected phone with adb, instead of distributing through Google Play. */
 function UsbUpdate({ apkPath, onError }: { apkPath?: string; onError: (message: string) => void }) {
   const [adb, setAdb] = useState<AdbStatus | null>(null)
+  const [checking, setChecking] = useState(false)
   const [pushing, setPushing] = useState(false)
   const [result, setResult] = useState<string | null>(null)
-  const refresh = useCallback(() => window.garmin.companionAdbStatus().then(setAdb).catch(cause => onError(String(cause))), [onError])
+  const refresh = useCallback(() => {
+    setChecking(true)
+    return window.garmin.companionAdbStatus().then(setAdb).catch(cause => onError(String(cause))).finally(() => setChecking(false))
+  }, [onError])
   useEffect(() => { void refresh() }, [refresh])
   const ready = adb?.devices.filter(d => d.state === 'device') ?? []
   const push = () => {
@@ -23,7 +27,7 @@ function UsbUpdate({ apkPath, onError }: { apkPath?: string; onError: (message: 
     <h3>USB app updates</h3>
     <p>Push the companion app straight to a phone connected by USB — no Google Play listing needed.</p>
     <div className="usb-update-row">
-      <button type="button" className="secondary-button" onClick={refresh}>Check phone</button>
+      <button type="button" className="secondary-button" disabled={checking} onClick={() => void refresh()}>{checking ? <><span className="spinner" aria-hidden="true"/> Checking…</> : 'Check phone'}</button>
       <small className="hint">
         {!adb ? 'Checking…' : !adb.adbPath ? 'adb was not found. Install Android platform-tools or set ANDROID_HOME.'
           : ready.length === 1 ? `Connected: ${ready[0].model ?? ready[0].serial}`
@@ -32,7 +36,7 @@ function UsbUpdate({ apkPath, onError }: { apkPath?: string; onError: (message: 
           : 'No phone connected via USB.'}
       </small>
     </div>
-    <button type="button" className="secondary-button" disabled={!apkPath || ready.length !== 1 || pushing} onClick={push}>{pushing ? 'Installing…' : 'Push update via USB'}</button>
+    <button type="button" className="secondary-button" disabled={!apkPath || ready.length !== 1 || pushing} onClick={push}>{pushing ? <><span className="spinner" aria-hidden="true"/> Updating phone…</> : 'Push update via USB'}</button>
     {!apkPath && <small className="hint">Set the Android APK path above first.</small>}
     {result && <div className="import-status">{result}</div>}
   </div>
