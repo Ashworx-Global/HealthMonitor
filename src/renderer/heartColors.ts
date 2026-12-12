@@ -2,7 +2,7 @@ import type { TrackPoint } from '../shared/archive'
 
 /** Blue (low) → cyan → yellow → orange → red (high). */
 export const HEART_STOPS = ['#3b82f6', '#22d3ee', '#facc15', '#f97316', '#ef4444']
-const NO_HEART = '#7f968d'
+export const NO_HEART = '#7f968d'
 
 function hex(color: string): [number, number, number] { return [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)) as [number, number, number] }
 /** Colour for t in [0, 1] along HEART_STOPS. */
@@ -24,6 +24,12 @@ export function heartRange(points: TrackPoint[]): { low: number; high: number } 
   if (values.length < 2) return null
   const low = Math.round(percentile(values, 0.05)), high = Math.round(percentile(values, 0.95))
   return high > low ? { low, high } : { low: low - 1, high: high + 1 }
+}
+
+/** Colour for a single reading, on the same low/high scale as heartRuns. */
+export function heartPointColor(bpm: number | null, range: { low: number; high: number }): string {
+  if (bpm === null) return NO_HEART
+  return heartColor((bpm - range.low) / (range.high - range.low))
 }
 
 export interface HeartRun { color: string; bpm: number | null; line: [number, number][] }
