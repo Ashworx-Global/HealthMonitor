@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type * as Leaflet from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { Activity, ActivityTrack } from '../../shared/archive'
-import { HEART_STOPS, heartRange, heartRuns } from '../heartColors'
+import { HEART_STOPS, heartPointColor, heartRange, heartRuns } from '../heartColors'
+
+/** Zoom levels past the route's initial fit before individual readings appear, and how many to show at once. */
+const DETAIL_ZOOM_IN = 3
+const MAX_DETAIL_POINTS = 300
 
 function storedFlag(key: string): boolean { try { return localStorage.getItem(key) !== 'off' } catch { return true } }
 function rememberFlag(key: string, on: boolean): void { try { localStorage.setItem(key, on ? 'on' : 'off') } catch { /* storage unavailable */ } }
@@ -63,6 +67,28 @@ export function RouteMap({ day, activity }: { day: string; activity: Activity })
       map.fitBounds(L.latLngBounds(track.bounds), { padding: [24, 24] })
       // Attribution links must not navigate the app window.
       node.addEventListener('click', stopLinks)
+
+      // Zoom in on a stretch of the ride to see each GPS point's exact heart-rate reading.
+      if (showHeart && range) {
+        const baseZoom = map.getZoom()
+        const detail = L.layerGroup().addTo(map)
+        const syncDetail = (): void => {
+          if (!map) return
+          detail.clearLayers()
+          if (map.getZoom() - baseZoom < DETAIL_ZOOM_IN) return
+          const bounds = map.getBounds()
+          const visible = track.points.filter(p => bounds.contains([p[0], p[1]]))
+          const step = Math.max(1, Math.ceil(visible.length / MAX_DETAIL_POINTS))
+          for (let i = 0; i < visible.length; i += step) {
+            const p = visible[i]
+            const bpm = p[3]
+            L.circleMarker([p[0], p[1]], { radius: 5, weight: 1.5, color: '#ffffff', fillColor: heartPointColor(bpm, range), fillOpacity: 0.95 })
+              .bindTooltip(bpm === null ? 'No heart-rate reading' : `${Math.round(bpm)} bpm · ${formatDuration(p[2])} in`, { sticky: true })
+              .addTo(detail)
+          }
+        }
+        map.on('zoomend moveend', syncDetail)
+      }
     }).catch(cause => setError(`Could not draw the map: ${String(cause)}`))
     return () => { cancelled = true; node.removeEventListener('click', stopLinks); map?.remove() }
   }, [track, tiles, showHeart, range])
@@ -83,6 +109,7 @@ export function RouteMap({ day, activity }: { day: string; activity: Activity })
       <span className="heart-legend-bar" style={{ background: `linear-gradient(90deg, ${HEART_STOPS.join(', ')})` }} />
       <span>{range.high} bpm · Harder</span>
     </div>}
+    {showHeart && range && <p className="subtle">Zoom in on a stretch of the route to see each GPS point's exact bpm reading.</p>}
     {track && range === null && <p className="subtle">No heart-rate readings on this route, so it cannot be coloured by effort.</p>}
     {track && <div className="route-stats">
       {activity.distanceMeters !== undefined && <span><strong>{(activity.distanceMeters / 1000).toFixed(2)}</strong> km</span>}
