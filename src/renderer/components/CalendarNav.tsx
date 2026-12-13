@@ -41,7 +41,7 @@ export function CalendarNav({ days, selected, onSelect }: { days: DayData[]; sel
         if (!day) return <span key={`pad-${i}`} />
         const data = byDay.get(day)
         const n = Number(day.slice(8))
-        if (!data) return <span key={day} className="calendar-day empty">{n}</span>
+        if (!data) return <button type="button" key={day} title={`${day}: no data`} className={`calendar-day empty${selected === day ? ' selected' : ''}`} onClick={() => onSelect(day)}><span className="calendar-date">{n}</span></button>
         // A gym visit logged in Hevy shows the strength icon even when the watch recorded it as cardio or "generic".
         const sports = [...new Set(data.activities.map(iconSport))]
         const title = data.activities.length ? `${day}: ${data.activities.map(a => a.workout ? `${a.workout.title} (Hevy)` : a.sport).join(', ')}` : `${day}: health data`

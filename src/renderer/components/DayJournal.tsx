@@ -13,6 +13,8 @@ export type JournalTab = 'summary' | 'details' | 'map'
 export interface InsightState { busy: boolean; ok?: boolean; message?: string }
 interface Props {
   selected: DayData | null; summary: string | null
+  /** The day that was clicked in the calendar, even when it has no archived data, so the empty state can name it. */
+  day?: string | null
   insight?: InsightState; onGenerateInsights?: () => void; onSettings?: () => void
   tab?: JournalTab; onTab?: (tab: JournalTab) => void
 }
@@ -66,7 +68,7 @@ function DayWorkoutsCard({ summary }: { summary: DayWorkoutSummary }) {
 }
 
 /** The selected day, in tabs: its Markdown summary, what was recorded, and the route map beside the AI commentary. */
-export function DayJournal({ selected, summary, insight, onGenerateInsights, onSettings, tab: controlled, onTab }: Props) {
+export function DayJournal({ selected, summary, day, insight, onGenerateInsights, onSettings, tab: controlled, onTab }: Props) {
   const [own, setOwn] = useState<JournalTab>('summary')
   const tab = controlled ?? own
   const choose = (next: JournalTab): void => { setOwn(next); onTab?.(next) }
@@ -82,10 +84,10 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
 
   return <section className="panel daily-panel" aria-label="Daily journal">
     <div className="panel-head">
-      <div><span className="section-kicker">DAILY JOURNAL</span><h2>{selected ? longDate(selected.day) : 'Select a day in the calendar'}</h2></div>
+      <div><span className="section-kicker">DAILY JOURNAL</span><h2>{selected ? longDate(selected.day) : day ? longDate(day) : 'Select a day in the calendar'}</h2></div>
       {selected && <div className="day-badges">{selected.activities.map(a => <span key={a.id} className="day-badge" title={a.sport}><SportIcon sport={iconSport(a)} size={13} /> {a.workout ? a.workout.title : a.sport}</span>)}</div>}
     </div>
-    {!selected ? <div className="empty-chart">Pick a day in the calendar to see its readings.</div> : <>
+    {!selected ? <div className="empty-chart">{day ? 'No data recorded for this day.' : 'Pick a day in the calendar to see its readings.'}</div> : <>
       <div className="tabs" role="tablist" aria-label="Day views">
         {TABS.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'tab active' : 'tab'} onClick={() => choose(t.id)}>
           {t.label}{t.id === 'map' && (routed.length || workoutSummary?.workouts) ? <span className="tab-count">{routed.length || workoutSummary?.workouts}</span> : null}
