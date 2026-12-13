@@ -119,3 +119,26 @@ export function trackFileName(activityId: string): string {
   if (!/^[a-f0-9]{64}:\d{1,3}$/.test(activityId) && !/^[a-z0-9]{1,64}:\d{1,3}$/.test(activityId)) throw new Error('Invalid activity id')
   return `${activityId.replace(':', '-')}.json`
 }
+
+/** A value heuristically pulled from an uploaded medical report. Not watch-verified — always labelled as such in the UI. */
+export interface MedicalDataPoint { metric: string; value: number; unit?: string; observedAt?: string }
+export type MedicalParseStatus = 'ok' | 'no-text' | 'error'
+/** One uploaded medical report, stored at data/medical/<id>/ alongside its original file. */
+export interface MedicalReport {
+  schemaVersion: 1; id: string; originalName: string; sha256: string; uploadedAt: string
+  /** Date the report itself is about, when it could be found in the text (not the upload date). */
+  reportDate?: string
+  extractedText?: string
+  dataPoints: MedicalDataPoint[]
+  parse: MedicalParseStatus
+  error?: string
+}
+
+/** Cached, regenerated-on-demand AI summary for one calendar month (YYYY-MM). */
+export interface MonthlySummary {
+  schemaVersion: 1; month: string; generatedAt: string
+  basedOnDays: string[]; basedOnReports: string[]
+  summary: string; suggestions: string[]
+  /** True once new data has landed for this month since generation; the next request regenerates. */
+  stale: boolean
+}

@@ -44,17 +44,18 @@ async function errorDetail(response: Response): Promise<string> {
   return text.trim().slice(0, 200)
 }
 
-export async function requestInsights(day: DayData, history: DayData[], settings: ArchiveConfig['ai'], http: typeof fetch = fetch, env: NodeJS.ProcessEnv = process.env): Promise<InsightResult> {
+export type ModelReply = { ok: true; content: string } | { ok: false; reason: string; skipped?: boolean }
+/**
+ * Shared plumbing for any prompt sent to the configured chat-completions endpoint: checks AI is
+ * configured, resolves the API key, sends the request (retrying once without JSON mode, since some
+ * providers reject it), and pulls the reply's text out. Callers validate the JSON shape themselves,
+ * since what's expected differs between per-day and monthly prompts.
+ */
+export async function callModel(messages: { role: string; content: string }[], settings: ArchiveConfig['ai'], http: typeof fetch, env: NodeJS.ProcessEnv): Promise<ModelReply> {
   if (!settings?.endpoint) return { ok: false, skipped: true, reason: 'AI is not configured' }
   // Tests pass their own env; the real app also checks the login shell (see readEnvVar).
   const key = env === process.env ? await readEnvVar(settings.keyRef) : env[settings.keyRef]
   if (!key) return { ok: false, reason: `Environment variable ${settings.keyRef} is not set for HealthMonitor or in your login shell profile (e.g. ~/.profile). Check the name in Settings matches exactly.` }
-  const recent = history.slice(-7)
-  const permittedDates = new Set([day.day, ...recent.map(h => h.day)])
-  const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: JSON.stringify({ day: safeDay(day), history: recent.map(safeDay) }) },
-  ]
   const send = (jsonMode: boolean): Promise<Response> => http(settings.endpoint, {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -89,9 +90,21 @@ export async function requestInsights(day: DayData, history: DayData[], settings
     return { ok: false, reason: 'AI service response was not valid JSON (is the endpoint OpenAI-compatible chat completions?)' }
   }
   if (!content?.trim()) return { ok: false, reason: 'AI reply was empty' }
+  return { ok: true, content }
+}
+
+export async function requestInsights(day: DayData, history: DayData[], settings: ArchiveConfig['ai'], http: typeof fetch = fetch, env: NodeJS.ProcessEnv = process.env): Promise<InsightResult> {
+  const recent = history.slice(-7)
+  const permittedDates = new Set([day.day, ...recent.map(h => h.day)])
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'user', content: JSON.stringify({ day: safeDay(day), history: recent.map(safeDay) }) },
+  ]
+  const reply = await callModel(messages, settings, http, env)
+  if (!reply.ok) return reply
 
   let result: { commentary?: unknown; dates?: unknown }
-  try { result = extractJsonObject(content) as typeof result }
+  try { result = extractJsonObject(reply.content) as typeof result }
   catch { return { ok: false, reason: 'AI reply did not contain the requested JSON object' } }
   if (typeof result.commentary !== 'string' || !result.commentary.trim()) return { ok: false, reason: 'AI reply had no commentary' }
   if (result.commentary.length > 1200) return { ok: false, reason: 'AI commentary was too long and was discarded' }

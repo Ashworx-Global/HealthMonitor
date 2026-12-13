@@ -1,4 +1,3 @@
-import { createHash, randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { isHevySource, trackFileName, type ArchiveConfig, type DayData, type HealthMetric, type ImportReport, type InsightOutcome, type ReprocessReport, type SourceRef } from '../../shared/archive'
@@ -11,22 +10,11 @@ import { requestInsights } from '../summary/ai'
 import { updateManagedSummary } from '../summary/write'
 import { foldWorkouts } from './fold'
 import { reconcileWorkouts } from '../hevy/merge'
+import { markMonthStale } from '../summary/monthly'
+import { atomicWrite, runExclusive, sha } from '../io'
 
-export const sha = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
-export async function atomicWrite(path: string, bytes: string | Uint8Array): Promise<void> {
-  const temp = `${path}.${randomUUID()}.tmp`
-  await writeFile(temp, bytes)
-  try { await rename(temp, path) }
-  catch (error) { await import('node:fs/promises').then(fs => fs.rm(temp, { force: true })); throw error }
-}
+export { atomicWrite, runExclusive, sha }
 
-let importQueue: Promise<void> = Promise.resolve()
-/** Serialize archive writers (imports, on-demand insights) so they never interleave. */
-export function runExclusive<T>(task: () => Promise<T>): Promise<T> {
-  const run = importQueue.then(task)
-  importQueue = run.then(() => {}, () => {})
-  return run
-}
 export function importDevice(garminRoot: string, config: ArchiveConfig): Promise<ImportReport> {
   return runExclusive(() => importDeviceUnlocked(garminRoot, config))
 }
@@ -90,12 +78,13 @@ async function saveTracks(config: ArchiveConfig, data: DayData, decoded: Decoded
   return changed
 }
 
-/** Save day.json and refresh the managed facts in summary.md. */
+/** Save day.json and refresh the managed facts in summary.md. Every writer (FIT import, Hevy sync, reprocess) goes through here, so it's also where the day's month is marked for a fresh monthly summary. */
 export async function writeDay(config: ArchiveConfig, data: DayData): Promise<void> {
   foldWorkouts(data)
   const dir = dayFolder(config.archiveRoot, data.day)
   await atomicWrite(join(dir, 'data', 'day.json'), JSON.stringify(data, null, 2))
   await atomicWrite(join(dir, 'summary.md'), updateManagedSummary(await readSummary(config.archiveRoot, data.day), buildFacts(data, await historyBefore(config, data.day)), null))
+  await markMonthStale(config, data.day)
 }
 
 /**

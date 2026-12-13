@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ArchiveConfig, ArchiveState, DayData, ImportReport, ReprocessReport } from '../shared/archive'
+import type { ArchiveConfig, ArchiveState, DayData, ImportReport, MedicalReport, MonthlySummary as MonthlySummaryData, ReprocessReport } from '../shared/archive'
 import { TitleBar } from './components/TitleBar'
 import { CalendarNav } from './components/CalendarNav'
 import { DayJournal, type InsightState, type JournalTab } from './components/DayJournal'
 import { Trends } from './components/Trends'
 import { APP_NAME, BrandMark, Wordmark } from './components/Brand'
 import { SettingsDialog } from './components/SettingsDialog'
+import { MedicalRecords } from './components/MedicalRecords'
+import { MonthlySummary } from './components/MonthlySummary'
 
 interface Status { archiveRoot: string; archiveAvailable: boolean; archiveState?: ArchiveState; watchRoot: string | null; sourceFolder?: string | null; lastImport: ImportReport | null; importing?: boolean; cloudSyncConfirmed: false; googleBackup?: ArchiveConfig['googleBackup'] | null }
 export type { InsightState }
-interface DashboardProps { days: DayData[]; selected: DayData | null; summary: string | null; status: Status | null; error: string | null; onSelect: (day: string) => void; onImport: () => void; onSettings?: () => void; onGuide?: () => void; insight?: InsightState; onGenerateInsights?: () => void; loading?: boolean; archiveErrors?: string[]; reprocess?: { busy: boolean; report?: ReprocessReport; error?: string }; onReprocess?: () => void; initialTab?: JournalTab }
-export function Dashboard({ days, selected, summary, status, error, onSelect, onImport, onSettings, onGuide, insight, onGenerateInsights, loading, archiveErrors, reprocess, onReprocess, initialTab }: DashboardProps) {
+type MonthlyResult = MonthlySummaryData | { ok: false; reason: string; skipped?: boolean } | null
+interface DashboardProps { days: DayData[]; selected: DayData | null; summary: string | null; status: Status | null; error: string | null; onSelect: (day: string) => void; onImport: () => void; onSettings?: () => void; onGuide?: () => void; insight?: InsightState; onGenerateInsights?: () => void; loading?: boolean; archiveErrors?: string[]; reprocess?: { busy: boolean; report?: ReprocessReport; error?: string }; onReprocess?: () => void; initialTab?: JournalTab
+  medicalReports?: MedicalReport[]; onUploadMedical?: () => void; onRemoveMedical?: (id: string) => void; uploadingMedical?: boolean; medicalError?: string | null
+  currentMonth?: string; monthlyResult?: MonthlyResult; monthlyBusy?: boolean; onRegenerateMonth?: () => void
+}
+export function Dashboard({ days, selected, summary, status, error, onSelect, onImport, onSettings, onGuide, insight, onGenerateInsights, loading, archiveErrors, reprocess, onReprocess, initialTab, medicalReports = [], onUploadMedical = () => {}, onRemoveMedical = () => {}, uploadingMedical = false, medicalError, currentMonth = new Date().toISOString().slice(0, 7), monthlyResult = null, monthlyBusy = false, onRegenerateMonth = () => {} }: DashboardProps) {
   const ai = status?.lastImport?.ai
   const [tab, setTab] = useState<JournalTab>(initialTab ?? 'summary')
   const state: ArchiveState | undefined = status ? status.archiveState ?? (status.archiveAvailable ? 'ready' : 'unreachable') : undefined
@@ -36,6 +42,8 @@ export function Dashboard({ days, selected, summary, status, error, onSelect, on
       {status?.lastImport && <div className="import-status">Last import: {status.lastImport.imported} new, {status.lastImport.unchanged} unchanged, {status.lastImport.pending} pending{status.lastImport.errors.length ? ` · ${status.lastImport.errors.length} errors` : ''}.{ai && <> AI commentary written for {ai.written} {ai.written === 1 ? 'day' : 'days'}.</>}</div>}
       {ai && ai.failures.length > 0 && <div className="ai-status failed" role="status"><strong>AI commentary failed:</strong> {ai.failures.join(' · ')}</div>}
       <DayJournal selected={selected} summary={summary} insight={insight} onGenerateInsights={onGenerateInsights} onSettings={onSettings} tab={tab} onTab={setTab} />
+      <MonthlySummary month={currentMonth} result={monthlyResult} busy={monthlyBusy} onRegenerate={onRegenerateMonth} onSettings={onSettings} />
+      <MedicalRecords reports={medicalReports} onUpload={onUploadMedical} onRemove={onRemoveMedical} uploading={uploadingMedical} error={medicalError} />
       <Trends days={days} />
       <footer>{APP_NAME} · Local-first archive · Not medical advice · Cloud sync is managed by Google Drive for desktop.</footer>
     </main>
@@ -69,6 +77,12 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [archiveErrors, setArchiveErrors] = useState<string[]>([])
   const [reprocess, setReprocess] = useState<{ busy: boolean; report?: ReprocessReport; error?: string }>({ busy: false })
+  const [medicalReports, setMedicalReports] = useState<MedicalReport[]>([])
+  const [uploadingMedical, setUploadingMedical] = useState(false)
+  const [medicalError, setMedicalError] = useState<string | null>(null)
+  const [monthlyResult, setMonthlyResult] = useState<MonthlyResult>(null)
+  const [monthlyBusy, setMonthlyBusy] = useState(false)
+  const currentMonth = new Date().toISOString().slice(0, 7)
   const selectedDay = useRef<string | null>(null)
   const reloading = useRef(false)
   const reload = useCallback(async (requestedDay?: string) => {
@@ -102,7 +116,30 @@ export default function App() {
     try { const report = await window.garmin.reprocessArchive(); setReprocess({ busy: false, report }); await reload() }
     catch (cause) { setReprocess({ busy: false, error: String(cause) }) }
   }
+  const reloadMedical = useCallback(async () => {
+    try { setMedicalReports(await window.garmin.listMedicalReports()) } catch (cause) { setMedicalError(String(cause)) }
+  }, [])
+  const onUploadMedical = async () => {
+    setUploadingMedical(true); setMedicalError(null)
+    try { const report = await window.garmin.importMedicalReport(); if (report) await reloadMedical() }
+    catch (cause) { setMedicalError(String(cause)) }
+    finally { setUploadingMedical(false) }
+  }
+  const onRemoveMedical = async (id: string) => {
+    try { await window.garmin.removeMedicalReport(id); await reloadMedical() }
+    catch (cause) { setMedicalError(String(cause)) }
+  }
+  const onRegenerateMonth = async () => {
+    setMonthlyBusy(true)
+    try { setMonthlyResult(await window.garmin.regenerateMonthlySummary(currentMonth)) }
+    catch (cause) { setMonthlyResult({ ok: false, reason: String(cause) }) }
+    finally { setMonthlyBusy(false) }
+  }
   useEffect(() => { void reload(); const timer = setInterval(() => void reload(), 30000); return () => clearInterval(timer) }, [reload])
+  useEffect(() => {
+    void reloadMedical()
+    void window.garmin.monthlySummary(currentMonth).then(setMonthlyResult).catch(cause => setMonthlyResult({ ok: false, reason: String(cause) }))
+  }, [reloadMedical, currentMonth])
   // Poll status alone, more often, so the import spinner shows up quickly when the watch starts an import on its own (plugged in, no button click) and clears promptly when it finishes.
   useEffect(() => {
     const timer = setInterval(() => {
@@ -135,7 +172,9 @@ export default function App() {
   }
   const save = async () => { if (!settings) return; try { await window.garmin.saveSettings({ archiveRoot: settings.archiveRoot, sourceFolder: settings.sourceFolder, timeZone: settings.timeZone, ai: settings.ai?.endpoint ? settings.ai : undefined, googleBackup: settings.googleBackup, androidApkPath: settings.androidApkPath, hevy: settings.hevy ?? {}, nutrition: settings.nutrition ?? { presets: [], mealTemplates: [] } }); setSettings(null); await reload() } catch (cause) { setError(String(cause)) } }
   return <div className="window-root"><TitleBar onImport={() => { void onImport() }} onSettings={openSettings} onGuide={() => setShowGuide(true)}/>
-    <Dashboard days={days} selected={selected} summary={summary} status={status} error={error} onSelect={day => { setInsight({ busy: false }); void selectDay(day) }} insight={insight} onGenerateInsights={() => { void onGenerateInsights() }} loading={loading} archiveErrors={archiveErrors} reprocess={reprocess} onReprocess={() => { void onReprocess() }} onImport={() => { void onImport() }} onSettings={openSettings} onGuide={() => setShowGuide(true)}/>
+    <Dashboard days={days} selected={selected} summary={summary} status={status} error={error} onSelect={day => { setInsight({ busy: false }); void selectDay(day) }} insight={insight} onGenerateInsights={() => { void onGenerateInsights() }} loading={loading} archiveErrors={archiveErrors} reprocess={reprocess} onReprocess={() => { void onReprocess() }} onImport={() => { void onImport() }} onSettings={openSettings} onGuide={() => setShowGuide(true)}
+      medicalReports={medicalReports} onUploadMedical={() => { void onUploadMedical() }} onRemoveMedical={id => { void onRemoveMedical(id) }} uploadingMedical={uploadingMedical} medicalError={medicalError}
+      currentMonth={currentMonth} monthlyResult={monthlyResult} monthlyBusy={monthlyBusy} onRegenerateMonth={() => { void onRegenerateMonth() }} />
     {settings && <SettingsDialog settings={settings} setSettings={setSettings} onClose={() => setSettings(null)} onSave={() => { void save() }} onError={setError} onReload={() => { void reload() }} />}
     {showGuide && <SetupGuide onClose={() => setShowGuide(false)} />}
 
