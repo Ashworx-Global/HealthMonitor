@@ -38,7 +38,6 @@ export interface SourceRef {
   /** Which app produced the file. Absent on older Garmin entries, which means 'garmin'. */
   source?: 'garmin' | 'hevy'
 }
-export const isHevySource = (source: SourceRef): boolean => source.source === 'hevy' || source.kind.startsWith('hevy')
 export interface StrengthSet {
   index: number
   /** Hevy set type: normal, warmup, dropset or failure. */
