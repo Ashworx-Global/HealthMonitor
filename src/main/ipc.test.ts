@@ -1,8 +1,14 @@
 import { afterEach, expect, it } from 'vitest'
-import { validateDay, validateSettings } from './ipc'
+import { validateDay, validateMonth, validateSettings } from './ipc'
 
 const dirs: string[] = []
 afterEach(async () => { const { rm } = await import('node:fs/promises'); for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true }) })
+it('accepts a well-formed month and rejects anything else', () => {
+  expect(validateMonth('2026-03')).toBe('2026-03')
+  expect(() => validateMonth('2026-3')).toThrow()
+  expect(() => validateMonth('../../etc')).toThrow()
+  expect(() => validateMonth(3)).toThrow()
+})
 it('rejects path traversal and invalid setting paths', () => {
   expect(() => validateDay('../../private')).toThrow()
   expect(() => validateSettings({ archiveRoot: '' })).toThrow()
@@ -81,4 +87,34 @@ it('reports an import in progress while importNow runs, so the desktop app can s
   await handlers.importNow()
   expect(seen).toEqual([true, false])
   expect((await handlers.status()).importing).toBe(false)
+})
+it('picks a medical file through the given picker, lists, and removes it; reports the month as not configured for AI', async () => {
+  const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { createBridgeHandlers } = await import('./ipc')
+  const dir = await mkdtemp(join(tmpdir(), 'garmin-medical-ipc-')); dirs.push(dir)
+  const uploads = join(dir, 'uploads'); await mkdir(uploads, { recursive: true })
+  const reportPath = join(uploads, 'labs.txt')
+  await writeFile(reportPath, 'Cholesterol: 210 mg/dL')
+  await writeFile(join(dir, 'settings.json'), JSON.stringify({ archiveRoot: join(dir, 'archive'), timeZone: 'UTC' }))
+  const handlers = createBridgeHandlers(dir, async () => null, () => null, () => {}, undefined, async () => null, () => false, () => {}, async () => reportPath)
+  const report = await handlers.importMedicalReport()
+  expect(report?.parse).toBe('ok')
+  const list = await handlers.listMedicalReports()
+  expect(list).toHaveLength(1)
+  await handlers.removeMedicalReport(report!.id)
+  expect(await handlers.listMedicalReports()).toEqual([])
+  expect(await handlers.monthlySummary('2026-03')).toMatchObject({ ok: false, skipped: true })
+  await expect(handlers.removeMedicalReport(123)).rejects.toThrow(/Invalid report id/)
+})
+it('skipping a medical file pick returns null without touching the archive', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { createBridgeHandlers } = await import('./ipc')
+  const dir = await mkdtemp(join(tmpdir(), 'garmin-medical-cancel-')); dirs.push(dir)
+  await writeFile(join(dir, 'settings.json'), JSON.stringify({ archiveRoot: join(dir, 'archive'), timeZone: 'UTC' }))
+  const handlers = createBridgeHandlers(dir, async () => null, () => null, () => {}, undefined, async () => null, () => false, () => {}, async () => null)
+  expect(await handlers.importMedicalReport()).toBeNull()
 })

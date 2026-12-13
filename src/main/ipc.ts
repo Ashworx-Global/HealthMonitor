@@ -1,7 +1,7 @@
 import type { CompanionServer } from './companion/server'
 import { stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type { ArchiveConfig, ArchiveState, HevySettings, ImportReport } from '../shared/archive'
+import type { ArchiveConfig, ArchiveState, HevySettings, ImportReport, MedicalReport, MonthlySummary } from '../shared/archive'
 import { validateNutritionLibrary } from '../shared/nutrition'
 import { dayFolder, listDays, loadArchive, readDay, readSummary, readTrack } from './archive/read'
 import { loadConfig, saveConfig, detectGoogleDriveMounts } from './config'
@@ -11,9 +11,13 @@ import { generateInsights, importDevice, reprocessArchive } from './import/impor
 import { listModels } from './summary/models'
 import { mirrorArchive } from './backup'
 import { importHevyCsvFile, syncHevy } from './hevy/import'
+import { importMedicalReport, listMedicalReports, removeMedicalReport } from './medical/import'
+import { markMonthStale, monthlySummary } from './summary/monthly'
 
 /** Ask the user for a Hevy CSV export; returns its path, or null when cancelled. */
 export type CsvPicker = () => Promise<string | null>
+/** Ask the user for a medical report file (PDF/txt/md); returns its path, or null when cancelled. */
+export type MedicalFilePicker = () => Promise<string | null>
 
 export function validateDay(input: unknown): string {
   if (typeof input !== 'string') throw new Error('Invalid day')
@@ -97,7 +101,12 @@ export async function archiveState(root: string): Promise<ArchiveState> {
   return await isDir(dirname(root)) ? 'not-created' : 'unreachable'
 }
 
-export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer, pickCsv: CsvPicker = async () => null, getImporting: () => boolean = () => false, setImporting: (importing: boolean) => void = () => {}) {
+export function validateMonth(input: unknown): string {
+  if (typeof input !== 'string' || !/^\d{4}-\d{2}$/.test(input)) throw new Error('Invalid month')
+  return input
+}
+
+export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer, pickCsv: CsvPicker = async () => null, getImporting: () => boolean = () => false, setImporting: (importing: boolean) => void = () => {}, pickMedicalFile: MedicalFilePicker = async () => null) {
   const phone = (): CompanionServer => { if (!companion) throw new Error('Phone companion is not available'); return companion }
   return {
     async companionStatus() { return phone().status() },
@@ -150,6 +159,19 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
     async importHevyCsv() { const path = await pickCsv(); if (!path) return null; return importHevyCsvFile(await loadConfig(userData), path) },
     async detectGoogleDrive() { return { mounts: await detectGoogleDriveMounts() } },
     async mirrorToGoogle() { const report = await mirrorArchive(await loadConfig(userData)); return { ...report, googleBackupMode: (await loadConfig(userData)).googleBackup?.mode ?? 'mounted' } },
+    /** The path comes from the main-process file dialog, never from the renderer. */
+    async importMedicalReport(): Promise<MedicalReport | null> {
+      const path = await pickMedicalFile()
+      if (!path) return null
+      const config = await loadConfig(userData)
+      const report = await importMedicalReport(config, path)
+      await markMonthStale(config, report.reportDate ?? report.uploadedAt.slice(0, 10))
+      return report
+    },
+    async listMedicalReports() { return listMedicalReports((await loadConfig(userData)).archiveRoot) },
+    async removeMedicalReport(id: unknown) { if (typeof id !== 'string') throw new Error('Invalid report id'); return removeMedicalReport(await loadConfig(userData), id) },
+    async monthlySummary(month: unknown): Promise<MonthlySummary | { ok: false; reason: string; skipped?: boolean }> { return monthlySummary(await loadConfig(userData), validateMonth(month)) },
+    async regenerateMonthlySummary(month: unknown): Promise<MonthlySummary | { ok: false; reason: string; skipped?: boolean }> { return monthlySummary(await loadConfig(userData), validateMonth(month), true) },
   }
 }
 
@@ -161,6 +183,11 @@ export async function registerIpc(userData: string, getReport: () => ImportRepor
     const result = await dialog.showOpenDialog({ title: 'Choose a Hevy workout export', properties: ['openFile'], filters: [{ name: 'Hevy CSV export', extensions: ['csv'] }] })
     return result.canceled ? null : result.filePaths[0] ?? null
   }
-  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion, pickCsv, getImporting, setImporting)
+  const pickMedicalFile: MedicalFilePicker = async () => {
+    const { dialog } = await import('electron')
+    const result = await dialog.showOpenDialog({ title: 'Choose a medical report', properties: ['openFile'], filters: [{ name: 'Medical report', extensions: ['pdf', 'txt', 'md'] }] })
+    return result.canceled ? null : result.filePaths[0] ?? null
+  }
+  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion, pickCsv, getImporting, setImporting, pickMedicalFile)
   for (const [name, handler] of Object.entries(handlers)) ipcMain.handle(`garmin:${name}`, (_event, ...args: unknown[]) => (handler as (...args: unknown[]) => unknown)(...args))
 }

@@ -1,7 +1,7 @@
 import type { CompanionStatus } from '../main/companion/server'
 import type { AdbStatus } from '../main/companion/deploy'
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ActivityTrack, ArchiveConfig, ArchiveState, DayData, HevySyncReport, ImportReport, InsightOutcome, ReprocessReport } from '../shared/archive'
+import type { ActivityTrack, ArchiveConfig, ArchiveState, DayData, HevySyncReport, ImportReport, InsightOutcome, MedicalReport, MonthlySummary, ReprocessReport } from '../shared/archive'
 import type { MirrorReport } from '../main/backup'
 import type { ModelListResult } from '../main/summary/models'
 import type { ThemeChoice } from '../shared/appearance'
@@ -37,6 +37,12 @@ export interface GarminBridge {
   mirrorToGoogle(): Promise<MirrorReport>
   getTheme(): Promise<ThemeChoice>
   setTheme(choice: ThemeChoice): Promise<ThemeChoice>
+  /** Open a file picker for a medical report (PDF/txt/md) and import it; null when cancelled. */
+  importMedicalReport(): Promise<MedicalReport | null>
+  listMedicalReports(): Promise<MedicalReport[]>
+  removeMedicalReport(id: string): Promise<void>
+  monthlySummary(month: string): Promise<MonthlySummary | { ok: false; reason: string; skipped?: boolean }>
+  regenerateMonthlySummary(month: string): Promise<MonthlySummary | { ok: false; reason: string; skipped?: boolean }>
 }
 export interface WindowControlsBridge {
   minimize(): Promise<void>
@@ -82,7 +88,12 @@ const api: GarminBridge = {
   syncHevy: () => ipcRenderer.invoke('garmin:syncHevy'),
   importHevyCsv: () => ipcRenderer.invoke('garmin:importHevyCsv'),
   getTheme: () => ipcRenderer.invoke('appearance:get'),
-  setTheme: choice => ipcRenderer.invoke('appearance:set', choice)
+  setTheme: choice => ipcRenderer.invoke('appearance:set', choice),
+  importMedicalReport: () => ipcRenderer.invoke('garmin:importMedicalReport'),
+  listMedicalReports: () => ipcRenderer.invoke('garmin:listMedicalReports'),
+  removeMedicalReport: id => ipcRenderer.invoke('garmin:removeMedicalReport', id),
+  monthlySummary: month => ipcRenderer.invoke('garmin:monthlySummary', month),
+  regenerateMonthlySummary: month => ipcRenderer.invoke('garmin:regenerateMonthlySummary', month),
 }
 contextBridge.exposeInMainWorld('garmin', api)
 contextBridge.exposeInMainWorld('garminWindow', windowControls)

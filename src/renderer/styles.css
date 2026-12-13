@@ -109,3 +109,15 @@ html{scrollbar-width:thin;scrollbar-color:var(--hm-line-strong) transparent}
 .import-button:disabled:hover{background:var(--hm-vital)}
 .pill.importing{background:var(--hm-vital-soft);color:var(--hm-vital-text);display:inline-flex;align-items:center}
 @keyframes hm-spin{to{transform:rotate(360deg)}}
+/* Medical records */
+.medical-records{margin-top:18px}
+.medical-report-list{display:flex;flex-direction:column;gap:14px}
+.medical-report{border:1px solid var(--hm-line);border-radius:10px;padding:14px 16px}
+.medical-report-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.medical-report-head strong{font-size:13px}
+.medical-report-head small{color:var(--hm-muted);font-size:11px;display:block;margin-top:2px}
+.medical-report-actions{display:flex;align-items:center;gap:8px;flex:none}
+.medical-report-actions .secondary-button{margin-top:0;padding:6px 11px}
+.pill.muted.failed{background:var(--hm-borderline-bg);color:var(--hm-borderline)}
+/* Monthly summary */
+.monthly-summary{margin-top:18px}
