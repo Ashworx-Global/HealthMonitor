@@ -40,6 +40,13 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+
+		<!-- Debug builds on Android default to "Fast Deployment" (assemblies pushed separately from
+		     the apk), which only works when the IDE/`dotnet build -t:Run` does the deploy — a plain
+		     `adb install` of the apk then crashes at startup with "No assemblies found ... Assuming
+		     this is part of Fast Deployment". Disabling it so a plain `adb install` works, which is
+		     what this PoC's manual emulator verification relies on. -->
+		<EmbedAssembliesIntoApk Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">true</EmbedAssembliesIntoApk>
 	</PropertyGroup>
 
 	<ItemGroup>

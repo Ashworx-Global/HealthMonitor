@@ -44,7 +44,7 @@ public class MainActivity : Android.App.Activity
                     Title = string.IsNullOrWhiteSpace(workoutTitle.Text) ? "Workout" : workoutTitle.Text!,
                     Device = Android.OS.Build.Model ?? "Android phone",
                 };
-                var json = JsonSerializer.Serialize(new[] { entry });
+                var json = JsonSerializer.Serialize(new[] { entry }, CompanionJsonContext.Default.CompanionSyncRequestArray);
                 using var content = new StringContent(json, Encoding.UTF8, "application/json");
                 var response = await Http.PostAsync($"http://{address}/v1/sync", content);
                 var body = await response.Content.ReadAsStringAsync();
@@ -58,4 +58,11 @@ public class MainActivity : Android.App.Activity
             }
         };
     }
+}
+
+// .NET for Android disables reflection-based JSON serialization by default (trimming/AOT);
+// a source-generated context is required instead of JsonSerializer.Serialize(object).
+[System.Text.Json.Serialization.JsonSerializable(typeof(CompanionSyncRequest[]))]
+internal partial class CompanionJsonContext : System.Text.Json.Serialization.JsonSerializerContext
+{
 }

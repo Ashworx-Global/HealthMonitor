@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Fixes XA5300 ("The Android SDK directory could not be found") on dev machines that have an
+    Android SDK and JDK installed but not on the paths dotnet-android's tooling checks by default
+    (ANDROID_HOME, a system-wide sdkmanager install, etc.). Only applies when nothing else has
+    already set these — an explicit -p:AndroidSdkDirectory=... on the command line, or a real
+    ANDROID_HOME/JAVA_SDK env var, still wins. Guarded by Exists() so this is harmless on a
+    machine where these paths don't exist (e.g. CI, or someone else's dev box).
+  -->
+  <PropertyGroup Condition="'$(AndroidSdkDirectory)' == '' and '$(ANDROID_HOME)' == '' and '$(ANDROID_SDK_ROOT)' == '' and Exists('/home/macmint/Android/Sdk')">
+    <AndroidSdkDirectory>/home/macmint/Android/Sdk</AndroidSdkDirectory>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(JavaSdkDirectory)' == '' and Exists('/home/macmint/.jdks/jdk-21.0.13.1+2')">
+    <JavaSdkDirectory>/home/macmint/.jdks/jdk-21.0.13.1+2</JavaSdkDirectory>
+  </PropertyGroup>
+</Project>

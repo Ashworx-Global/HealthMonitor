@@ -58,24 +58,67 @@ dotnet run --project HealthMonitor.Desktop              # real desktop UI — th
 
 Building the Android projects (`HealthMonitor.Maui`, `HealthMonitor.Companion`) needs the
 `maui-android` workload (`dotnet workload install maui-android`) plus an Android SDK and a
-JDK. On this dev machine neither was on the default search path, so they're passed explicitly:
+JDK. On this dev machine neither was on the default search path (`dotnet build` failed with
+`XA5300: The Android SDK directory could not be found`); rather than passing
+`-p:AndroidSdkDirectory=... -p:JavaSdkDirectory=...` on every build, `dotnet/Directory.Build.props`
+sets them for every project in this solution whenever the usual environment variables
+(`ANDROID_HOME`/`ANDROID_SDK_ROOT`) aren't already set, so a plain `dotnet build` works:
 
 ```bash
-dotnet build HealthMonitor.Maui -f net10.0-android \
-  -p:AndroidSdkDirectory=/home/macmint/Android/Sdk \
-  -p:JavaSdkDirectory=/home/macmint/.jdks/jdk-21.0.13.1+2
-
-dotnet build HealthMonitor.Companion \
-  -p:AndroidSdkDirectory=/home/macmint/Android/Sdk \
-  -p:JavaSdkDirectory=/home/macmint/.jdks/jdk-21.0.13.1+2
+dotnet build HealthMonitor.Maui -f net10.0-android
+dotnet build HealthMonitor.Companion
 ```
 
 Both produce an installable (signed, debug-keystore) `.apk` under each project's
-`bin/Debug/net10.0-android/`. With a device or emulator attached (`adb devices` shows one),
-`dotnet build -t:Run -f net10.0-android ...` or Visual Studio/Passenger's Run would install and
-launch it; this environment has the Android SDK's platform-tools and build-tools but no
-emulator image and no physical device attached, so that last step is unverified here — see
-"Known gaps" below.
+`bin/{Debug,Release}/net10.0-android/`.
+
+### Running on an Android emulator
+
+An AVD was installed and booted in this environment to verify both Android apps actually run,
+not just build:
+
+```bash
+# one-time setup (Android SDK was already present under ~/Android/Sdk; this adds the emulator
+# itself plus a system image, which weren't installed yet)
+export ANDROID_HOME=~/Android/Sdk JAVA_HOME=~/.jdks/jdk-21.0.13.1+2
+export PATH=$PATH:$JAVA_HOME/bin:$ANDROID_HOME/platform-tools
+sdkmanager "emulator" "platforms;android-34" "system-images;android-34;google_apis;x86_64"
+avdmanager create avd -n HealthMonitorTest \
+  -k "system-images;android-34;google_apis;x86_64" -d pixel_5
+
+# boot it (needs /dev/kvm for hardware acceleration; this box had it)
+$ANDROID_HOME/emulator/emulator -avd HealthMonitorTest -no-snapshot -no-boot-anim &
+adb wait-for-device
+# then poll `adb shell getprop sys.boot_completed` until it prints 1
+
+# install + launch
+adb install -r HealthMonitor.Companion/bin/Release/net10.0-android/com.companyname.HealthMonitor.Companion-Signed.apk
+adb shell monkey -p com.companyname.HealthMonitor.Companion -c android.intent.category.LAUNCHER 1
+```
+
+This worked and both apps were confirmed rendering their real UI on the emulator (via
+`adb exec-out screencap -p`, not by driving the emulator's window directly — see the caution in
+"Known gaps" about the real display). Two gotchas came up along the way:
+
+- **Debug builds crash on a raw `adb install`.** .NET for Android's debug configuration defaults
+  to "Fast Deployment" (assemblies pushed separately from the apk, which only an IDE's deploy
+  step does) — a plain `adb install` + launch crashes instantly with `monodroid: No assemblies
+  found ... Assuming this is part of Fast Deployment`. Fixed by adding
+  `<EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>` to both `HealthMonitor.Companion.csproj`
+  and (conditionally, for the `android` target only) `HealthMonitor.Maui.csproj`.
+- **The companion app's phone→desktop sync needs cleartext HTTP explicitly allowed.** Modern
+  Android (API 28+) blocks all cleartext (`http://`) traffic by default, including to
+  `127.0.0.1`/the LAN — `HttpClient.PostAsync` just throws a generic connection failure. Fixed
+  with `android:usesCleartextTraffic="true"` on `HealthMonitor.Companion`'s
+  `AndroidManifest.xml` (acceptable for this LAN-only PoC; a real migration would scope this to
+  specific hosts via a network security config, or use TLS, instead of enabling it globally).
+  `JsonSerializer.Serialize(object)` also failed once past that (`JsonSerializerIsReflectionDisabled`
+  — .NET for Android disables reflection-based JSON by default); fixed with a small
+  source-generated `JsonSerializerContext` in `MainActivity.cs`.
+- Verified end to end: typing the emulator's reachable address for the host
+  (`adb reverse tcp:47321 tcp:47321` + `127.0.0.1:47321`) into the companion app and tapping
+  "Sync workout to desktop" produced `Synced: {"results":[{"id":"...","status":"ok"}]}`, and the
+  corresponding `day.json` on the host picked up the new `CompanionEntries` entry.
 
 ## Smoke test — what it actually proves
 
@@ -106,7 +149,7 @@ any dev box without a display, device or emulator.
 | FIT import (daily monitoring: steps/calories/HR) | ✅ | ✅ |
 | FIT import (GPS tracks, sleep, stress) | ✅ | ❌ out of scope |
 | Day list / day detail UI | ✅ (calendar + journal) | ✅ on both Android (MAUI) and desktop (Avalonia); simple list + detail, no calendar widget, no map |
-| Phone companion sync (workouts/nutrition → desktop) | ✅ (paired, token-authed, discovery) | ✅ for one workout entry type, **no pairing/auth** — anyone on the LAN who has the IP can post |
+| Phone companion sync (workouts/nutrition → desktop) | ✅ (paired, token-authed, discovery) | ✅ for one workout entry type, **no pairing/auth** — anyone on the LAN who has the IP can post; verified end-to-end on an Android emulator (phone app → HTTP → desktop archive) |
 | Hevy gym-log sync | ✅ | ❌ out of scope |
 | AI commentary (OpenRouter) | ✅ | ❌ out of scope |
 | Google Drive backup mirror | ✅ | ❌ out of scope |
@@ -123,7 +166,7 @@ were needed for Avalonia, confirming it really has no UI dependency.
 | Can it target this machine's own OS (Linux) as a desktop app? | **No** — MAUI's only targets are Android, iOS, Mac Catalyst and Windows; there is no `net10.0-linux` | **Yes** — `net10.0` + `Avalonia.Desktop`, no special workload |
 | Extra workload/SDK install needed | `dotnet workload install maui-android`, plus a located Android SDK + JDK, passed in via `-p:AndroidSdkDirectory=...` / `-p:JavaSdkDirectory=...` because neither was on the default search path | None — `dotnet new install Avalonia.Templates`, then an ordinary `dotnet build`/`dotnet run` |
 | Build-only verification possible here | Yes, `.apk` builds and signs | Yes |
-| **Actually seen rendering on screen in this environment** | **No** — no Android emulator/device attached, so the MAUI UI has only been smoke-tested through Core, never looked at | **Yes** — `dotnet run --project HealthMonitor.Desktop` opened a real window titled "Health Monitor (Avalonia PoC)" on this box's X display; screenshotted and confirmed the archive root, companion-server address and import/refresh buttons all rendered correctly |
+| **Actually seen rendering on screen in this environment** | **Yes** — once an AVD was installed and booted (see "Running on an Android emulator" above), the MAUI app's day-list and day-detail screens were confirmed on screen via `adb exec-out screencap`, including a full import → day-list → day-detail click-through | **Yes** — `dotnet run --project HealthMonitor.Desktop` opened a real window titled "Health Monitor (Avalonia PoC)" on this box's X display; screenshotted and confirmed the archive root, companion-server address and import/refresh buttons all rendered correctly |
 | UI framework style | XAML + Shell routing (`ShellContent`, `GoToAsync`, `[QueryProperty]`) resolved through DI (`MauiProgram`'s `IServiceProvider`) | XAML (AXAML) + a single `MainWindow` swapping its `ContentControl` between two `UserControl`s, wired by hand in code-behind — no router, no DI container needed for something this small |
 | Platform-specific code needed for this PoC's screens | None beyond the template's `Platforms/` folders (untouched) | None — `app.manifest` only |
 | Confirmed quirk | Shell's `Items[0].Items[0].Items[0]` 3-level indexing to reach the root `ShellContent` from code | XAML compiler needs an explicit `DataType=` on each `DataTemplate` for compiled bindings to resolve (`AVLN2000` otherwise); no built-in `DisplayAlert`-style dialog API (used a `Console.WriteLine` stand-in for this PoC) |
@@ -149,12 +192,14 @@ split if a single UI codebase matters more than using each framework for what it
   `maui-android`, so `HealthMonitor.Maui` here is Android-only. This is why `HealthMonitor.Desktop`
   (Avalonia) exists — see "MAUI vs. Avalonia" above for the side-by-side and the resulting
   two-UI-project recommendation.
-- **No Android emulator or device in this environment.** `adb devices` lists nothing, and no
-  emulator system image is installed (would need `sdkmanager` to fetch one, plus hardware
-  acceleration that may not be available here either). Both Android `.apk`s build and sign
-  successfully, but neither has actually been launched and clicked through on a screen — only
-  verified by the headless `HealthMonitor.Smoke` console app, which exercises the same Core
-  logic the UI calls.
+- **Android emulator window verification used `adb` only, not direct display/input driving.**
+  This box's `DISPLAY` turned out to be the user's actual live desktop (other real windows —
+  the IDE, a terminal, the Claude Code app itself — were visible behind the emulator window in
+  a full-screen capture), so rather than clicking on the emulator's window with the mouse the
+  way a person would, all verification went through `adb` (`exec-out screencap`, `shell input
+  tap`/`text`, `logcat`) — a safer path that never moved the mouse or clicked anywhere outside
+  the emulator's own input stream. The emulator and its helper processes were stopped once
+  verification was done.
 - **Passenger MCP tools could not be used for this work as requested.** The Passenger instance
   available to this session is bound to a different folder (`/home/macmint/Dev/demo/ConsoleApp1`)
   and reports it has no `DISPLAY` to open a window on, so every call (`open`, `workspace`, …)
