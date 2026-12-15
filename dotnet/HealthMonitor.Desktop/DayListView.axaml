@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:HealthMonitor.Desktop"
+             x:Class="HealthMonitor.Desktop.DayListView">
+    <Grid RowDefinitions="Auto,Auto,*" Margin="16" RowSpacing="12">
+
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="Local archive (one JSON file per day)" FontWeight="Bold" />
+            <TextBlock Name="ArchiveRootLabel" FontSize="12" />
+            <TextBlock Name="CompanionStatusLabel" FontSize="12" Foreground="DarkGreen" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
+            <Button Name="ImportSampleButton" Content="Import sample FIT file" />
+            <Button Name="RefreshButton" Content="Refresh" />
+        </StackPanel>
+
+        <ListBox Grid.Row="2" Name="DaysList">
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="local:DayListItem">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Day}" FontSize="16" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Summary}" FontSize="13" Foreground="Gray" VerticalAlignment="Center" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+    </Grid>
+</UserControl>

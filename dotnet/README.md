@@ -1,10 +1,15 @@
-# HealthMonitor — .NET MAUI proof of concept
+# HealthMonitor — .NET rewrite proof of concept
 
 An exploration of whether this app's local-first architecture — a FIT-import archive of one
 JSON file per day, plus an Android phone companion that syncs workouts over the LAN — still
-holds up rewritten in .NET MAUI / .NET 10. **This is a PoC, not a migration**: it proves the
-core loop works end to end, not full feature parity with the Electron app in the rest of this
-repo (which this PoC does not touch).
+holds up rewritten in .NET 10. **This is a PoC, not a migration**: it proves the core loop
+works end to end, not full feature parity with the Electron app in the rest of this repo
+(which this PoC does not touch).
+
+Two separate UI projects sit on top of the same `HealthMonitor.Core`: `HealthMonitor.Maui`
+(Android now, iOS later) and `HealthMonitor.Desktop` (Avalonia, for Windows/Linux/macOS desktop
+— added after finding that .NET MAUI itself has no Linux desktop target; see the comparison
+below).
 
 ## Projects
 
@@ -22,10 +27,16 @@ repo (which this PoC does not touch).
     (`POST /v1/sync`), equivalent to `src/main/companion/server.ts`. No pairing/auth in this
     PoC (the original has a 6-digit pairing code + per-device bearer tokens — worth adding if
     this PoC becomes a real migration).
-- **`HealthMonitor.Maui`** — the cross-platform UI shell. `DayListPage` lists archived days
-  and has an "Import sample FIT file" button; `DayDetailPage` shows a day's activities, health
-  readings, and companion-app entries. Starts `CompanionServer` on `OnAppearing` and shows the
-  address phones should sync to.
+- **`HealthMonitor.Maui`** — the Android (and future iOS) UI shell. `DayListPage` lists
+  archived days and has an "Import sample FIT file" button; `DayDetailPage` shows a day's
+  activities, health readings, and companion-app entries. Starts `CompanionServer` on
+  `OnAppearing` and shows the address phones should sync to.
+- **`HealthMonitor.Desktop`** — the Avalonia desktop UI shell (Windows/Linux/macOS), added to
+  compare against MAUI on the one platform (Linux) where MAUI can't even produce a desktop
+  target here. Same screens as the MAUI app — `DayListView` (import button + companion-server
+  status + day list) and `DayDetailView` (activities/health/companion entries) — built as plain
+  `UserControl`s swapped into a single `MainWindow`'s content, with hand-written code-behind
+  (no MVVM framework) to mirror the MAUI project's style. See "MAUI vs. Avalonia" below.
 - **`HealthMonitor.Companion`** — the Android phone helper app (plain `dotnet new android`,
   not MAUI, since it's a one-screen utility). One screen: type in the desktop's `ip:port`,
   tap "Sync workout to desktop", which `POST`s a `CompanionSyncRequest` (shared DTO from
@@ -40,8 +51,9 @@ repo (which this PoC does not touch).
 
 ```bash
 cd dotnet
-dotnet build                                            # Core + Smoke (plain .NET, builds anywhere)
+dotnet build                                            # Core + Smoke + Desktop (plain .NET, builds anywhere)
 dotnet run --project HealthMonitor.Smoke                # end-to-end smoke test, see below
+dotnet run --project HealthMonitor.Desktop              # real desktop UI — this one actually opens a window
 ```
 
 Building the Android projects (`HealthMonitor.Maui`, `HealthMonitor.Companion`) needs the
@@ -93,22 +105,50 @@ any dev box without a display, device or emulator.
 | FIT import (sessions) | ✅ | ✅ (via Garmin's official SDK) |
 | FIT import (daily monitoring: steps/calories/HR) | ✅ | ✅ |
 | FIT import (GPS tracks, sleep, stress) | ✅ | ❌ out of scope |
-| Day list / day detail UI | ✅ (calendar + journal) | ✅ (simple list + detail; no calendar widget, no map) |
+| Day list / day detail UI | ✅ (calendar + journal) | ✅ on both Android (MAUI) and desktop (Avalonia); simple list + detail, no calendar widget, no map |
 | Phone companion sync (workouts/nutrition → desktop) | ✅ (paired, token-authed, discovery) | ✅ for one workout entry type, **no pairing/auth** — anyone on the LAN who has the IP can post |
 | Hevy gym-log sync | ✅ | ❌ out of scope |
 | AI commentary (OpenRouter) | ✅ | ❌ out of scope |
 | Google Drive backup mirror | ✅ | ❌ out of scope |
 | Monthly summaries, `summary.md` | ✅ | ❌ out of scope |
 
+## MAUI vs. Avalonia — a side-by-side on this Linux box
+
+Both UI projects implement the exact same screens over the exact same `HealthMonitor.Core`
+(`ArchiveStore`, `FitImporter`, `CompanionServer`, `SampleFitGenerator`) — zero changes to Core
+were needed for Avalonia, confirming it really has no UI dependency.
+
+| | `HealthMonitor.Maui` | `HealthMonitor.Desktop` (Avalonia) |
+|---|---|---|
+| Can it target this machine's own OS (Linux) as a desktop app? | **No** — MAUI's only targets are Android, iOS, Mac Catalyst and Windows; there is no `net10.0-linux` | **Yes** — `net10.0` + `Avalonia.Desktop`, no special workload |
+| Extra workload/SDK install needed | `dotnet workload install maui-android`, plus a located Android SDK + JDK, passed in via `-p:AndroidSdkDirectory=...` / `-p:JavaSdkDirectory=...` because neither was on the default search path | None — `dotnet new install Avalonia.Templates`, then an ordinary `dotnet build`/`dotnet run` |
+| Build-only verification possible here | Yes, `.apk` builds and signs | Yes |
+| **Actually seen rendering on screen in this environment** | **No** — no Android emulator/device attached, so the MAUI UI has only been smoke-tested through Core, never looked at | **Yes** — `dotnet run --project HealthMonitor.Desktop` opened a real window titled "Health Monitor (Avalonia PoC)" on this box's X display; screenshotted and confirmed the archive root, companion-server address and import/refresh buttons all rendered correctly |
+| UI framework style | XAML + Shell routing (`ShellContent`, `GoToAsync`, `[QueryProperty]`) resolved through DI (`MauiProgram`'s `IServiceProvider`) | XAML (AXAML) + a single `MainWindow` swapping its `ContentControl` between two `UserControl`s, wired by hand in code-behind — no router, no DI container needed for something this small |
+| Platform-specific code needed for this PoC's screens | None beyond the template's `Platforms/` folders (untouched) | None — `app.manifest` only |
+| Confirmed quirk | Shell's `Items[0].Items[0].Items[0]` 3-level indexing to reach the root `ShellContent` from code | XAML compiler needs an explicit `DataType=` on each `DataTemplate` for compiled bindings to resolve (`AVLN2000` otherwise); no built-in `DisplayAlert`-style dialog API (used a `Console.WriteLine` stand-in for this PoC) |
+
+**Recommendation:** split the UI the same way this PoC now does — **Avalonia for desktop
+(Windows/Linux/macOS), MAUI for mobile (Android/iOS)** — rather than trying to force one
+framework to cover both. MAUI's own desktop story is Windows-only (WinUI) with no Linux/macOS
+desktop target at all, so a MAUI-only strategy would mean no native Linux/macOS desktop app,
+full stop. Avalonia's own mobile story (Android/iOS via `Avalonia.Android`/`Avalonia.iOS`)
+exists but is less mature and less documented than MAUI's, so mobile is better left to MAUI.
+The cost of two UI projects is real (two sets of XAML to maintain for the same screens) but
+it's a thin cost here precisely because `HealthMonitor.Core` carries all the actual logic —
+both UIs in this repo are under 200 lines of code-behind each. The alternative worth naming:
+**Uno Platform**, which (unlike Avalonia) targets desktop *and* mobile *and* WebAssembly from
+one XAML dialect — untested in this PoC, but worth a spike before committing to the two-project
+split if a single UI codebase matters more than using each framework for what it's strongest at.
+
 ## Known gaps / blockers in this environment
 
-- **.NET MAUI has no native Linux desktop target.** Its only desktop target is Windows
-  (`net10.0-windows10.0.19041.0`); the others are Android, iOS and Mac Catalyst. On this Linux
-  dev machine the only workload that could be installed was `maui-android`, so "desktop" for
-  this PoC is really "runs as an Android app" — if the real migration target is a Linux/macOS
-  desktop app, MAUI itself is the wrong framework for that OS and something like Avalonia or
-  Uno Platform (which do support Linux/GTK) would need evaluating instead. `HealthMonitor.Core`
-  has no UI dependency, so it's reusable regardless of that choice.
+- **.NET MAUI has no native Linux (or macOS, outside Mac Catalyst) desktop target.** Its only
+  desktop target is Windows (`net10.0-windows10.0.19041.0`); the others are Android, iOS and
+  Mac Catalyst. On this Linux dev machine the only workload that could be installed was
+  `maui-android`, so `HealthMonitor.Maui` here is Android-only. This is why `HealthMonitor.Desktop`
+  (Avalonia) exists — see "MAUI vs. Avalonia" above for the side-by-side and the resulting
+  two-UI-project recommendation.
 - **No Android emulator or device in this environment.** `adb devices` lists nothing, and no
   emulator system image is installed (would need `sdkmanager` to fetch one, plus hardware
   acceleration that may not be available here either). Both Android `.apk`s build and sign

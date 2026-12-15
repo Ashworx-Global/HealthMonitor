@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="HealthMonitor.Companion/HealthMonitor.Companion.csproj" />
   <Project Path="HealthMonitor.Core/HealthMonitor.Core.csproj" />
+  <Project Path="HealthMonitor.Desktop/HealthMonitor.Desktop.csproj" />
   <Project Path="HealthMonitor.Maui/HealthMonitor.Maui.csproj" />
   <Project Path="HealthMonitor.Smoke/HealthMonitor.Smoke.csproj" />
 </Solution>
