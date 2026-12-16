@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HealthMonitor.Desktop.RouteMapView">
+    <StackPanel Spacing="10">
+        <!-- .route-head -->
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0">
+                <TextBlock Classes="hm-kicker" Text="ROUTE" />
+                <TextBlock Name="RouteTitle" FontSize="15" FontWeight="Bold" Margin="0,6,0,0"
+                           Foreground="{StaticResource HmText}" />
+            </StackPanel>
+            <CheckBox Name="HeartToggle" Grid.Column="1" Classes="hm-check" Content="Colour by heart rate"
+                      IsChecked="True" VerticalAlignment="Center" />
+        </Grid>
+
+        <Border Classes="hm-route-map">
+            <Canvas Name="MapCanvas" />
+        </Border>
+
+        <!-- .heart-legend -->
+        <StackPanel Name="LegendRow" Orientation="Horizontal" Spacing="10" IsVisible="False">
+            <TextBlock Name="LegendLow" FontSize="11" Foreground="{StaticResource HmMuted}" />
+            <Border Name="LegendBar" Height="8" Width="200" CornerRadius="4" />
+            <TextBlock Name="LegendHigh" FontSize="11" Foreground="{StaticResource HmMuted}" />
+        </StackPanel>
+        <TextBlock Name="DetailNote" Classes="hm-subtle" FontSize="11" IsVisible="False"
+                    Text="Each dot is one GPS point, coloured by its own reading — unlike the real app, this PoC always shows this detail rather than only past a zoom threshold (there's no pan/zoom map here, see README)." />
+
+        <!-- .route-stats -->
+        <StackPanel Name="StatsRow" Orientation="Horizontal" Spacing="20" />
+    </StackPanel>
+</UserControl>

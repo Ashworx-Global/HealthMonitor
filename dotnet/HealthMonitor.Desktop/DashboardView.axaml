@@ -53,6 +53,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,18">
                         <Button Name="SummaryTabButton" Classes="hm-tab active" Content="Summary" />
                         <Button Name="DetailsTabButton" Classes="hm-tab" Content="Activities &amp; data" />
+                        <Button Name="MapTabButton" Classes="hm-tab" Content="Map" />
                     </StackPanel>
 
                     <!-- Summary tab -->
@@ -75,6 +76,9 @@
                             <TextBlock Name="NoCompanionLabel" Classes="hm-subtle" Text="Nothing synced from the phone companion for this day." />
                         </StackPanel>
                     </Grid>
+
+                    <!-- Map tab -->
+                    <ItemsControl Name="MapTabPanel" IsVisible="False" />
                 </StackPanel>
             </StackPanel>
         </Border>

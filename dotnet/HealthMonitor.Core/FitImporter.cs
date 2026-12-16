@@ -8,9 +8,10 @@ public sealed record DecodedFit(SourceRef Source, List<Activity> Activities, Lis
 
 /// <summary>
 /// Decodes a Garmin .fit file using Garmin's own FIT SDK (NuGet: Garmin.FIT.Sdk) and maps the
-/// messages we care about for this PoC — session summaries and daily monitoring — onto the
-/// archive's domain model. Mirrors src/main/fit/decode.ts in the original TypeScript app, but
-/// only covers session + monitoring messages (no GPS tracks, no sleep/stress) for this PoC.
+/// messages we care about for this PoC — session summaries, GPS record messages, and daily
+/// monitoring — onto the archive's domain model. Mirrors src/main/fit/decode.ts in the original
+/// TypeScript app, but only covers session + record + monitoring messages (no sleep/stress) for
+/// this PoC.
 /// </summary>
 public static class FitImporter
 {
@@ -20,33 +21,37 @@ public static class FitImporter
         var sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         var source = new SourceRef { Sha256 = sha256, OriginalName = Path.GetFileName(path), Kind = "import" };
 
-        var activities = new List<Activity>();
+        // Session messages summarize an activity, but GPS record messages for it are usually
+        // decoded earlier in the file (or, for this PoC's own sample generator, could be either
+        // order) — so sessions are buffered as plain data and only turned into Activity objects
+        // (with their matching track points, by timestamp range) once decoding has finished.
+        var sessions = new List<SessionMesg>();
         var health = new List<HealthMetric>();
-        var sessionIndex = 0;
+        var trackPoints = new List<TrackPoint>();
+
+        const double semicirclesToDegrees = 180.0 / (1L << 31);
 
         var decoder = new Decode();
         var broadcaster = new MesgBroadcaster();
         decoder.MesgEvent += broadcaster.OnMesg;
         decoder.MesgDefinitionEvent += broadcaster.OnMesgDefinition;
 
-        broadcaster.SessionMesgEvent += (_, e) =>
+        broadcaster.SessionMesgEvent += (_, e) => sessions.Add(new SessionMesg(e.mesg));
+
+        broadcaster.RecordMesgEvent += (_, e) =>
         {
-            var session = new SessionMesg(e.mesg);
-            var startTimestamp = session.GetStartTime()?.GetTimeStamp();
-            if (startTimestamp is null or 0) return;
-            var startedAt = session.GetStartTime()!.GetDateTime();
-            activities.Add(new Activity
+            var record = new RecordMesg(e.mesg);
+            var lat = record.GetPositionLat();
+            var lon = record.GetPositionLong();
+            var timestamp = record.GetTimestamp();
+            if (lat is null || lon is null || timestamp is null || timestamp.GetTimeStamp() == 0) return;
+            trackPoints.Add(new TrackPoint
             {
-                Id = $"{sha256}:{sessionIndex++}",
-                SourceHash = sha256,
-                Sport = session.GetSport()?.ToString() ?? "unknown",
-                StartedAt = new DateTimeOffset(startedAt, TimeSpan.Zero),
-                DurationSeconds = session.GetTotalTimerTime() ?? session.GetTotalElapsedTime() ?? 0,
-                DistanceMeters = session.GetTotalDistance(),
-                AvgHeartRateBpm = session.GetAvgHeartRate(),
-                MaxHeartRateBpm = session.GetMaxHeartRate(),
-                Calories = session.GetTotalCalories(),
-                AscentMeters = session.GetTotalAscent(),
+                Lat = lat.Value * semicirclesToDegrees,
+                Lon = lon.Value * semicirclesToDegrees,
+                ElapsedSeconds = new DateTimeOffset(timestamp.GetDateTime(), TimeSpan.Zero).ToUnixTimeSeconds(),
+                HeartRateBpm = record.GetHeartRate(),
+                AltitudeMeters = record.GetEnhancedAltitude() ?? record.GetAltitude(),
             });
         };
 
@@ -71,6 +76,37 @@ public static class FitImporter
         if (!decoder.IsFIT(stream) || !decoder.CheckIntegrity(stream))
             throw new InvalidDataException($"Not a valid FIT file: {path}");
         decoder.Read(stream);
+
+        var activities = new List<Activity>();
+        var sessionIndex = 0;
+        foreach (var session in sessions)
+        {
+            var startTimestamp = session.GetStartTime()?.GetTimeStamp();
+            if (startTimestamp is null or 0) continue;
+            var startedAt = new DateTimeOffset(session.GetStartTime()!.GetDateTime(), TimeSpan.Zero);
+            var durationSeconds = session.GetTotalTimerTime() ?? session.GetTotalElapsedTime() ?? 0;
+            var startUnix = startedAt.ToUnixTimeSeconds();
+            var endUnix = startUnix + (long)durationSeconds;
+            var track = trackPoints
+                .Where(p => p.ElapsedSeconds >= startUnix && p.ElapsedSeconds <= endUnix)
+                .OrderBy(p => p.ElapsedSeconds)
+                .Select(p => new TrackPoint { Lat = p.Lat, Lon = p.Lon, ElapsedSeconds = p.ElapsedSeconds - startUnix, HeartRateBpm = p.HeartRateBpm, AltitudeMeters = p.AltitudeMeters })
+                .ToList();
+            activities.Add(new Activity
+            {
+                Id = $"{sha256}:{sessionIndex++}",
+                SourceHash = sha256,
+                Sport = session.GetSport()?.ToString() ?? "unknown",
+                StartedAt = startedAt,
+                DurationSeconds = durationSeconds,
+                DistanceMeters = session.GetTotalDistance(),
+                AvgHeartRateBpm = session.GetAvgHeartRate(),
+                MaxHeartRateBpm = session.GetMaxHeartRate(),
+                Calories = session.GetTotalCalories(),
+                AscentMeters = session.GetTotalAscent(),
+                Track = track.Count > 1 ? track : null,
+            });
+        }
 
         return new DecodedFit(source, activities, health);
     }

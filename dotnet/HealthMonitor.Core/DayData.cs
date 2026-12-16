@@ -13,6 +13,18 @@ public sealed class Activity
     public double? Calories { get; init; }
     public double? AscentMeters { get; init; }
     public string? SourceHash { get; init; }
+    /// <summary>GPS route, decoded from the FIT file's record messages. Null when the activity has no GPS (e.g. an indoor session).</summary>
+    public List<TrackPoint>? Track { get; init; }
+}
+
+/// <summary>One GPS reading along an activity's route (equivalent of the TS app's TrackPoint tuple).</summary>
+public sealed class TrackPoint
+{
+    public required double Lat { get; init; }
+    public required double Lon { get; init; }
+    public required double ElapsedSeconds { get; init; }
+    public double? HeartRateBpm { get; init; }
+    public double? AltitudeMeters { get; init; }
 }
 
 /// <summary>A single timestamped reading, e.g. steps or heart rate, decoded from a FIT monitoring file.</summary>

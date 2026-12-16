@@ -59,14 +59,19 @@ public partial class MainWindow : Window
     public async void RefreshAll()
     {
         _sidebar.Refresh();
-        if (SelectedDay is { } day && Archive.ListDays().Contains(day))
+        var days = Archive.ListDays().ToList();
+        if (SelectedDay is { } day && days.Contains(day))
             await _dashboard.ShowDayAsync(day);
+        else if (days.Count > 0)
+        {
+            SelectedDay = days[0];
+            _sidebar.Refresh();
+            await _dashboard.ShowDayAsync(days[0]);
+        }
         else
         {
-            SelectedDay = Archive.ListDays().FirstOrDefault();
-            _sidebar.Refresh();
-            if (SelectedDay is { } first) await _dashboard.ShowDayAsync(first);
-            else _dashboard.ShowEmpty();
+            SelectedDay = null;
+            _dashboard.ShowEmpty();
         }
     }
 }

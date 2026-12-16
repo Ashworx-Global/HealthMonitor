@@ -4,9 +4,10 @@ using IOFile = System.IO.File;
 namespace HealthMonitor.Core;
 
 /// <summary>
-/// Writes a tiny synthetic .fit file (one running session + a few monitoring readings) using
-/// Garmin's own FIT encoder. Used by the smoke test and by the MAUI UI's "Import sample data"
-/// action, since this PoC has no real Garmin device or Garmin Connect export to pull from.
+/// Writes a tiny synthetic .fit file (one running session with a GPS loop + a few monitoring
+/// readings) using Garmin's own FIT encoder. Used by the smoke test and by the MAUI/Avalonia
+/// UIs' "Import sample data" action, since this PoC has no real Garmin device or Garmin Connect
+/// export to pull from.
 /// </summary>
 public static class SampleFitGenerator
 {
@@ -38,6 +39,25 @@ public static class SampleFitGenerator
         session.SetTotalCalories(410);
         session.SetTotalAscent(32);
         encoder.Write(session);
+
+        // A short out-and-back loop near Hyde Park, London, with heart rate ramping up then
+        // easing off, so RouteMapView has something to colour by effort.
+        const double startLat = 51.5073, startLon = -0.1657;
+        const int pointCount = 24;
+        for (var i = 0; i < pointCount; i++)
+        {
+            var t = i / (double)(pointCount - 1);
+            var angle = t * 2 * Math.PI;
+            var record = new RecordMesg();
+            record.SetTimestamp(new Dynastream.Fit.DateTime(startTime.GetDateTime().AddSeconds(i * 75)));
+            record.SetPositionLat((int)((startLat + 0.01 * Math.Sin(angle)) * (1L << 31) / 180.0));
+            record.SetPositionLong((int)((startLon + 0.012 * (1 - Math.Cos(angle))) * (1L << 31) / 180.0));
+            record.SetEnhancedAltitude((float)(35 + 8 * Math.Sin(angle * 2)));
+            // Ramp effort up through the first half of the loop, then ease back off.
+            var effort = t < 0.5 ? t * 2 : (1 - t) * 2;
+            record.SetHeartRate((byte)(125 + effort * 45));
+            encoder.Write(record);
+        }
 
         for (var i = 0; i < 3; i++)
         {

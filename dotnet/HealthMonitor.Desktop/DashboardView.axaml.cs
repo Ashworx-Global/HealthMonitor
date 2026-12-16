@@ -9,10 +9,10 @@ namespace HealthMonitor.Desktop;
 
 /// <summary>
 /// The content pane — the Avalonia equivalent of the real app's topbar + DayJournal
-/// (src/renderer/App.tsx's Dashboard, src/renderer/components/DayJournal.tsx). Its "Summary"
-/// and "Activities &amp; data" tabs match the real app's two tabs of the same name; the real
-/// app's third tab (Map &amp; AI insights — route map, Hevy workouts, AI commentary) isn't built
-/// yet, see README "Known gaps".
+/// (src/renderer/App.tsx's Dashboard, src/renderer/components/DayJournal.tsx). "Summary" and
+/// "Activities &amp; data" match the real app's tabs of the same name; "Map" is a scoped-down
+/// version of the real app's "Map &amp; AI insights" (route map via <see cref="RouteMapView"/>,
+/// no AI commentary — AI is out of scope for this whole PoC, no Hevy workouts tab either yet).
 /// </summary>
 public partial class DashboardView : UserControl
 {
@@ -27,8 +27,9 @@ public partial class DashboardView : UserControl
         SettingsButton.Click += (_, _) => _owner.OpenSettings();
         RefreshButton.Click += (_, _) => _owner.RefreshAll();
         ImportSampleButton.Click += OnImportSampleClicked;
-        SummaryTabButton.Click += (_, _) => SelectTab(summary: true);
-        DetailsTabButton.Click += (_, _) => SelectTab(summary: false);
+        SummaryTabButton.Click += (_, _) => SelectTab(0);
+        DetailsTabButton.Click += (_, _) => SelectTab(1);
+        MapTabButton.Click += (_, _) => SelectTab(2);
 
         StartCompanionServer();
         ShowEmpty();
@@ -101,7 +102,7 @@ public partial class DashboardView : UserControl
 
         EmptyDayBorder.IsVisible = false;
         DayContent.IsVisible = true;
-        SelectTab(summary: true);
+        SelectTab(0);
 
         SummaryText.Text = data.Activities.Count == 0 && data.Health.Count == 0 && data.CompanionEntries.Count == 0
             ? "No summary saved for this day yet."
@@ -127,14 +128,35 @@ public partial class DashboardView : UserControl
             $"{c.LoggedAt.LocalDateTime:t}" + (c.Device is not null ? $" · from {c.Device}" : "") +
                 (c.Notes is not null ? $" · {c.Notes}" : ""))).ToList();
         NoCompanionLabel.IsVisible = data.CompanionEntries.Count == 0;
+
+        var routed = data.Activities.Where(a => a.Track is { Count: > 1 }).ToList();
+        MapTabButton.Content = routed.Count > 0 ? $"Map ({routed.Count})" : "Map";
+        MapTabPanel.ItemsSource = routed.Count > 0
+            ? routed.Select(a => (object)new RouteMapView(a)).ToList()
+            : [MakeEmptyMapNotice()];
     }
 
-    private void SelectTab(bool summary)
+    private Border MakeEmptyMapNotice() => new()
     {
-        SummaryTabButton.Classes.Set("active", summary);
-        DetailsTabButton.Classes.Set("active", !summary);
-        SummaryTabPanel.IsVisible = summary;
-        DetailsTabPanel.IsVisible = !summary;
+        Classes = { "hm-empty-chart" },
+        Height = 185,
+        Child = new TextBlock
+        {
+            Text = "No GPS route on this day. Outdoor activities recorded with GPS show their route here; pool swims and indoor sessions have none.",
+            Foreground = this.FindResource("HmMuted") as IBrush, FontSize = 13, TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+            TextAlignment = Avalonia.Media.TextAlignment.Center, Margin = new Avalonia.Thickness(25),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        },
+    };
+
+    private void SelectTab(int index)
+    {
+        SummaryTabButton.Classes.Set("active", index == 0);
+        DetailsTabButton.Classes.Set("active", index == 1);
+        MapTabButton.Classes.Set("active", index == 2);
+        SummaryTabPanel.IsVisible = index == 0;
+        DetailsTabPanel.IsVisible = index == 1;
+        MapTabPanel.IsVisible = index == 2;
     }
 
     private Border MakeBadge(string sport) => new()

@@ -245,4 +245,18 @@
   <Style Selector="Border.hm-theme-option.selected">
     <Setter Property="BorderBrush" Value="{StaticResource HmVital}" />
   </Style>
+
+  <!-- RouteMap: .route-map / .route-stats -->
+  <Style Selector="Border.hm-route-map">
+    <Setter Property="Background" Value="{StaticResource HmSunken}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="Height" Value="320" />
+  </Style>
+  <Style Selector="CheckBox.hm-check">
+    <Setter Property="Foreground" Value="{StaticResource HmMuted}" />
+    <Setter Property="FontSize" Value="11" />
+  </Style>
 </Styles>

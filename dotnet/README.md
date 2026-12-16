@@ -149,8 +149,9 @@ any dev box without a display, device or emulator.
 | Local-first day archive (`day.json` per day) | ✅ | ✅ |
 | FIT import (sessions) | ✅ | ✅ (via Garmin's official SDK) |
 | FIT import (daily monitoring: steps/calories/HR) | ✅ | ✅ |
-| FIT import (GPS tracks, sleep, stress) | ✅ | ❌ out of scope |
-| Day list / day detail UI | ✅ (calendar + journal) | MAUI: ✅ simple list + detail, no calendar widget. Desktop (Avalonia): ✅ calendar sidebar + tabbed daily journal restyled to match the real app (see "Visual/feature parity" below); no map/charts/trends/settings yet |
+| FIT import (GPS tracks) | ✅ | ✅ lat/lon/heart-rate/altitude per point, Desktop (Avalonia) only — see "Visual/feature parity" below. MAUI doesn't surface it. |
+| FIT import (sleep, stress) | ✅ | ❌ out of scope |
+| Day list / day detail UI | ✅ (calendar + journal) | MAUI: ✅ simple list + detail, no calendar widget. Desktop (Avalonia): ✅ calendar sidebar + tabbed daily journal restyled to match the real app, now with a route-map tab (see "Visual/feature parity" below) |
 | Phone companion sync (workouts/nutrition → desktop) | ✅ (paired, token-authed, discovery) | ✅ for one workout entry type, **no pairing/auth** — anyone on the LAN who has the IP can post; verified end-to-end on an Android emulator (phone app → HTTP → desktop archive) |
 | Hevy gym-log sync | ✅ | ❌ out of scope |
 | AI commentary (OpenRouter) | ✅ | ❌ out of scope |
@@ -261,9 +262,33 @@ guessing:
   would be pure non-functional UI chrome. Opened via a new "⚙ Settings" button in the topbar's
   header-actions, as a modal overlay matching `.modal-backdrop`/`.settings-dialog`.
 
+- **`RouteMapView`** is the equivalent of `RouteMap.tsx` + `heartColors.ts`, as a new "Map" tab
+  alongside Summary/Activities & data (shown only on days with a GPS-bearing activity; count
+  badge like "Map (1)"). To get here, `HealthMonitor.Core` itself gained GPS support: `FitImporter`
+  now decodes `RecordMesg` (lat/lon as semicircle→degree conversion, heart rate, altitude) and
+  attaches each session's track points to its `Activity.Track`, and `SampleFitGenerator` emits a
+  synthetic 24-point GPS loop with a heart-rate ramp so there's real data to render. The view
+  itself: a plotted route (lat/lon projected to canvas pixels with a longitude/cos-latitude
+  correction so the shape isn't stretched), a "Colour by heart rate" toggle, start/finish ring
+  markers, and a 5-stop blue→cyan→yellow→orange→red gradient legend — `heartColor`/`heartRange`
+  (5th/95th-percentile based, so one spike doesn't flatten the scale) ported faithfully from
+  `heartColors.ts`. Two things are adapted rather than reproduced as-is, both called out in the
+  UI itself:
+  - **No OpenStreetMap tile background.** The real app pans/zooms over live-fetched map tiles;
+    that needs a network-dependent tiling engine this offline-first PoC doesn't have, so the
+    route is drawn on a plain dark canvas instead.
+  - **No pan/zoom, so no "zoom in for per-point detail."** The real app only shows individual
+    GPS-point markers past a zoom threshold; since this PoC's map has no zoom interaction at all,
+    it always renders per-point coloured dots on top of the line, with a note explaining the
+    adaptation rather than silently dropping the feature.
+  Verified on screen: imported sample day's Map tab shows the full coloured loop, legend and
+  stats correctly. (Also fixed in passing: `MainWindow.RefreshAll()` used
+  `Archive.ListDays().FirstOrDefault()` on an empty archive, which returns `0001-01-01` rather
+  than null since `DateOnly` is a struct — surfaced as a broken empty-state day heading when
+  testing against a freshly emptied archive; now checks `Count > 0` first.)
+
 **What's deliberately deferred to later passes** (priority order given alongside the restyle
 ask — not done yet, tracked here so "parity" doesn't silently mean "the easy 20%"):
-- `RouteMap` (including the cycling heart-rate-zoom detail feature).
 - `HevySection` (strength-training workout display).
 - The light/system theme switcher actually switching the palette (currently layout-only).
 - Settings persistence (`ArchiveConfig` equivalent) and the AI/Google Drive/Hevy/Nutrition tabs
