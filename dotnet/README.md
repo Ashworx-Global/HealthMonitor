@@ -33,10 +33,12 @@ below).
   `OnAppearing` and shows the address phones should sync to.
 - **`HealthMonitor.Desktop`** — the Avalonia desktop UI shell (Windows/Linux/macOS), added to
   compare against MAUI on the one platform (Linux) where MAUI can't even produce a desktop
-  target here. Same screens as the MAUI app — `DayListView` (import button + companion-server
-  status + day list) and `DayDetailView` (activities/health/companion entries) — built as plain
-  `UserControl`s swapped into a single `MainWindow`'s content, with hand-written code-behind
-  (no MVVM framework) to mirror the MAUI project's style. See "MAUI vs. Avalonia" below.
+  target here. Restyled (see "Visual/feature parity with the real app" below) to match the real
+  Electron app's two-pane layout instead of a generic list+detail PoC screen: a persistent
+  `SidebarView` (month calendar, equivalent of `CalendarNav.tsx`) beside a `DashboardView`
+  (topbar + tabbed daily journal, equivalent of `App.tsx`'s `Dashboard` + `DayJournal.tsx`),
+  both plain `UserControl`s with hand-written code-behind (no MVVM framework), wired together by
+  `MainWindow`. See "MAUI vs. Avalonia" below for the two-project rationale.
 - **`HealthMonitor.Companion`** — the Android phone helper app (plain `dotnet new android`,
   not MAUI, since it's a one-screen utility). One screen: type in the desktop's `ip:port`,
   tap "Sync workout to desktop", which `POST`s a `CompanionSyncRequest` (shared DTO from
@@ -148,7 +150,7 @@ any dev box without a display, device or emulator.
 | FIT import (sessions) | ✅ | ✅ (via Garmin's official SDK) |
 | FIT import (daily monitoring: steps/calories/HR) | ✅ | ✅ |
 | FIT import (GPS tracks, sleep, stress) | ✅ | ❌ out of scope |
-| Day list / day detail UI | ✅ (calendar + journal) | ✅ on both Android (MAUI) and desktop (Avalonia); simple list + detail, no calendar widget, no map |
+| Day list / day detail UI | ✅ (calendar + journal) | MAUI: ✅ simple list + detail, no calendar widget. Desktop (Avalonia): ✅ calendar sidebar + tabbed daily journal restyled to match the real app (see "Visual/feature parity" below); no map/charts/trends/settings yet |
 | Phone companion sync (workouts/nutrition → desktop) | ✅ (paired, token-authed, discovery) | ✅ for one workout entry type, **no pairing/auth** — anyone on the LAN who has the IP can post; verified end-to-end on an Android emulator (phone app → HTTP → desktop archive) |
 | Hevy gym-log sync | ✅ | ❌ out of scope |
 | AI commentary (OpenRouter) | ✅ | ❌ out of scope |
@@ -200,6 +202,50 @@ both UIs in this repo are under 200 lines of code-behind each. The alternative w
 **Uno Platform**, which (unlike Avalonia) targets desktop *and* mobile *and* WebAssembly from
 one XAML dialect — untested in this PoC, but worth a spike before committing to the two-project
 split if a single UI codebase matters more than using each framework for what it's strongest at.
+
+## Visual/feature parity with the real app
+
+`HealthMonitor.Desktop` originally looked nothing like the real Electron/React app — default
+Avalonia Fluent styling over a generic day-list/day-detail layout. This is an incremental pass at
+closing that gap, reading the real app's own renderer (`src/renderer/`) as the spec rather than
+guessing:
+
+- **Color/spacing/typography tokens** (`Theme.axaml`) lifted directly from
+  `src/renderer/theme.css`'s dark palette (`--hm-ground`, `--hm-surface`, `--hm-vital`'s teal
+  accent, the 8/12/16/20px radius scale, etc.) — PascalCased, `hm-` prefix dropped, as
+  `SolidColorBrush` resources. The real app's self-hosted fonts (Manrope/Inter/JetBrains Mono,
+  `src/renderer/assets/fonts/*.woff2`) aren't bundled for Avalonia yet, so this PoC falls back to
+  the platform's default sans-serif/monospace — the single biggest remaining visual gap from the
+  real app's look.
+- **Control styling** (`HmControlStyles.axaml`) overrides Fluent2's own button chrome (including
+  its `:pointerover`/`:pressed` states, which otherwise paint over an explicit `Background`
+  setter with their own) rather than fighting it, matching `.hm-button`/`.secondary-button`/
+  `.tab`/`.calendar-day` etc. from `styles.css`.
+- **`SidebarView`** is the equivalent of `CalendarNav.tsx`: a 7-column, Monday-first month
+  calendar, days with archived data highlighted (a plain dot — no sport-icon set yet, unlike the
+  real `SportIcon` component), the selected day picked out, month navigation clamped to the
+  archive's actual date range, brand mark + wordmark, "OWNED BY YOU" footer — same structure and
+  interaction as the real component, simplified only where sport icons/activity-count styling
+  would be (icons are TODO).
+- **`DashboardView`** is the equivalent of `App.tsx`'s `Dashboard` topbar plus `DayJournal.tsx`:
+  eyebrow/h1/lede header, status pills, a "Daily journal" panel with the real app's two simpler
+  tabs (**Summary**, **Activities & data**) — its third tab (**Map & AI insights**: route map,
+  Hevy workouts, AI commentary) isn't built yet, see below.
+- Verified on screen: calendar day selection re-renders the journal panel, tab switching works,
+  import still works end-to-end into the new layout. Screenshots in the side-session notes this
+  work was reported through.
+
+**What's deliberately deferred to later passes** (priority order given alongside the restyle
+ask — not done yet, tracked here so "parity" doesn't silently mean "the easy 20%"):
+- Real charts (`DailyCharts`/`HealthChart`/`ActivityChart`) — currently a plain text summary of
+  reading counts, not a rendered chart; would need a charting library added to the project.
+- `Trends` (archive-wide trends panel).
+- `SettingsDialog` (theme switcher, companion pairing, nutrition settings, model picker).
+- `RouteMap` (including the cycling heart-rate-zoom detail feature).
+- `HevySection` (strength-training workout display).
+- The light/system theme switcher — this PoC hardcodes the dark palette only.
+- Medical records / monthly summary (PR #5) — explicitly out of scope per the ask, since that
+  feature isn't merged to `main` yet.
 
 ## Known gaps / blockers in this environment
 

@@ -1,0 +1,190 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Button variants matching the real app's .hm-button / .import-button / .settings-button /
+       .secondary-button / .tab classes (src/renderer/styles.css) — overriding Fluent2's default
+       chrome rather than fighting it. -->
+  <Style Selector="Button.hm-vital">
+    <Setter Property="Background" Value="{StaticResource HmVital}" />
+    <Setter Property="Foreground" Value="{StaticResource HmOnVital}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="20,13" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.hm-vital:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmVitalHover}" />
+  </Style>
+
+  <Style Selector="Button.hm-secondary">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource HmText2}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLineStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.hm-secondary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmHover}" />
+  </Style>
+
+  <Style Selector="Button.hm-tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource HmMuted}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="16,10" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="Button.hm-tab.active">
+    <Setter Property="Foreground" Value="{StaticResource HmText}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmVital}" />
+  </Style>
+  <!-- Fluent2's own :pointerover/:pressed states paint the ContentPresenter's background
+       regardless of the Background setters above, unless overridden here too. -->
+  <Style Selector="Button.hm-tab:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.hm-tab:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- Calendar day cell: mirrors .calendar-day / .has-data / .has-activity / .selected -->
+  <Style Selector="Button.hm-day">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource HmLineStrong}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.hm-day.has-data">
+    <Setter Property="Background" Value="{StaticResource HmRaised}" />
+    <Setter Property="Foreground" Value="{StaticResource HmText2}" />
+  </Style>
+  <Style Selector="Button.hm-day.has-activity">
+    <Setter Property="Background" Value="{StaticResource HmVitalSoft}" />
+    <Setter Property="Foreground" Value="{StaticResource HmText}" />
+  </Style>
+  <Style Selector="Button.hm-day.selected">
+    <Setter Property="Background" Value="{StaticResource HmVital}" />
+    <Setter Property="Foreground" Value="{StaticResource HmOnVital}" />
+  </Style>
+  <Style Selector="Button.hm-day:pointerover /template/ ContentPresenter, Button.hm-day:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.hm-day.has-data:pointerover /template/ ContentPresenter, Button.hm-day.has-data:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmRaised}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLineStrong}" />
+  </Style>
+  <Style Selector="Button.hm-day.has-activity:pointerover /template/ ContentPresenter, Button.hm-day.has-activity:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmVitalSoft}" />
+  </Style>
+  <Style Selector="Button.hm-day.selected:pointerover /template/ ContentPresenter, Button.hm-day.selected:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmVital}" />
+  </Style>
+
+  <Style Selector="Button.hm-nav">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Background" Value="{StaticResource HmRaised}" />
+    <Setter Property="Foreground" Value="{StaticResource HmText2}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="Button.hm-nav:pointerover /template/ ContentPresenter, Button.hm-nav:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmHover}" />
+  </Style>
+
+  <!-- Text styles: .sidebar-label / .eyebrow / .section-kicker, h1, .lede, .subtle, .daily-columns h3 -->
+  <Style Selector="TextBlock.hm-weekday">
+    <Setter Property="FontSize" Value="9" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource HmSubtle}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+  </Style>
+  <Style Selector="TextBlock.hm-kicker">
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource HmVital}" />
+  </Style>
+  <Style Selector="TextBlock.hm-h1">
+    <Setter Property="FontFamily" Value="{StaticResource FontDisplay}" />
+    <Setter Property="FontSize" Value="40" />
+    <Setter Property="FontWeight" Value="Black" />
+    <Setter Property="Foreground" Value="{StaticResource HmText}" />
+  </Style>
+  <Style Selector="TextBlock.hm-h2">
+    <Setter Property="FontFamily" Value="{StaticResource FontDisplay}" />
+    <Setter Property="FontSize" Value="21" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource HmText}" />
+  </Style>
+  <Style Selector="TextBlock.hm-lede">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{StaticResource HmMuted}" />
+  </Style>
+  <Style Selector="TextBlock.hm-subtle">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{StaticResource HmMuted}" />
+  </Style>
+  <Style Selector="TextBlock.hm-section-label">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource HmMuted}" />
+  </Style>
+  <Style Selector="TextBlock.hm-sidebar-label">
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource HmSubtle}" />
+    <Setter Property="Margin" Value="12,0,0,13" />
+  </Style>
+
+  <!-- Pills: .pill / .pill.muted -->
+  <Style Selector="Border.hm-pill">
+    <Setter Property="Background" Value="{StaticResource HmVitalSoft}" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Padding" Value="11,7" />
+  </Style>
+  <Style Selector="Border.hm-pill TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource HmVitalText}" />
+    <Setter Property="FontSize" Value="11" />
+  </Style>
+  <Style Selector="Border.hm-pill.muted">
+    <Setter Property="Background" Value="{StaticResource HmRaised}" />
+  </Style>
+  <Style Selector="Border.hm-pill.muted TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource HmMuted}" />
+  </Style>
+
+  <!-- Card / panel: .panel / .metric-card / .activity-entry -->
+  <Style Selector="Border.hm-panel">
+    <Setter Property="Background" Value="{StaticResource HmSurface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="24" />
+  </Style>
+  <Style Selector="Border.hm-entry">
+    <Setter Property="Background" Value="{StaticResource HmRaised}" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="13,10" />
+  </Style>
+  <Style Selector="Border.hm-sunken">
+    <Setter Property="Background" Value="{StaticResource HmSunken}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="18,14" />
+  </Style>
+</Styles>

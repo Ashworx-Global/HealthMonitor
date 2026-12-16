@@ -5,14 +5,19 @@ using HealthMonitor.Core;
 namespace HealthMonitor.Desktop;
 
 /// <summary>
-/// Single-window shell swapping its content between the day list and day detail views — the
-/// Avalonia equivalent of the MAUI project's Shell + two ContentPages, deliberately simpler
-/// since this PoC doesn't need multi-page back-stack navigation to make its point.
+/// Shell for the restyled PoC: a persistent calendar sidebar (<see cref="SidebarView"/>, the
+/// Avalonia equivalent of the real app's CalendarNav) beside a scrolling content area
+/// (<see cref="DashboardView"/>, equivalent of its Dashboard/DayJournal) — matching the real
+/// Electron app's two-pane layout instead of MAUI-Shell-style page navigation.
 /// </summary>
 public partial class MainWindow : Window
 {
     public ArchiveStore Archive { get; }
     public CompanionServer Companion { get; }
+    public DateOnly? SelectedDay { get; private set; }
+
+    private readonly SidebarView _sidebar;
+    private readonly DashboardView _dashboard;
 
     public MainWindow()
     {
@@ -23,10 +28,33 @@ public partial class MainWindow : Window
         Archive = new ArchiveStore(archiveRoot);
         Companion = new CompanionServer(Archive);
 
-        ShowDayList();
+        _sidebar = new SidebarView(this);
+        _dashboard = new DashboardView(this);
+        SidebarHost.Content = _sidebar;
+        ContentHost.Content = _dashboard;
+        RefreshAll();
     }
 
-    public void ShowDayList() => Root.Content = new DayListView(this);
+    /// <summary>Selects a day: the sidebar highlights it, the dashboard loads its journal.</summary>
+    public async void SelectDay(DateOnly day)
+    {
+        SelectedDay = day;
+        _sidebar.Refresh();
+        await _dashboard.ShowDayAsync(day);
+    }
 
-    public void ShowDayDetail(DateOnly day) => Root.Content = new DayDetailView(this, day);
+    /// <summary>Re-reads the archive's day list and refreshes whichever day is selected.</summary>
+    public async void RefreshAll()
+    {
+        _sidebar.Refresh();
+        if (SelectedDay is { } day && Archive.ListDays().Contains(day))
+            await _dashboard.ShowDayAsync(day);
+        else
+        {
+            SelectedDay = Archive.ListDays().FirstOrDefault();
+            _sidebar.Refresh();
+            if (SelectedDay is { } first) await _dashboard.ShowDayAsync(first);
+            else _dashboard.ShowEmpty();
+        }
+    }
 }

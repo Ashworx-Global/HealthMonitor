@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HealthMonitor.Desktop.SidebarView">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="18,32,18,22">
+        <!-- .logo -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="11" Margin="12,0,0,40">
+            <Border Width="28" Height="28" CornerRadius="6" Background="{StaticResource HmVitalSoft}">
+                <TextBlock Text="♥" Foreground="{StaticResource HmVital}" FontWeight="Bold" FontSize="16"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource FontDisplay}" FontWeight="Black" FontSize="20">
+                <Run Text="Health" Foreground="{StaticResource HmText}" />
+                <Run Text="Monitor" Foreground="{StaticResource HmMuted}" FontWeight="Normal" />
+            </TextBlock>
+        </StackPanel>
+
+        <!-- .sidebar-label -->
+        <TextBlock Grid.Row="1" Classes="hm-sidebar-label" Text="YOUR CALENDAR" />
+
+        <!-- .calendar -->
+        <StackPanel Grid.Row="2" Spacing="10">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0">
+                <Button Name="PrevButton" Grid.Column="0" Classes="hm-nav" Content="‹" />
+                <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                    <TextBlock Name="MonthLabel" FontFamily="{StaticResource FontDisplay}" FontWeight="Bold"
+                               FontSize="13.5" Foreground="{StaticResource HmText}" HorizontalAlignment="Center" />
+                    <TextBlock Name="SubLabel" FontSize="10" Foreground="{StaticResource HmSubtle}"
+                               HorizontalAlignment="Center" Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Name="NextButton" Grid.Column="2" Classes="hm-nav" Content="›" />
+            </Grid>
+            <UniformGrid Name="CalendarGrid" Columns="7" Margin="4,0" />
+            <TextBlock Name="EmptyLabel" Classes="hm-subtle" TextWrapping="Wrap" Margin="13,0"
+                       Text="Days appear here after your first import." IsVisible="False" />
+        </StackPanel>
+
+        <!-- .sidebar-foot -->
+        <StackPanel Grid.Row="4" Spacing="8" Margin="12,22,12,0">
+            <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,22,0,0">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Ellipse Width="7" Height="7" Fill="{StaticResource HmVital}" />
+                        <TextBlock Text="OWNED BY YOU" FontSize="10" FontWeight="Bold"
+                                   Foreground="{StaticResource HmVital}" />
+                    </StackPanel>
+                    <TextBlock Text="Files live in your archive folder." FontSize="11"
+                               Foreground="{StaticResource HmSubtle}" TextWrapping="Wrap" />
+                    <TextBlock Name="ArchiveRootLabel" FontSize="10" Foreground="{StaticResource HmSubtle}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</UserControl>

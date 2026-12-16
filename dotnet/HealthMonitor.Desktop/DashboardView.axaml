@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HealthMonitor.Desktop.DashboardView">
+    <StackPanel Spacing="0">
+        <!-- .topbar -->
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0">
+                <TextBlock Classes="hm-kicker" Text="PERSONAL HEALTH ARCHIVE · OVERVIEW" />
+                <TextBlock Classes="hm-h1" Margin="0,11,0,7">
+                    <Run Text="Your data, your story" /><Run Text="." Foreground="{StaticResource HmVital}" />
+                </TextBlock>
+                <TextBlock Classes="hm-lede" TextWrapping="Wrap" MaxWidth="560"
+                           Text="Everything your watch, your phone and your gym log recorded, kept on your own disk." />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="9" VerticalAlignment="Top">
+                <Button Name="RefreshButton" Classes="hm-secondary" Content="Refresh" />
+                <Button Name="ImportSampleButton" Classes="hm-vital" Content="Import sample FIT" />
+            </StackPanel>
+        </Grid>
+
+        <!-- .status-row -->
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,35,0,25">
+            <Border Classes="hm-pill"><TextBlock Name="ArchiveStatusLabel" /></Border>
+            <Border Classes="hm-pill muted"><TextBlock Name="CompanionStatusLabel" /></Border>
+        </StackPanel>
+        <TextBlock Name="ArchiveRootLabel" Classes="hm-subtle" Margin="0,0,0,25" TextWrapping="Wrap" />
+
+        <!-- .panel.daily-panel -->
+        <Border Classes="hm-panel">
+            <StackPanel Spacing="0">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,17">
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Classes="hm-kicker" Text="DAILY JOURNAL" />
+                        <TextBlock Name="DayHeading" Classes="hm-h2" Margin="0,7,0,0"
+                                   Text="Select a day in the calendar" />
+                    </StackPanel>
+                    <ItemsControl Name="DayBadges" Grid.Column="1" VerticalAlignment="Bottom">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </Grid>
+
+                <Border Name="EmptyDayBorder" Height="185" CornerRadius="8" BorderThickness="1"
+                        BorderBrush="{StaticResource HmLine}">
+                    <TextBlock Text="Pick a day in the calendar to see its readings." Classes="hm-subtle"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Name="DayContent" IsVisible="False" Spacing="0">
+                    <!-- .tabs -->
+                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,18">
+                        <Button Name="SummaryTabButton" Classes="hm-tab active" Content="Summary" />
+                        <Button Name="DetailsTabButton" Classes="hm-tab" Content="Activities &amp; data" />
+                    </StackPanel>
+
+                    <!-- Summary tab -->
+                    <Border Name="SummaryTabPanel" Classes="hm-sunken" IsVisible="True">
+                        <TextBlock Name="SummaryText" Classes="hm-subtle" TextWrapping="Wrap" FontSize="13" />
+                    </Border>
+
+                    <!-- Activities &amp; data tab -->
+                    <Grid Name="DetailsTabPanel" ColumnDefinitions="1*,1*" IsVisible="False">
+                        <StackPanel Grid.Column="0" Margin="0,0,13,0" Spacing="6">
+                            <TextBlock Text="RECORDED ON THIS DAY" Classes="hm-section-label" Margin="0,0,0,6" />
+                            <ItemsControl Name="ActivitiesList" />
+                            <TextBlock Name="NoActivitiesLabel" Classes="hm-subtle" Text="No activities in these files." />
+                            <TextBlock Text="DATA COVERAGE" Classes="hm-section-label" Margin="0,14,0,6" />
+                            <TextBlock Name="HealthSummaryLabel" Classes="hm-subtle" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="13,0,0,0" Spacing="6">
+                            <TextBlock Text="PHONE COMPANION ENTRIES" Classes="hm-section-label" Margin="0,0,0,6" />
+                            <ItemsControl Name="CompanionList" />
+                            <TextBlock Name="NoCompanionLabel" Classes="hm-subtle" Text="Nothing synced from the phone companion for this day." />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="HealthMonitor — your data never leaves this computer." Classes="hm-subtle"
+                   HorizontalAlignment="Center" Margin="0,28,0,0" />
+    </StackPanel>
+</UserControl>
