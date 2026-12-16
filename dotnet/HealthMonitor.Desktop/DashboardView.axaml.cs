@@ -33,6 +33,8 @@ public partial class DashboardView : UserControl
         ShowEmpty();
     }
 
+    public void RefreshTrends() => TrendsHost.Content = new TrendsView(_owner);
+
     private void StartCompanionServer()
     {
         try
@@ -83,11 +85,13 @@ public partial class DashboardView : UserControl
         DayBadges.ItemsSource = null;
         EmptyDayBorder.IsVisible = true;
         DayContent.IsVisible = false;
+        RefreshTrends();
     }
 
     public async Task ShowDayAsync(DateOnly day)
     {
         ArchiveStatusLabel.Text = "Archive folder ready";
+        RefreshTrends();
         var data = await _owner.Archive.LoadOrCreateAsync(day);
 
         DayHeading.Text = day.ToLongDateString();

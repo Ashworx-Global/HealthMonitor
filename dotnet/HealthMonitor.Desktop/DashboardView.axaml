@@ -78,6 +78,8 @@
             </StackPanel>
         </Border>
 
+        <ContentControl Name="TrendsHost" />
+
         <TextBlock Text="HealthMonitor — your data never leaves this computer." Classes="hm-subtle"
                    HorizontalAlignment="Center" Margin="0,28,0,0" />
     </StackPanel>

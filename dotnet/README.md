@@ -235,15 +235,28 @@ guessing:
   import still works end-to-end into the new layout. Screenshots in the side-session notes this
   work was reported through.
 
+- **`TrendsView`** is the equivalent of `Trends.tsx`: the same four headline metric cards
+  (archived days / total activities / distance recorded / most recent), a two-column row
+  (distance-over-time bar chart + stress readings), and a three-column row (steps bar chart,
+  heart-rate line chart, intensity-minutes). Charts are drawn with plain Avalonia primitives
+  (`Border`-as-bar, `Polyline`+`Ellipse`-as-line) rather than a charting library — genuinely
+  rendered, not placeholder text, but simpler than a real chart component (no axes/gridlines/
+  tooltips, and point spacing doesn't stretch to fill the panel's full width yet). Stress and
+  intensity minutes always show the real app's own "no verified data" empty-chart state in this
+  PoC, because `HealthMonitor.Core`'s FIT importer doesn't decode those kinds yet (steps,
+  active calories and heart rate only) — that's honest behavior parity, not a bug in this view.
+  (Separately noticed, not fixed here since out of scope for a restyle: the sample FIT generator
+  sets a steps field that the importer isn't actually picking up, so the Steps chart also shows
+  empty even though it's wired to real data — worth a look in `HealthMonitor.Core` sometime.)
+
 **What's deliberately deferred to later passes** (priority order given alongside the restyle
 ask — not done yet, tracked here so "parity" doesn't silently mean "the easy 20%"):
-- Real charts (`DailyCharts`/`HealthChart`/`ActivityChart`) — currently a plain text summary of
-  reading counts, not a rendered chart; would need a charting library added to the project.
-- `Trends` (archive-wide trends panel).
 - `SettingsDialog` (theme switcher, companion pairing, nutrition settings, model picker).
 - `RouteMap` (including the cycling heart-rate-zoom detail feature).
 - `HevySection` (strength-training workout display).
 - The light/system theme switcher — this PoC hardcodes the dark palette only.
+- A real charting library (axes, gridlines, tooltips, proper responsive spacing) in place of
+  `TrendsView`'s hand-drawn primitives.
 - Medical records / monthly summary (PR #5) — explicitly out of scope per the ask, since that
   feature isn't merged to `main` yet.
 

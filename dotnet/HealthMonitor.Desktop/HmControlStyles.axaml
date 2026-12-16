@@ -187,4 +187,20 @@
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="18,14" />
   </Style>
+
+  <!-- Trends: .metric-card / .empty-chart -->
+  <Style Selector="Border.hm-metric-card">
+    <Setter Property="Background" Value="{StaticResource HmSurface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="21,18" />
+    <Setter Property="MinHeight" Value="110" />
+  </Style>
+  <Style Selector="Border.hm-empty-chart">
+    <Setter Property="Height" Value="150" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+  </Style>
 </Styles>
