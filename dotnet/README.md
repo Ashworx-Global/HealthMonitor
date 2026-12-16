@@ -169,7 +169,24 @@ were needed for Avalonia, confirming it really has no UI dependency.
 | **Actually seen rendering on screen in this environment** | **Yes** — once an AVD was installed and booted (see "Running on an Android emulator" above), the MAUI app's day-list and day-detail screens were confirmed on screen via `adb exec-out screencap`, including a full import → day-list → day-detail click-through | **Yes** — `dotnet run --project HealthMonitor.Desktop` opened a real window titled "Health Monitor (Avalonia PoC)" on this box's X display; screenshotted and confirmed the archive root, companion-server address and import/refresh buttons all rendered correctly |
 | UI framework style | XAML + Shell routing (`ShellContent`, `GoToAsync`, `[QueryProperty]`) resolved through DI (`MauiProgram`'s `IServiceProvider`) | XAML (AXAML) + a single `MainWindow` swapping its `ContentControl` between two `UserControl`s, wired by hand in code-behind — no router, no DI container needed for something this small |
 | Platform-specific code needed for this PoC's screens | None beyond the template's `Platforms/` folders (untouched) | None — `app.manifest` only |
-| Confirmed quirk | Shell's `Items[0].Items[0].Items[0]` 3-level indexing to reach the root `ShellContent` from code | XAML compiler needs an explicit `DataType=` on each `DataTemplate` for compiled bindings to resolve (`AVLN2000` otherwise); no built-in `DisplayAlert`-style dialog API (used a `Console.WriteLine` stand-in for this PoC) |
+| Confirmed quirk | Shell's `Items[0].Items[0].Items[0]` 3-level indexing to reach the root `ShellContent` from code | XAML compiler needs an explicit `DataType=` on each `DataTemplate` for compiled bindings to resolve (`AVLN2000` otherwise); no built-in `DisplayAlert`-style dialog API (used a `Console.WriteLine` stand-in for this PoC); **a sync-over-async deadlock** — see below — that only showed up once the archive had a day to summarize |
+
+**A deadlock that only appears once there's data.** On the first ever run (empty archive) the
+window showed fine; on a second run, with a day already archived, it silently stopped showing at
+all — created an X11 window (visible to `xwininfo`) that never got mapped on screen or picked up
+by the window manager, with no exception or console output (`.LogToTrace()`'s output needs an
+explicit `Trace` listener to go anywhere, so nothing surfaced by default). Root cause: `DayListView`
+summarized each archived day by blocking synchronously on an async load
+(`LoadOrCreateAsync(day).GetAwaiter().GetResult()`), on the UI thread, during the window's own
+construction — a classic sync-over-async deadlock, since that async file read genuinely yields on
+this runtime and its continuation needs to resume back on the very UI thread that's blocked
+waiting for it. With an empty archive, `Summarize` is simply never called, so the deadlock never
+triggers — which is why the very first run looked fine. Fixed by making `Reload()`/`Summarize()`
+properly `async`/`await` instead of blocking (`DayDetailView` already did this correctly, which is
+why only the day-list screen was affected). A red herring along the way: Avalonia's GLX backend
+logs `Renderer 'llvmpipe' is blacklisted` on this box (its only GL renderer is Mesa's software
+rasterizer) — that looked like a plausible cause of the same symptom, but turned out to be benign;
+Avalonia already falls back to its own software rendering path without needing to be told to.
 
 **Recommendation:** split the UI the same way this PoC now does — **Avalonia for desktop
 (Windows/Linux/macOS), MAUI for mobile (Android/iOS)** — rather than trying to force one

@@ -88,17 +88,22 @@ public partial class DayListView : UserControl
         return Task.CompletedTask;
     }
 
-    private void Reload()
+    private async void Reload()
     {
-        var items = _owner.Archive.ListDays()
-            .Select(day => new DayListItem { Day = day, Summary = Summarize(day) })
-            .ToList();
+        // Blocking on LoadOrCreateAsync synchronously here (GetAwaiter().GetResult()) deadlocks
+        // once there's at least one day to summarize: this runs on the UI thread, and on Linux's
+        // async file I/O the read genuinely yields, so its continuation has to be posted back to
+        // the same UI thread via Avalonia's dispatcher SynchronizationContext — which is the
+        // thread currently blocked waiting for it. Must actually await instead.
+        var items = new List<DayListItem>();
+        foreach (var day in _owner.Archive.ListDays())
+            items.Add(new DayListItem { Day = day, Summary = await SummarizeAsync(day) });
         DaysList.ItemsSource = items;
     }
 
-    private string Summarize(DateOnly day)
+    private async Task<string> SummarizeAsync(DateOnly day)
     {
-        var data = _owner.Archive.LoadOrCreateAsync(day).GetAwaiter().GetResult();
+        var data = await _owner.Archive.LoadOrCreateAsync(day);
         return $"{data.Activities.Count} activity, {data.CompanionEntries.Count} companion entr(y/ies)";
     }
 
