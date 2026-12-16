@@ -43,6 +43,18 @@ public partial class MainWindow : Window
         await _dashboard.ShowDayAsync(day);
     }
 
+    public void OpenSettings()
+    {
+        OverlayHost.Content = new SettingsView(this);
+        OverlayHost.IsVisible = true;
+    }
+
+    public void CloseSettings()
+    {
+        OverlayHost.IsVisible = false;
+        OverlayHost.Content = null;
+    }
+
     /// <summary>Re-reads the archive's day list and refreshes whichever day is selected.</summary>
     public async void RefreshAll()
     {

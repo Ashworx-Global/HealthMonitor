@@ -24,6 +24,7 @@ public partial class DashboardView : UserControl
         _owner = owner;
 
         ArchiveRootLabel.Text = $"Archive: {_owner.Archive.ArchiveRoot}";
+        SettingsButton.Click += (_, _) => _owner.OpenSettings();
         RefreshButton.Click += (_, _) => _owner.RefreshAll();
         ImportSampleButton.Click += OnImportSampleClicked;
         SummaryTabButton.Click += (_, _) => SelectTab(summary: true);

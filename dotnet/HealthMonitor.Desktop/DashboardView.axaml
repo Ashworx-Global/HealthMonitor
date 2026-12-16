@@ -13,6 +13,7 @@
                            Text="Everything your watch, your phone and your gym log recorded, kept on your own disk." />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="9" VerticalAlignment="Top">
+                <Button Name="SettingsButton" Classes="hm-secondary" Content="⚙ Settings" />
                 <Button Name="RefreshButton" Classes="hm-secondary" Content="Refresh" />
                 <Button Name="ImportSampleButton" Classes="hm-vital" Content="Import sample FIT" />
             </StackPanel>

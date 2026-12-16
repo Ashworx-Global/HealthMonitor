@@ -203,4 +203,46 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
   </Style>
+
+  <!-- Settings dialog: .modal-backdrop / .settings-dialog / .settings-tab / .theme-option -->
+  <Style Selector="Border.hm-backdrop">
+    <Setter Property="Background" Value="#A0000000" />
+  </Style>
+  <Style Selector="Border.hm-dialog">
+    <Setter Property="Background" Value="{StaticResource HmSurface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLineStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="27" />
+  </Style>
+  <Style Selector="Button.hm-settings-tab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource HmText2}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="13,11" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="Button.hm-settings-tab.active">
+    <Setter Property="Background" Value="{StaticResource HmRaised}" />
+    <Setter Property="Foreground" Value="{StaticResource HmText}" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Button.hm-settings-tab:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmHover}" />
+  </Style>
+  <Style Selector="Button.hm-settings-tab.active:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmRaised}" />
+  </Style>
+  <Style Selector="Border.hm-theme-option">
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Background" Value="{StaticResource HmSunken}" />
+    <Setter Property="Padding" Value="10,10,10,12" />
+  </Style>
+  <Style Selector="Border.hm-theme-option.selected">
+    <Setter Property="BorderBrush" Value="{StaticResource HmVital}" />
+  </Style>
 </Styles>

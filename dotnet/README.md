@@ -249,12 +249,26 @@ guessing:
   sets a steps field that the importer isn't actually picking up, so the Steps chart also shows
   empty even though it's wired to real data — worth a look in `HealthMonitor.Core` sometime.)
 
+- **`SettingsView`** is the equivalent of `SettingsDialog.tsx`, scoped to the two sections this
+  PoC can back with real functionality rather than building six tabs of UI with nothing behind
+  them: **General** (an `Appearance` theme-option grid matching `ThemeSwitcher.tsx`'s layout —
+  Dark is selected and is the only palette this PoC actually implements; System/Light render
+  for visual parity but don't switch anything yet — plus a read-only archive-folder path) and
+  **Phone companion** (the real live `CompanionServer` address/port, rather than faking the real
+  app's pairing-code flow — `CompanionServer` has no pairing concept in this PoC, so the panel
+  says so plainly instead of pretending). AI commentary / Google Drive / Hevy / Nutrition tabs
+  aren't built: this PoC has no settings-persistence layer (`ArchiveConfig`) at all, so those
+  would be pure non-functional UI chrome. Opened via a new "⚙ Settings" button in the topbar's
+  header-actions, as a modal overlay matching `.modal-backdrop`/`.settings-dialog`.
+
 **What's deliberately deferred to later passes** (priority order given alongside the restyle
 ask — not done yet, tracked here so "parity" doesn't silently mean "the easy 20%"):
-- `SettingsDialog` (theme switcher, companion pairing, nutrition settings, model picker).
 - `RouteMap` (including the cycling heart-rate-zoom detail feature).
 - `HevySection` (strength-training workout display).
-- The light/system theme switcher — this PoC hardcodes the dark palette only.
+- The light/system theme switcher actually switching the palette (currently layout-only).
+- Settings persistence (`ArchiveConfig` equivalent) and the AI/Google Drive/Hevy/Nutrition tabs
+  that would need it.
+- Phone pairing (one-time code + per-device bearer token) in `CompanionServer` itself.
 - A real charting library (axes, gridlines, tooltips, proper responsive spacing) in place of
   `TrendsView`'s hand-drawn primitives.
 - Medical records / monthly summary (PR #5) — explicitly out of scope per the ask, since that

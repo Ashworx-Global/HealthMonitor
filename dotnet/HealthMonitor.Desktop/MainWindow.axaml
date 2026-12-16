@@ -4,13 +4,17 @@
         Title="HealthMonitor"
         Width="1180" Height="760"
         Background="{StaticResource HmGround}">
-    <Grid ColumnDefinitions="248,*">
-        <Border Grid.Column="0" Background="{StaticResource HmSurface}"
-                BorderBrush="{StaticResource HmLine}" BorderThickness="0,0,1,0">
-            <ContentControl Name="SidebarHost" />
-        </Border>
-        <ScrollViewer Grid.Column="1">
-            <ContentControl Name="ContentHost" Margin="45,45,45,30" MaxWidth="1200" HorizontalAlignment="Stretch" />
-        </ScrollViewer>
-    </Grid>
+    <Panel>
+        <Grid ColumnDefinitions="248,*">
+            <Border Grid.Column="0" Background="{StaticResource HmSurface}"
+                    BorderBrush="{StaticResource HmLine}" BorderThickness="0,0,1,0">
+                <ContentControl Name="SidebarHost" />
+            </Border>
+            <ScrollViewer Grid.Column="1">
+                <ContentControl Name="ContentHost" Margin="45,45,45,30" MaxWidth="1200" HorizontalAlignment="Stretch" />
+            </ScrollViewer>
+        </Grid>
+        <!-- .modal-backdrop — hosts SettingsView when open -->
+        <ContentControl Name="OverlayHost" IsVisible="False" />
+    </Panel>
 </Window>
