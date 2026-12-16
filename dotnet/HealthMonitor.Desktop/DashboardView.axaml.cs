@@ -12,7 +12,8 @@ namespace HealthMonitor.Desktop;
 /// (src/renderer/App.tsx's Dashboard, src/renderer/components/DayJournal.tsx). "Summary" and
 /// "Activities &amp; data" match the real app's tabs of the same name; "Map" is a scoped-down
 /// version of the real app's "Map &amp; AI insights" (route map via <see cref="RouteMapView"/>,
-/// no AI commentary — AI is out of scope for this whole PoC, no Hevy workouts tab either yet).
+/// or a "Today's lifting" strength-workout summary when there's no route — no AI commentary,
+/// which is out of scope for this whole PoC).
 /// </summary>
 public partial class DashboardView : UserControl
 {
@@ -27,6 +28,7 @@ public partial class DashboardView : UserControl
         SettingsButton.Click += (_, _) => _owner.OpenSettings();
         RefreshButton.Click += (_, _) => _owner.RefreshAll();
         ImportSampleButton.Click += OnImportSampleClicked;
+        ImportSampleHevyButton.Click += OnImportSampleHevyClicked;
         SummaryTabButton.Click += (_, _) => SelectTab(0);
         DetailsTabButton.Click += (_, _) => SelectTab(1);
         MapTabButton.Click += (_, _) => SelectTab(2);
@@ -80,6 +82,22 @@ public partial class DashboardView : UserControl
         }
     }
 
+    private async void OnImportSampleHevyClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try
+        {
+            var day = _owner.SelectedDay ?? DateOnly.FromDateTime(DateTime.Today);
+            var activity = SampleHevyGenerator.CreateSampleWorkout(day);
+            var source = new SourceRef { Sha256 = Guid.NewGuid().ToString("N"), OriginalName = "Sample Hevy workout (synthetic)", Kind = "hevy-sample" };
+            await _owner.Archive.MergeAsync(day, [activity], [], source);
+            _owner.SelectDay(day);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Hevy sample import failed] {ex.Message}");
+        }
+    }
+
     public void ShowEmpty()
     {
         ArchiveStatusLabel.Text = "Archive folder ready";
@@ -110,12 +128,7 @@ public partial class DashboardView : UserControl
               $"{data.Health.Count} health reading(s) decoded, " +
               $"{data.CompanionEntries.Count} entr{(data.CompanionEntries.Count == 1 ? "y" : "ies")} synced from the phone companion.";
 
-        ActivitiesList.ItemsSource = data.Activities.Select(a => MakeEntry(
-            $"{a.Sport} — {a.StartedAt.LocalDateTime:t}",
-            $"{a.DurationSeconds / 60:0} min" +
-                (a.DistanceMeters is { } d ? $" · {d / 1000:0.00} km" : "") +
-                (a.AvgHeartRateBpm is { } hr ? $" · avg HR {hr:0} bpm" : "") +
-                (a.Calories is { } c ? $" · {c:0} kcal" : ""))).ToList();
+        ActivitiesList.ItemsSource = data.Activities.Select(MakeActivityEntry).ToList();
         NoActivitiesLabel.IsVisible = data.Activities.Count == 0;
 
         HealthSummaryLabel.Text = data.Health.Count == 0
@@ -130,10 +143,142 @@ public partial class DashboardView : UserControl
         NoCompanionLabel.IsVisible = data.CompanionEntries.Count == 0;
 
         var routed = data.Activities.Where(a => a.Track is { Count: > 1 }).ToList();
-        MapTabButton.Content = routed.Count > 0 ? $"Map ({routed.Count})" : "Map";
+        var workouts = data.Activities.Where(a => a.Workout is not null).Select(a => a.Workout!).ToList();
+        MapTabButton.Content = routed.Count > 0 ? $"Map ({routed.Count})" : workouts.Count > 0 ? $"Map ({workouts.Count})" : "Map";
         MapTabPanel.ItemsSource = routed.Count > 0
             ? routed.Select(a => (object)new RouteMapView(a)).ToList()
-            : [MakeEmptyMapNotice()];
+            : workouts.Count > 0
+                ? [MakeDayWorkoutsCard(workouts)]
+                : [MakeEmptyMapNotice()];
+    }
+
+    /// <summary>The equivalent of the real app's DayWorkoutsCard: every exercise done on the day,
+    /// totalled across all of its workouts — shown in the Map tab when there's no GPS route.</summary>
+    private Border MakeDayWorkoutsCard(List<StrengthWorkout> workouts)
+    {
+        var totalSets = workouts.Sum(w => w.TotalSets);
+        var totalReps = workouts.Sum(w => w.TotalReps);
+        var totalVolume = workouts.Sum(w => w.VolumeKg);
+        var exercises = workouts.SelectMany(w => w.Exercises).GroupBy(e => e.Title).Select(g => new
+        {
+            Title = g.Key,
+            Sets = g.Sum(e => e.Sets.Count),
+            Reps = g.Sum(e => e.Sets.Sum(s => s.Reps ?? 0)),
+            MaxWeight = g.SelectMany(e => e.Sets).Where(s => s.WeightKg is not null).Select(s => s.WeightKg!.Value).DefaultIfEmpty().Max(),
+            Volume = g.Sum(e => e.Sets.Sum(s => s.WeightKg is { } w && s.Reps is { } r ? w * r : 0)),
+        }).ToList();
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("2*,*,*,*,*"), RowDefinitions = new RowDefinitions(string.Join(",", Enumerable.Repeat("Auto", exercises.Count + 1))) };
+        string[] headers = ["Exercise", "Sets", "Reps", "Top set", "Volume"];
+        for (var col = 0; col < headers.Length; col++)
+            grid.Children.Add(HeaderCell(headers[col], col));
+        for (var row = 0; row < exercises.Count; row++)
+        {
+            var e = exercises[row];
+            grid.Children.Add(Cell(e.Title, 0, row + 1, bold: true));
+            grid.Children.Add(Cell(e.Sets.ToString(), 1, row + 1));
+            grid.Children.Add(Cell(e.Reps > 0 ? e.Reps.ToString() : "—", 2, row + 1));
+            grid.Children.Add(Cell(e.MaxWeight > 0 ? $"{e.MaxWeight:0.#} kg" : "—", 3, row + 1));
+            grid.Children.Add(Cell(e.Volume > 0 ? $"{e.Volume:0,0} kg" : "—", 4, row + 1));
+        }
+
+        return new Border
+        {
+            Classes = { "hm-panel" },
+            Child = new StackPanel
+            {
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Classes = { "hm-kicker" }, Text = "TODAY'S LIFTING" },
+                    new TextBlock
+                    {
+                        FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = this.FindResource("HmText") as IBrush,
+                        Text = $"{workouts.Count} workout{(workouts.Count == 1 ? "" : "s")} · {exercises.Count} exercise{(exercises.Count == 1 ? "" : "s")} · " +
+                               $"{totalSets} sets · {totalReps} reps · {totalVolume:0,0} kg volume",
+                    },
+                    grid,
+                },
+            },
+        };
+    }
+
+    private TextBlock HeaderCell(string text, int column)
+    {
+        var block = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = this.FindResource("HmMuted") as IBrush, Margin = new Avalonia.Thickness(0, 0, 0, 6) };
+        Grid.SetColumn(block, column);
+        return block;
+    }
+
+    private TextBlock Cell(string text, int column, int row, bool bold = false)
+    {
+        var block = new TextBlock
+        {
+            Text = text, FontSize = 13, Margin = new Avalonia.Thickness(0, 4, 10, 4),
+            FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal,
+            Foreground = this.FindResource(bold ? "HmText" : "HmText2") as IBrush,
+        };
+        Grid.SetColumn(block, column);
+        Grid.SetRow(block, row);
+        return block;
+    }
+
+    private Border MakeActivityEntry(Activity a)
+    {
+        var header = $"{a.Sport} — {a.StartedAt.LocalDateTime:t}" + (a.Source == "hevy" ? " · Hevy" : "");
+        var detail = a.Workout is { } w
+            ? $"{w.Exercises.Count} exercises · {w.TotalSets} working sets · {w.TotalReps} reps · {w.VolumeKg:0,0} kg volume · {a.DurationSeconds / 60:0} min" +
+              (a.AvgHeartRateBpm is { } hr1 ? $" · avg HR {hr1:0} bpm" : "")
+            : $"{a.DurationSeconds / 60:0} min" +
+              (a.DistanceMeters is { } d ? $" · {d / 1000:0.00} km" : "") +
+              (a.AvgHeartRateBpm is { } hr ? $" · avg HR {hr:0} bpm" : "") +
+              (a.Calories is { } c ? $" · {c:0} kcal" : "");
+
+        var entry = MakeEntry(header, detail);
+        if (a.Workout is { } workout)
+        {
+            var stack = (StackPanel)entry.Child!;
+            stack.Children.Add(MakeWorkoutTable(workout));
+        }
+        return entry;
+    }
+
+    private Grid MakeWorkoutTable(StrengthWorkout workout)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("130,*"), RowDefinitions = new RowDefinitions(string.Join(",", Enumerable.Repeat("Auto", workout.Exercises.Count))), Margin = new Avalonia.Thickness(0, 8, 0, 0) };
+        for (var row = 0; row < workout.Exercises.Count; row++)
+        {
+            var exercise = workout.Exercises[row];
+            var name = new TextBlock { Text = exercise.Title, FontSize = 12, FontWeight = FontWeight.Medium, Foreground = this.FindResource("HmText2") as IBrush, Margin = new Avalonia.Thickness(0, 0, 10, 4), TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+            Grid.SetColumn(name, 0); Grid.SetRow(name, row);
+            var sets = new WrapPanel { Margin = new Avalonia.Thickness(0, 0, 0, 4) };
+            foreach (var set in exercise.Sets)
+                sets.Children.Add(MakeSetChip(set));
+            Grid.SetColumn(sets, 1); Grid.SetRow(sets, row);
+            grid.Children.Add(name); grid.Children.Add(sets);
+        }
+        return grid;
+    }
+
+    private Border MakeSetChip(StrengthSet set)
+    {
+        var parts = new List<string>();
+        if (set.WeightKg is { } w) parts.Add($"{w:0.#} kg");
+        if (set.Reps is { } r) parts.Add(set.WeightKg is not null ? $"× {r}" : $"{r} reps");
+        if (set.DurationSeconds is { } dur) parts.Add($"{dur:0}s");
+        if (set.DistanceMeters is { } dist) parts.Add($"{dist:0}m");
+        var color = set.Type switch
+        {
+            "warmup" => "HmMuted",
+            "dropset" or "failure" => "HmOutOfRange",
+            _ => "HmVitalText",
+        };
+        return new Border
+        {
+            Classes = { "hm-pill", "muted" },
+            Margin = new Avalonia.Thickness(0, 0, 4, 4),
+            Child = new TextBlock { Text = parts.Count > 0 ? string.Join(' ', parts) : "—", FontSize = 11, Foreground = this.FindResource(color) as IBrush },
+        };
     }
 
     private Border MakeEmptyMapNotice() => new()
@@ -178,7 +323,7 @@ public partial class DashboardView : UserControl
             Children =
             {
                 new TextBlock { Text = title, FontSize = 13, FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = detail, FontSize = 11, Foreground = this.FindResource("HmMuted") as IBrush, Margin = new Avalonia.Thickness(0, 2, 0, 0) },
+                new TextBlock { Text = detail, FontSize = 11, Foreground = this.FindResource("HmMuted") as IBrush, Margin = new Avalonia.Thickness(0, 2, 0, 0), TextWrapping = Avalonia.Media.TextWrapping.Wrap },
             },
         },
     };

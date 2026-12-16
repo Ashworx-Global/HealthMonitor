@@ -15,6 +15,43 @@ public sealed class Activity
     public string? SourceHash { get; init; }
     /// <summary>GPS route, decoded from the FIT file's record messages. Null when the activity has no GPS (e.g. an indoor session).</summary>
     public List<TrackPoint>? Track { get; init; }
+    /// <summary>'hevy' for a workout logged only in Hevy; null for watch-recorded activities.</summary>
+    public string? Source { get; init; }
+    /// <summary>Sets and reps from Hevy, attached to this activity. This PoC has no real Hevy API/CSV import (see README); when present, it was synthesized by the sample-data generator for display purposes only.</summary>
+    public StrengthWorkout? Workout { get; init; }
+}
+
+/// <summary>One set of an exercise: Hevy's normal/warmup/dropset/failure set types, weight, reps, etc.</summary>
+public sealed class StrengthSet
+{
+    public required int Index { get; init; }
+    public required string Type { get; init; }
+    public double? WeightKg { get; init; }
+    public int? Reps { get; init; }
+    public double? DistanceMeters { get; init; }
+    public double? DurationSeconds { get; init; }
+    public double? Rpe { get; init; }
+}
+
+/// <summary>One exercise within a <see cref="StrengthWorkout"/>, with its logged sets.</summary>
+public sealed class StrengthExercise
+{
+    public required string Title { get; init; }
+    public string? Notes { get; init; }
+    public List<StrengthSet> Sets { get; init; } = [];
+}
+
+/// <summary>A gym workout logged in Hevy, normalized from the API or a CSV export (equivalent of the TS app's StrengthWorkout).</summary>
+public sealed class StrengthWorkout
+{
+    public required string WorkoutId { get; init; }
+    public required string Title { get; init; }
+    public string? Description { get; init; }
+    public List<StrengthExercise> Exercises { get; init; } = [];
+    public int TotalSets => Exercises.Sum(e => e.Sets.Count);
+    public int TotalReps => Exercises.Sum(e => e.Sets.Sum(s => s.Reps ?? 0));
+    /// <summary>Sum of weight × reps over every set that has both, in kilograms.</summary>
+    public double VolumeKg => Exercises.Sum(e => e.Sets.Sum(s => s.WeightKg is { } w && s.Reps is { } r ? w * r : 0));
 }
 
 /// <summary>One GPS reading along an activity's route (equivalent of the TS app's TrackPoint tuple).</summary>

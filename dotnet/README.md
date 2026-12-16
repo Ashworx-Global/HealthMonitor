@@ -153,7 +153,8 @@ any dev box without a display, device or emulator.
 | FIT import (sleep, stress) | ✅ | ❌ out of scope |
 | Day list / day detail UI | ✅ (calendar + journal) | MAUI: ✅ simple list + detail, no calendar widget. Desktop (Avalonia): ✅ calendar sidebar + tabbed daily journal restyled to match the real app, now with a route-map tab (see "Visual/feature parity" below) |
 | Phone companion sync (workouts/nutrition → desktop) | ✅ (paired, token-authed, discovery) | ✅ for one workout entry type, **no pairing/auth** — anyone on the LAN who has the IP can post; verified end-to-end on an Android emulator (phone app → HTTP → desktop archive) |
-| Hevy gym-log sync | ✅ | ❌ out of scope |
+| Hevy gym-log sync (API/CSV import) | ✅ | ❌ out of scope — no API client or CSV parser |
+| Strength-workout display (exercises/sets/volume) | ✅ | ✅ Desktop (Avalonia) only, from synthetic sample data (see "Visual/feature parity" below) |
 | AI commentary (OpenRouter) | ✅ | ❌ out of scope |
 | Google Drive backup mirror | ✅ | ❌ out of scope |
 | Monthly summaries, `summary.md` | ✅ | ❌ out of scope |
@@ -287,9 +288,33 @@ guessing:
   than null since `DateOnly` is a struct — surfaced as a broken empty-state day heading when
   testing against a freshly emptied archive; now checks `Count > 0` first.)
 
+- **Strength-training workout display** is the equivalent of `DayJournal.tsx`'s `WorkoutDetail`
+  and `DayWorkoutsCard` (not the literal `HevySection.tsx`, which turned out on reading the real
+  renderer to be a *Settings* panel — API-key/CSV-folder fields plus Sync/Import buttons — rather
+  than anything shown in the daily journal; see below for why that specific component wasn't
+  built). `HealthMonitor.Core` gained a `StrengthWorkout`/`StrengthExercise`/`StrengthSet` model
+  (mirroring the real app's `shared/archive.ts` types field-for-field) and `Activity.Workout`/
+  `Activity.Source`. There is still no real Hevy API client or CSV importer in this PoC — building
+  one is a substantial feature in its own right, not something an incremental restyle pass should
+  take on — so a new `SampleHevyGenerator` synthesizes one sample workout directly in memory (a
+  3-exercise "Leg & push day": squat/bench/RDL with warmup, normal, dropset and failure sets)
+  behind a new "Import sample Hevy workout" button, the same honesty pattern as
+  `SampleFitGenerator`'s synthetic GPS loop. The data this produces is genuinely rendered, not
+  placeholder text: the Activities & data tab shows the exercise/set-chip table (colour-coded by
+  set type) inline under the activity, matching `WorkoutDetail`, and the Map tab shows a "Today's
+  lifting" summary card (exercises/sets/reps/volume totalled across the day's workouts) when a day
+  has no GPS route but does have a Hevy workout, matching `DayWorkoutsCard` — verified on screen
+  for both cases (a day with a run + a workout, where the route wins the Map tab per the real
+  app's own precedence; and a Hevy-only day, showing the fallback card).
+  **`HevySection.tsx` itself (the Settings → Hevy tab) was deliberately not built**: it needs a
+  settings-persistence layer this PoC doesn't have, and `SettingsView` already established the
+  principle of not shipping settings UI with nothing real behind it (see its own section above) —
+  building fake API-key/CSV-folder fields that can't save or sync anything would contradict that
+  on its first outing for Hevy specifically.
+
 **What's deliberately deferred to later passes** (priority order given alongside the restyle
 ask — not done yet, tracked here so "parity" doesn't silently mean "the easy 20%"):
-- `HevySection` (strength-training workout display).
+- Real Hevy import (API client or CSV parser) — the sample-data generator above is a stand-in.
 - The light/system theme switcher actually switching the palette (currently layout-only).
 - Settings persistence (`ArchiveConfig` equivalent) and the AI/Google Drive/Hevy/Nutrition tabs
   that would need it.
