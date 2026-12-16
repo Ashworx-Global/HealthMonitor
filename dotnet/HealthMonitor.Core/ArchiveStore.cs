@@ -87,4 +87,78 @@ public sealed class ArchiveStore(string archiveRoot)
         await SaveAsync(day, data, ct);
         return data;
     }
+
+    private static readonly HashSet<string> MedicalTextExtensions = [".txt", ".md"];
+    private string MedicalRoot => Path.Combine(ArchiveRoot, "medical");
+    private string MedicalReportDir(string id) => Path.Combine(MedicalRoot, id);
+    private string MedicalReportFile(string id) => Path.Combine(MedicalReportDir(id), "report.json");
+
+    /// <summary>
+    /// Copies an uploaded medical report into the archive (backed up the same way everything else
+    /// is) and extracts whatever text it has. This PoC has no PDF text-extraction library (the real
+    /// app uses pdfjs-dist), so a .pdf is stored but always comes back as "no extractable text" —
+    /// the same honest fallback the real app uses for scanned/photographed reports.
+    /// </summary>
+    public async Task<MedicalReport> ImportMedicalReportAsync(string sourcePath, CancellationToken ct = default)
+    {
+        var bytes = await File.ReadAllBytesAsync(sourcePath, ct);
+        var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+        var ext = Path.GetExtension(sourcePath).ToLowerInvariant();
+        var id = Guid.NewGuid().ToString();
+        var dir = MedicalReportDir(id);
+        Directory.CreateDirectory(dir);
+        File.Copy(sourcePath, Path.Combine(dir, $"source{ext}"));
+
+        string? extractedText = null;
+        var parse = MedicalParseStatus.Ok;
+        string? error = null;
+        try
+        {
+            if (MedicalTextExtensions.Contains(ext)) extractedText = (await File.ReadAllTextAsync(sourcePath, ct)).Trim();
+            else extractedText = null; // .pdf and anything else: no extractor in this PoC, see doc comment.
+            if (string.IsNullOrEmpty(extractedText)) { extractedText = null; parse = MedicalParseStatus.NoText; }
+        }
+        catch (Exception ex) { parse = MedicalParseStatus.Error; error = ex.Message; }
+
+        var report = new MedicalReport
+        {
+            Id = id,
+            OriginalName = Path.GetFileName(sourcePath),
+            Sha256 = hash,
+            UploadedAt = DateTimeOffset.UtcNow,
+            ReportDate = extractedText is not null ? MedicalExtractor.FindReportDate(extractedText) : null,
+            ExtractedText = extractedText,
+            DataPoints = extractedText is not null ? MedicalExtractor.ExtractDataPoints(extractedText) : [],
+            Parse = parse,
+            Error = error,
+        };
+        var tempPath = $"{MedicalReportFile(id)}.{Guid.NewGuid():N}.tmp";
+        await using (var stream = File.Create(tempPath))
+            await JsonSerializer.SerializeAsync(stream, report, JsonOptions, ct);
+        File.Move(tempPath, MedicalReportFile(id), overwrite: true);
+        return report;
+    }
+
+    public async Task<List<MedicalReport>> ListMedicalReportsAsync(CancellationToken ct = default)
+    {
+        if (!Directory.Exists(MedicalRoot)) return [];
+        var reports = new List<MedicalReport>();
+        foreach (var dir in Directory.EnumerateDirectories(MedicalRoot))
+        {
+            var path = Path.Combine(dir, "report.json");
+            if (!File.Exists(path)) continue;
+            await using var stream = File.OpenRead(path);
+            var report = await JsonSerializer.DeserializeAsync<MedicalReport>(stream, JsonOptions, ct);
+            if (report is not null) reports.Add(report);
+        }
+        reports.Sort((a, b) => b.UploadedAt.CompareTo(a.UploadedAt));
+        return reports;
+    }
+
+    public Task RemoveMedicalReportAsync(string id, CancellationToken ct = default)
+    {
+        var dir = MedicalReportDir(id);
+        if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        return Task.CompletedTask;
+    }
 }

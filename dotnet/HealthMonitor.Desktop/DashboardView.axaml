@@ -84,6 +84,8 @@
             </StackPanel>
         </Border>
 
+        <ContentControl Name="MedicalHost" />
+
         <ContentControl Name="TrendsHost" />
 
         <TextBlock Text="HealthMonitor — your data never leaves this computer." Classes="hm-subtle"

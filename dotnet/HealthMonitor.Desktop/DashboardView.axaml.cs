@@ -33,6 +33,7 @@ public partial class DashboardView : UserControl
         DetailsTabButton.Click += (_, _) => SelectTab(1);
         MapTabButton.Click += (_, _) => SelectTab(2);
 
+        MedicalHost.Content = new MedicalRecordsView(_owner);
         StartCompanionServer();
         ShowEmpty();
     }
