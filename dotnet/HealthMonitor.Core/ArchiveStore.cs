@@ -254,6 +254,87 @@ public sealed class ArchiveStore(string archiveRoot)
     /// README). Stored as plain JSON next to the rest of the archive, the same as everything else
     /// here: this is a local-first personal archive, not a multi-user or networked store.
     /// </summary>
+    // ---- Journal: the text is a plain markdown file beside the day's data, so it can be opened or copied without this app. ----
+
+    private string JournalFile(DateOnly day) => Path.Combine(DayFolder(day), "journal.md");
+    private string JournalMetaFile(DateOnly day) => Path.Combine(DayFolder(day), "data", "journal.json");
+
+    public async Task<(string Markdown, JournalMeta Meta)> LoadJournalAsync(DateOnly day, CancellationToken ct = default)
+    {
+        var text = File.Exists(JournalFile(day)) ? await File.ReadAllTextAsync(JournalFile(day), ct) : "";
+        JournalMeta? meta = null;
+        if (File.Exists(JournalMetaFile(day)))
+        {
+            try { await using var stream = File.OpenRead(JournalMetaFile(day)); meta = await JsonSerializer.DeserializeAsync<JournalMeta>(stream, JsonOptions, ct); }
+            catch (JsonException) { /* a damaged notes file must not stop the journal opening; the text itself is in journal.md */ }
+        }
+        meta ??= new JournalMeta();
+        meta.Words = MarkdownLite.WordCount(text);
+        return (text, meta);
+    }
+
+    /// <summary>Saves the day's text and details. A day with no text and no ratings has its journal files removed.</summary>
+    public async Task SaveJournalAsync(DateOnly day, string markdown, JournalMeta meta, CancellationToken ct = default)
+    {
+        meta.Words = MarkdownLite.WordCount(markdown);
+        meta.UpdatedAt = DateTimeOffset.Now;
+        if (string.IsNullOrWhiteSpace(markdown) && meta.FeelingBefore is null && meta.FeelingAfter is null)
+        {
+            if (File.Exists(JournalFile(day))) File.Delete(JournalFile(day));
+            if (File.Exists(JournalMetaFile(day))) File.Delete(JournalMetaFile(day));
+            return;
+        }
+        Directory.CreateDirectory(Path.Combine(DayFolder(day), "data"));
+        var temp = $"{JournalFile(day)}.{Guid.NewGuid():N}.tmp";
+        await File.WriteAllTextAsync(temp, markdown, ct);
+        File.Move(temp, JournalFile(day), overwrite: true);
+        var metaTemp = $"{JournalMetaFile(day)}.{Guid.NewGuid():N}.tmp";
+        await using (var stream = File.Create(metaTemp)) await JsonSerializer.SerializeAsync(stream, meta, JsonOptions, ct);
+        File.Move(metaTemp, JournalMetaFile(day), overwrite: true);
+    }
+
+    /// <summary>Every day that has a journal file, newest first. Journal days do not need to have imported data.</summary>
+    public List<DateOnly> ListJournalDays()
+    {
+        var found = new List<DateOnly>();
+        if (!Directory.Exists(ArchiveRoot)) return found;
+        foreach (var file in Directory.EnumerateFiles(ArchiveRoot, "journal.md", SearchOption.AllDirectories))
+        {
+            var parts = Path.GetDirectoryName(file)!.Split(Path.DirectorySeparatorChar);
+            if (parts.Length >= 3 && int.TryParse(parts[^3], out var y) && int.TryParse(parts[^2], out var m) && int.TryParse(parts[^1], out var d)
+                && y is > 1900 and < 3000 && m is >= 1 and <= 12 && d >= 1 && d <= DateTime.DaysInMonth(y, m))
+                found.Add(new DateOnly(y, m, d));
+        }
+        return found.OrderByDescending(d => d).ToList();
+    }
+
+    /// <summary>The details of every written journal, keyed by day (yyyy-MM-dd), for the timeline and statistics.</summary>
+    public async Task<Dictionary<string, JournalMeta>> LoadAllJournalMetaAsync(CancellationToken ct = default)
+    {
+        var all = new Dictionary<string, JournalMeta>();
+        foreach (var day in ListJournalDays())
+            all[day.ToString("yyyy-MM-dd")] = (await LoadJournalAsync(day, ct)).Meta;
+        return all;
+    }
+
+    private string JournalSettingsFile => Path.Combine(ArchiveRoot, "journal-settings.json");
+
+    /// <summary>The folder journal notes are exported to, or null if none has been chosen yet.</summary>
+    public async Task<string?> LoadJournalExportFolderAsync(CancellationToken ct = default)
+    {
+        if (!File.Exists(JournalSettingsFile)) return null;
+        try { return JsonSerializer.Deserialize<JournalSettings>(await File.ReadAllTextAsync(JournalSettingsFile, ct), JsonOptions)?.ExportFolder; }
+        catch (JsonException) { return null; }
+    }
+
+    public async Task SaveJournalExportFolderAsync(string folder, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(ArchiveRoot);
+        await File.WriteAllTextAsync(JournalSettingsFile, JsonSerializer.Serialize(new JournalSettings { ExportFolder = folder }, JsonOptions), ct);
+    }
+
+    private sealed class JournalSettings { public string? ExportFolder { get; init; } }
+
     public async Task<string?> LoadHevyApiKeyAsync(CancellationToken ct = default)
     {
         if (!File.Exists(HevyConfigFile)) return null;

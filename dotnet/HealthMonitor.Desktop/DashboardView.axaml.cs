@@ -43,6 +43,7 @@ public partial class DashboardView : UserControl
         DetailsTabButton.Click += (_, _) => SelectTab(1);
         MapTabButton.Click += (_, _) => SelectTab(2);
 
+        _journalTrendsTimer.Tick += (_, _) => { _journalTrendsTimer.Stop(); RefreshTrends(); };
         MedicalHost.Content = new MedicalRecordsView(_owner);
         StartCompanionServer();
         ShowEmpty();
@@ -61,12 +62,13 @@ public partial class DashboardView : UserControl
     public async void RefreshTrends()
     {
         var load = ++_trendsLoad;
+        var journals = await _owner.Archive.LoadAllJournalMetaAsync();
         var data = new List<DayData>();
         foreach (var day in _owner.Archive.ListDays().OrderBy(d => d)) data.Add(await _owner.Archive.LoadOrCreateAsync(day));
         if (load != _trendsLoad) return; // a newer refresh is already on its way
         var zone = (await MainAppArchive.LoadSettingsAsync()).TimeZone ?? TimeZoneInfo.Local;
         if (load != _trendsLoad) return;
-        TimelineHost.Content = new TimelineView(_owner, data, _state);
+        TimelineHost.Content = new TimelineView(_owner, data, _state, journals);
         SleepHost.Content = new SleepView(data, zone);
         TrendsHost.Content = new TrendsView(_owner, data, _state);
     }
@@ -210,8 +212,17 @@ public partial class DashboardView : UserControl
         }
     }
 
+    private JournalView? _journal;
+    private readonly DispatcherTimer _journalTrendsTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+
+    /// <summary>Saves the journal being written, if any. Called before switching days and when the window closes.</summary>
+    public Task FlushJournalAsync() => _journal?.FlushAsync() ?? Task.CompletedTask;
+    public void FlushJournalBlocking() => _journal?.FlushBlocking();
+
     public void ShowEmpty()
     {
+        _journal = null;
+        JournalHost.Content = null;
         ArchiveStatusLabel.Text = "Archive folder ready";
         DayHeading.Text = "Select a day in the calendar";
         DayBadges.ItemsSource = null;
@@ -223,6 +234,15 @@ public partial class DashboardView : UserControl
     public async Task ShowDayAsync(DateOnly day)
     {
         ArchiveStatusLabel.Text = "Archive folder ready";
+        // Save what is being written before anything else reads the journals (the timeline counts them).
+        // The same day is shown again after an import: keep the open editor so typing and the cursor are not disturbed.
+        if (_journal is null || _journal.Day != day)
+        {
+            await FlushJournalAsync();
+            _journal = new JournalView(_owner, day);
+            _journal.Saved += () => { _journalTrendsTimer.Stop(); _journalTrendsTimer.Start(); };
+            JournalHost.Content = _journal;
+        }
         RefreshTrends();
         // Days can load at the same time (an import refreshes, then jumps to a day). Only the last one asked for
         // may fill the screen, or one day's map could end up under another day's heading.

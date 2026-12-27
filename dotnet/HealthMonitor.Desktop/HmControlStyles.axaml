@@ -297,4 +297,41 @@
   <Style Selector="Button.hm-row:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{StaticResource HmHover}" />
   </Style>
+
+  <!-- Journal editor: toolbar buttons and 1-5 rating chips -->
+  <Style Selector="Button.hm-tool">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource HmText2}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="9,5" />
+    <Setter Property="MinWidth" Value="34" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.hm-tool:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmHover}" />
+  </Style>
+  <Style Selector="Button.hm-chip">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource HmMuted}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="99" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Width" Value="34" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.hm-chip:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmHover}" />
+  </Style>
+  <Style Selector="Button.hm-chip.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmVitalSoft}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmVital}" />
+    <Setter Property="Foreground" Value="{StaticResource HmVital}" />
+  </Style>
 </Styles>

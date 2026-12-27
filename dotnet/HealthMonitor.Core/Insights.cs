@@ -10,7 +10,7 @@ public sealed record Marker(string Day, Severity Severity, InsightArea Area, str
 /// <summary>One distinct activity, newest first in lists; <see cref="Day"/> is the archive day that holds it.</summary>
 public sealed record ActivityRow(string Day, string Sport, DateTimeOffset StartedAt, double DurationSeconds, double? DistanceKm);
 /// <summary>One calendar day on the timeline. A day that was never archived is unknown (null), not zero.</summary>
-public sealed record TimelinePoint(string Day, bool Archived, double? ActivityMinutes, double? DistanceKm, double? Steps, double? HeartAvg, double? RestingHr, double? Stress, double? Intensity);
+public sealed record TimelinePoint(string Day, bool Archived, double? ActivityMinutes, double? DistanceKm, double? Steps, double? HeartAvg, double? RestingHr, double? Stress, double? Intensity, double? JournalMinutes = null);
 public sealed record WeekPoint(string Week, double? Km);
 public sealed record Night(string Date, int Samples, double? LowestHr, double? AvgHr, double? AvgRespiration, double? AvgStress, int AwakeEvents, int UnmeasurableEvents);
 /// <summary>When activities start (local time) and how many of the last 28 archived days had any.</summary>
@@ -76,14 +76,16 @@ public static class Insights
     }
 
     /// <summary>One point per calendar day from..to (inclusive), so the time axis is true time.</summary>
-    public static List<TimelinePoint> TimelinePoints(IReadOnlyList<DayData> days, string from, string to)
+    public static List<TimelinePoint> TimelinePoints(IReadOnlyList<DayData> days, string from, string to, IReadOnlyDictionary<string, JournalMeta>? journals = null)
     {
+        // A day with words written counts at least one minute, so a short entry is still visible on the timeline.
+        double? Journal(string day) => journals is not null && journals.TryGetValue(day, out var m) && m.HasEntry ? Math.Max(1, Math.Round(m.WritingMinutes, 1)) : null;
         var byDay = days.ToDictionary(d => d.Day);
         var rows = ActivityRows(days).ToLookup(r => r.Day);
         var points = new List<TimelinePoint>();
         for (var day = from; string.CompareOrdinal(day, to) <= 0; day = AddDays(day, 1))
         {
-            if (!byDay.TryGetValue(day, out var data)) { points.Add(new TimelinePoint(day, false, null, null, null, null, null, null, null)); continue; }
+            if (!byDay.TryGetValue(day, out var data)) { points.Add(new TimelinePoint(day, false, null, null, null, null, null, null, null, Journal(day))); continue; }
             var dayRows = rows[day].ToList();
             var km = dayRows.Sum(r => r.DistanceKm ?? 0);
             var stepReadings = Readings(data, "steps");
@@ -96,16 +98,17 @@ public static class Insights
             var vigorous = Readings(data, "vigorous_intensity_minutes").Select(h => h.Value).ToList();
             points.Add(new TimelinePoint(day, true, Math.Round(dayRows.Sum(r => r.DurationSeconds) / 60), km > 0 ? Math.Round(km, 2) : null, steps,
                 heart.Count > 0 ? Math.Round(heart.Average()) : null, resting?.Value, stress.Count > 0 ? Math.Round(stress.Average(), 1) : null,
-                moderate.Count + vigorous.Count > 0 ? moderate.Sum() + 2 * vigorous.Sum() : null));
+                moderate.Count + vigorous.Count > 0 ? moderate.Sum() + 2 * vigorous.Sum() : null, Journal(day)));
         }
         return points;
     }
 
     /// <summary>All markers for the archive, newest first.</summary>
-    public static List<Marker> FindMarkers(IReadOnlyList<DayData> days)
+    public static List<Marker> FindMarkers(IReadOnlyList<DayData> days, IReadOnlyDictionary<string, JournalMeta>? journals = null)
     {
         var markers = new List<Marker>();
-        if (days.Count == 0) return markers;
+        if (journals is not null) markers.AddRange(JournalInsights.Markers(journals));
+        if (days.Count == 0) return markers.OrderByDescending(m => m.Day, StringComparer.Ordinal).ToList();
         var rows = ActivityRows(days);
         var minutesByDay = rows.GroupBy(r => r.Day).ToDictionary(g => g.Key, g => g.Sum(r => r.DurationSeconds) / 60);
         var active = minutesByDay.Where(kv => kv.Value > 0).Select(kv => kv.Key).OrderBy(d => d, StringComparer.Ordinal).ToList();

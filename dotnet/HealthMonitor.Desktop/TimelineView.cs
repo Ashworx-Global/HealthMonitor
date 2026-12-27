@@ -20,12 +20,13 @@ public sealed class TimelineView : UserControl
     private readonly MainWindow _owner;
     private readonly IReadOnlyList<DayData> _days;
     private readonly DashboardState _state;
+    private readonly IReadOnlyDictionary<string, JournalMeta> _journals;
     private readonly List<Marker> _markers;
 
-    public TimelineView(MainWindow owner, IReadOnlyList<DayData> days, DashboardState state)
+    public TimelineView(MainWindow owner, IReadOnlyList<DayData> days, DashboardState state, IReadOnlyDictionary<string, JournalMeta> journals)
     {
-        _owner = owner; _days = days.OrderBy(d => d.Day, StringComparer.Ordinal).ToList(); _state = state;
-        _markers = Insights.FindMarkers(_days);
+        _journals = journals; _owner = owner; _days = days.OrderBy(d => d.Day, StringComparer.Ordinal).ToList(); _state = state;
+        _markers = Insights.FindMarkers(_days, _journals);
         Build();
     }
 
@@ -37,7 +38,7 @@ public sealed class TimelineView : UserControl
         var first = _days[0].Day;
         var last = _days[^1].Day;
         var from = _state.TimelineRange == "all" ? first : new[] { first, Insights.AddDays(last, -(int.Parse(_state.TimelineRange) - 1)) }.Max()!;
-        var points = Insights.TimelinePoints(_days, from, last);
+        var points = Insights.TimelinePoints(_days, from, last, _journals);
         var visible = _markers.Where(m => string.CompareOrdinal(m.Day, from) >= 0 && string.CompareOrdinal(m.Day, last) <= 0).ToList();
         var improve = visible.Where(m => m.Severity == Severity.Improve).ToList();
         var good = visible.Where(m => m.Severity == Severity.Good).ToList();

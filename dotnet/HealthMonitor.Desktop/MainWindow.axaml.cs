@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         _dashboard = new DashboardView(this);
         SidebarHost.Content = _sidebar;
         ContentHost.Content = _dashboard;
+        Closing += (_, _) => _dashboard.FlushJournalBlocking();
         RefreshAll();
     }
 
@@ -69,7 +70,7 @@ public partial class MainWindow : Window
     {
         _sidebar.Refresh();
         var days = Archive.ListDays().ToList();
-        if (SelectedDay is { } day && days.Contains(day))
+        if (SelectedDay is { } day && (days.Contains(day) || Archive.ListJournalDays().Contains(day) || day <= DateOnly.FromDateTime(DateTime.Today)))
             await _dashboard.ShowDayAsync(day);
         else if (days.Count > 0)
         {

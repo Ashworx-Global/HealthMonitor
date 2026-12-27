@@ -45,14 +45,17 @@ public partial class SidebarView : UserControl
     {
         var days = _owner.Archive.ListDays().ToList();
         var daySet = days.ToHashSet();
+        var journalSet = _owner.Archive.ListJournalDays().ToHashSet();
+        var today = DateOnly.FromDateTime(DateTime.Today);
 
         EmptyLabel.IsVisible = days.Count == 0;
 
         MonthLabel.Text = _month.ToString("MMMM yyyy");
         var activeCount = days.Count(d => d.Year == _month.Year && d.Month == _month.Month);
         SubLabel.Text = activeCount > 0 ? $"{activeCount} active {(activeCount == 1 ? "day" : "days")}" : "No activities";
-        var earliestMonth = days.Count > 0 ? new DateOnly(days[^1].Year, days[^1].Month, 1) : _month;
-        var latestMonth = days.Count > 0 ? new DateOnly(days[0].Year, days[0].Month, 1) : _month;
+        var known = days.Concat(journalSet).Append(today).ToList();
+        var earliestMonth = new DateOnly(known.Min().Year, known.Min().Month, 1);
+        var latestMonth = new DateOnly(known.Max().Year, known.Max().Month, 1); // never past this month: nothing to write about the future
         PrevButton.IsEnabled = _month > earliestMonth;
         NextButton.IsEnabled = _month < latestMonth;
 
@@ -79,18 +82,22 @@ public partial class SidebarView : UserControl
                     Children =
                     {
                         new TextBlock { Text = d.ToString(), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center },
-                        new Ellipse
+                        new StackPanel
                         {
-                            Width = 4, Height = 4, Margin = new Avalonia.Thickness(0, 2, 0, 0),
-                            HorizontalAlignment = HorizontalAlignment.Center,
-                            Fill = hasData ? Brush.Parse("#5ED3B5") : Brushes.Transparent,
+                            Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 3, Margin = new Avalonia.Thickness(0, 2, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
+                            Children =
+                            {
+                                // Green: readings or activities imported for the day. Lilac: you wrote a journal entry.
+                                new Ellipse { Width = 4, Height = 4, Fill = hasData ? Brush.Parse("#5ED3B5") : Brushes.Transparent },
+                                new Ellipse { Width = 4, Height = 4, Fill = journalSet.Contains(date) ? Brush.Parse("#B79CFF") : Brushes.Transparent },
+                            },
                         },
                     },
                 },
             };
-            if (hasData) btn.Classes.Add("has-data");
+            if (hasData || journalSet.Contains(date)) btn.Classes.Add("has-data");
             if (date == _owner.SelectedDay) btn.Classes.Add("selected");
-            if (hasData)
+            if (hasData || journalSet.Contains(date) || date <= today)
             {
                 var captured = date;
                 btn.Click += (_, _) => _owner.SelectDay(captured);
@@ -98,6 +105,7 @@ public partial class SidebarView : UserControl
             else
             {
                 btn.IsEnabled = false;
+                btn.Opacity = 0.3; // days that have not happened yet
             }
             CalendarGrid.Children.Add(btn);
         }

@@ -113,6 +113,7 @@ public sealed class TimelineCanvas : Control
         new("Stress", "", p => p.Stress, true, ChartKit.Stress),
         new("Steps", "steps", p => p.Steps, false, ChartKit.Vital),
         new("Intensity", "min", p => p.Intensity, false, ChartKit.Warn),
+        new("Journal", "min writing", p => p.JournalMinutes, false, ChartKit.Good),
     ];
 
     private IReadOnlyList<TimelinePoint> _points = [];
@@ -202,7 +203,7 @@ public sealed class TimelineCanvas : Control
             context.DrawText(ChartKit.Text(track.Unit.Length > 0 ? $"{track.Label}  ·  {track.Unit}" : track.Label, 10, ChartKit.Muted, bold: true), new Point(0, tops[t]));
             if (!_hasData[t])
             {
-                context.DrawText(ChartKit.Text("No readings in this period. Gaps are shown as gaps, never as zero.", 11, ChartKit.Subtle), new Point(PlotLeft, tops[t] + Caption));
+                context.DrawText(ChartKit.Text(track.Label == "Journal" ? "No journal entries in this period. Write in the journal panel and each day you write appears here." : "No readings in this period. Gaps are shown as gaps, never as zero.", 11, ChartKit.Subtle), new Point(PlotLeft, tops[t] + Caption));
                 continue;
             }
             DrawTrack(context, track, new Rect(PlotLeft, tops[t] + Caption, PlotWidth, PlotHeight));
@@ -266,6 +267,7 @@ public sealed class TimelineCanvas : Control
         var point = _points[index];
         var lines = new List<(string Text, IBrush Brush, bool Bold)> { (ChartKit.Date(point.Day).ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture), ChartKit.TextBrush, true) };
         if (_byDay.TryGetValue(point.Day, out var markers)) lines.AddRange(markers.Select(m => ("• " + m.Title, ChartKit.For(m.Severity), false)));
+        if (point.JournalMinutes is { } journal) lines.Add(($"Journal {ChartKit.Num(journal)} min writing", ChartKit.Good, false));
         if (!point.Archived) lines.Add(("Not imported", ChartKit.Subtle, false));
         else
         {

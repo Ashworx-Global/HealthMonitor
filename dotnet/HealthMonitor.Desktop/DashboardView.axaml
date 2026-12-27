@@ -89,6 +89,8 @@
             </StackPanel>
         </Border>
 
+        <ContentControl Name="JournalHost" />
+
         <ContentControl Name="MedicalHost" />
 
         <ContentControl Name="TimelineHost" />
