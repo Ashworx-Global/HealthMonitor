@@ -4,6 +4,8 @@ import { TitleBar } from './components/TitleBar'
 import { CalendarNav } from './components/CalendarNav'
 import { DayJournal, type InsightState, type JournalTab } from './components/DayJournal'
 import { Trends } from './components/Trends'
+import { HealthTimeline } from './components/HealthTimeline'
+import { SleepPatterns } from './components/SleepPatterns'
 import { APP_NAME, BrandMark, Wordmark } from './components/Brand'
 import { SettingsDialog } from './components/SettingsDialog'
 import { MedicalRecords } from './components/MedicalRecords'
@@ -44,6 +46,8 @@ export function Dashboard({ days, selected, selectedDay, summary, status, error,
       <DayJournal selected={selected} day={selectedDay} summary={summary} insight={insight} onGenerateInsights={onGenerateInsights} onSettings={onSettings} tab={tab} onTab={setTab} />
       <MonthlySummary month={currentMonth} result={monthlyResult} busy={monthlyBusy} onRegenerate={onRegenerateMonth} onSettings={onSettings} />
       <MedicalRecords reports={medicalReports} onUpload={onUploadMedical} onRemove={onRemoveMedical} uploading={uploadingMedical} error={medicalError} />
+      <HealthTimeline days={days} onSelectDay={onSelect} />
+      <SleepPatterns days={days} />
       <Trends days={days} onSelectDay={onSelect} />
       <footer>{APP_NAME} · Local-first archive · Not medical advice · Cloud sync is managed by Google Drive for desktop.</footer>
     </main>

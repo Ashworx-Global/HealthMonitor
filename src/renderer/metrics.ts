@@ -14,7 +14,7 @@ export function activitySeries(days: DayData[]): ChartPoint[] {
   })
 }
 /** Monday (UTC) of the week containing a YYYY-MM-DD day. */
-function weekStart(day: string): string {
+export function weekStart(day: string): string {
   const date = new Date(`${day}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7))
   return date.toISOString().slice(0, 10)

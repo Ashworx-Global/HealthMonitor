@@ -166,3 +166,13 @@ it('makes the archive totals cards real buttons that open a list', () => {
   expect(html).toContain('aria-expanded="false"')
   expect(html).toContain('open this day')
 })
+it('shows the health timeline and sleep widgets above the trends, and nothing for an empty archive', () => {
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary={null} status={null} error={null} onSelect={() => {}} onImport={() => {}} />)
+  expect(html).toContain('Health timeline')
+  expect(html).toContain('Sleep &amp; overnight recovery')
+  expect(html.indexOf('Health timeline')).toBeLessThan(html.indexOf('>Trends<'))
+  expect(html).toContain('Sleep length and stages are not in your watch')
+  const empty = renderToStaticMarkup(<Dashboard days={[]} selected={null} summary={null} status={null} error={null} onSelect={() => {}} onImport={() => {}} />)
+  expect(empty).not.toContain('Health timeline')
+  expect(empty).not.toContain('overnight recovery')
+})
