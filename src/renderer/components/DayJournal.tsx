@@ -129,7 +129,7 @@ export function DayJournal({ selected, summary, insight, onGenerateInsights, onS
         </div>
       </div>}
 
-      {tab === 'map' && <div role="tabpanel" className="tab-panel map-and-ai">
+      {tab === 'map' && <div role="tabpanel" className={route ? 'tab-panel map-and-ai with-route' : 'tab-panel map-and-ai'}>
         <div className="map-column">
           {routed.length > 1 && <div className="route-chooser" role="group" aria-label="Choose a route">{routed.map(a => <button type="button" key={a.id} className={route?.id === a.id ? 'chip active' : 'chip'} onClick={() => setRouteChoice(a.id)}>
             <SportIcon sport={a.sport} size={12} /> {new Date(a.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{a.distanceMeters !== undefined ? ` · ${(a.distanceMeters / 1000).toFixed(1)} km` : ''}

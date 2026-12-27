@@ -104,6 +104,8 @@ Decoded daily health metrics: steps (running totals per activity type, summed fr
 
 GPS routes: activities recorded with GPS (outdoor rides, runs, walks, open-water swims) get a route file at `data/tracks/<sha256>-<session>.json` beside the day, drawn on a map in the daily journal. Pool swims and indoor sessions have no GPS and no map. **Re-process archive** (or `npx tsx scripts/reprocess-archive.ts`) creates routes for activities archived before this feature. The optional background map loads tiles from OpenStreetMap, which reveals the area being viewed; untick *Background map* to draw the route offline. Routes are never sent to the AI service.
 
+Focus areas: the route map highlights up to six stretches to work on (climbs, high effort at low speed, lost pace, the hardest effort and the longest stop), each with a fly-out box giving its figures and a suggestion. Click a box to zoom to its stretch. They are worked out on your computer by comparing each stretch with the rest of the same activity, so they are not comparable between rides, and GPS cannot tell wind, surface or traffic from fatigue. Untick *Focus areas* to hide them. White arrows beside the route show which way you were going; they keep to the left of travel, so an out-and-back road shows both directions.
+
 **Drive limitation:** a successful write to a mounted Drive folder does not prove Google's client uploaded it. Check Google Drive for desktop's sync status yourself. If the mount is absent, the app retains staged files locally and marks them pending. It never deletes source watch files or archived originals. Avoid storing the project repository or staging directory inside the cloud folder; only `GarminData` is the archive.
 
 ## AI and analysis

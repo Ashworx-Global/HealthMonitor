@@ -111,6 +111,7 @@
   --hm-backdrop: rgba(4, 10, 11, 0.86);
   --hm-shadow: rgba(0, 0, 0, 0.6);
   --hm-cursor: rgba(255, 255, 255, 0.05);
+  --hm-focus: #E879F9; --hm-on-focus: #081012; --hm-focus-text: #E879F9;
   --hm-map-filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.55);
 
   color-scheme: dark;
@@ -158,6 +159,7 @@
   --hm-backdrop: rgba(14, 28, 30, 0.45);
   --hm-shadow: rgba(14, 28, 30, 0.18);
   --hm-cursor: rgba(14, 28, 30, 0.06);
+  --hm-focus: #C026D3; --hm-on-focus: #FFFFFF; --hm-focus-text: #A21CAF;
   --hm-map-filter: saturate(.8);
 
   color-scheme: light;
