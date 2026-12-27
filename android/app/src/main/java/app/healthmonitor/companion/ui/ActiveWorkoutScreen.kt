@@ -1,6 +1,27 @@
 package app.healthmonitor.companion.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,12 +35,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusDirection
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import app.healthmonitor.companion.model.formatVolume
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -60,34 +84,38 @@ fun ActiveWorkoutScreen(vm: AppViewModel) {
     var confirmDiscard by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val elapsed = workout.durationSeconds(OffsetDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault()))
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(formatDuration(workout.durationSeconds()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(workout.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.clickableText { editingName = true })
-                    }
+                    Text(workout.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.clickableText { editingName = true })
                 },
-                navigationIcon = { TextButton(onClick = { vm.back() }) { Text("Home") } },
+                navigationIcon = { TextButton(onClick = { vm.back() }) { Text("‹ Home") } },
                 actions = {
-                    TextButton(onClick = { confirmDiscard = true }) { Text("Discard") }
-                    Button(onClick = { if (!vm.finishWorkout()) scope.launch { snackbar.showSnackbar("Log at least one set before finishing.") } }) { Text("Finish") }
-                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = { if (!vm.finishWorkout()) scope.launch { snackbar.showSnackbar("Tick at least one set before finishing.") } }) { Text("Finish") }
+                    Spacer(Modifier.width(12.dp))
                 },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) { Snackbar(it) } },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             if (vm.restEndsAt != null) RestTimerBar(vm)
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Stat("Duration", formatDuration(elapsed))
+                        Stat("Volume", formatVolume(workout.volumeKg))
+                        Stat("Sets", workout.workingSets.toString())
+                    }
+                }
                 itemsIndexed(workout.exercises) { index, exercise ->
                     ExerciseCard(
                         exercise = exercise,
                         onAddSet = { vm.addSet(index) },
-                        onToggleDone = { set -> if (!vm.toggleDone(index, set)) scope.launch { snackbar.showSnackbar("Enter a weight or reps first.") } },
+                        onToggleDone = { set -> if (!vm.toggleDone(index, set)) scope.launch { snackbar.showSnackbar("Enter the reps first.") } },
                         onUpdateSet = { set, value -> vm.updateSet(index, set, value) },
                         onRemoveSet = { set -> vm.removeSet(index, set) },
                         onRemove = { vm.removeExercise(index) },
@@ -95,12 +123,11 @@ fun ActiveWorkoutScreen(vm: AppViewModel) {
                         onMoveDown = { vm.moveExercise(index, 1) },
                         canMoveUp = index > 0,
                         canMoveDown = index < workout.exercises.lastIndex,
+                        previous = vm.previousSets(exercise.name),
                     )
                 }
-                item {
-                    Button(onClick = { vm.go(Screen.PickExercise) }, modifier = Modifier.fillMaxWidth()) { Text("+ Add exercise") }
-                }
-                item { Spacer(Modifier.height(24.dp)) }
+                item { FilledTonalButton(onClick = { vm.go(Screen.PickExercise) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("+ Add exercise") } }
+                item { TextButton(onClick = { confirmDiscard = true }, modifier = Modifier.fillMaxWidth()) { Text("Discard workout", color = MaterialTheme.colorScheme.error) } }
             }
         }
     }
@@ -127,20 +154,28 @@ fun ActiveWorkoutScreen(vm: AppViewModel) {
 }
 
 @Composable
+private fun Stat(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun RestTimerBar(vm: AppViewModel) {
     var tick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(vm.restEndsAt) { while (vm.restEndsAt != null) { delay(250); tick++ } }
     val endsAt = vm.restEndsAt ?: return
     val remaining = ((endsAt - System.currentTimeMillis()) / 1000.0).let { if (it < 0) 0 else it }.toInt()
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Rest · ${formatDuration(remaining.toLong())}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text("Rest ${formatDuration(remaining.toLong())}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
         Row {
-            TextButton(onClick = { vm.adjustRest(-15) }) { Text("−15s") }
-            TextButton(onClick = { vm.adjustRest(15) }) { Text("+15s") }
+            TextButton(onClick = { vm.adjustRest(-15) }) { Text("−15") }
+            TextButton(onClick = { vm.adjustRest(15) }) { Text("+15") }
             TextButton(onClick = { vm.skipRest() }) { Text("Skip") }
         }
     }
@@ -159,78 +194,147 @@ fun ExerciseCard(
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     showDoneCheckbox: Boolean = true,
+    previous: List<LoggedSet> = emptyList(),
 ) {
+    var menu by remember { mutableStateOf(false) }
+    val t = exercise.tracking
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                    Text(exercise.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     exercise.muscle?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                Row {
-                    TextButton(onClick = onMoveUp, enabled = canMoveUp) { Text("↑") }
-                    TextButton(onClick = onMoveDown, enabled = canMoveDown) { Text("↓") }
-                    TextButton(onClick = onRemove) { Text("Remove") }
+                Box {
+                    TextButton(onClick = { menu = true }) { Text("⋯", style = MaterialTheme.typography.titleLarge) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        if (canMoveUp) DropdownMenuItem(text = { Text("Move up") }, onClick = { menu = false; onMoveUp() })
+                        if (canMoveDown) DropdownMenuItem(text = { Text("Move down") }, onClick = { menu = false; onMoveDown() })
+                        DropdownMenuItem(text = { Text("Remove exercise", color = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onRemove() })
+                    }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
+            // Column headers: widths match the set rows below.
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                HeaderCell("SET", Modifier.width(40.dp))
+                HeaderCell("PREVIOUS", Modifier.weight(1.3f))
+                if (t == Tracking.WEIGHT_REPS) HeaderCell("KG", Modifier.weight(1f))
+                HeaderCell(if (t == Tracking.DURATION) "SEC" else "REPS", Modifier.weight(1f))
+                if (showDoneCheckbox) HeaderCell("✓", Modifier.width(44.dp))
+            }
             exercise.sets.forEachIndexed { setIndex, set ->
                 SetRow(
                     index = setIndex,
                     set = set,
-                    tracking = exercise.tracking,
+                    tracking = t,
+                    previous = previous.getOrNull(setIndex),
                     onToggleDone = { onToggleDone(setIndex) },
                     onUpdate = { onUpdateSet(setIndex, it) },
                     onRemove = { onRemoveSet(setIndex) },
                     showDoneCheckbox = showDoneCheckbox,
                 )
             }
-            TextButton(onClick = onAddSet) { Text("+ Add set") }
+            Spacer(Modifier.height(4.dp))
+            FilledTonalButton(onClick = onAddSet, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { Text("+ Add set") }
         }
     }
 }
 
 @Composable
-fun SetRow(index: Int, set: LoggedSet, tracking: Tracking, onToggleDone: () -> Unit, onUpdate: (LoggedSet) -> Unit, onRemove: () -> Unit, showDoneCheckbox: Boolean = true) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        KindChip(set.kind, onCycle = { onUpdate(set.copy(kind = nextKind(set.kind))) })
-        Text("${index + 1}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(18.dp))
-        if (tracking != Tracking.DURATION) {
-            if (tracking == Tracking.WEIGHT_REPS) {
-                NumberField(set.weightKg?.let { formatNumber(it) } ?: "", "kg", Modifier.weight(1f)) { onUpdate(set.copy(weightKg = it.toDoubleOrNull())) }
+private fun HeaderCell(text: String, modifier: Modifier) {
+    Text(text, modifier = modifier, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+}
+
+private fun previousLabel(p: LoggedSet?, t: Tracking): String = when {
+    p == null -> "—"
+    t == Tracking.DURATION -> p.durationSeconds?.let { "$it s" } ?: "—"
+    t == Tracking.REPS -> p.reps?.let { "$it reps" } ?: "—"
+    else -> if (p.weightKg != null && p.reps != null) "${formatNumber(p.weightKg)} × ${p.reps}" else "—"
+}
+
+@Composable
+fun SetRow(index: Int, set: LoggedSet, tracking: Tracking, onToggleDone: () -> Unit, onUpdate: (LoggedSet) -> Unit, onRemove: () -> Unit, showDoneCheckbox: Boolean = true, previous: LoggedSet? = null) {
+    var menu by remember { mutableStateOf(false) }
+    val done = showDoneCheckbox && set.done
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (done) scheme.primaryContainer.copy(alpha = 0.55f) else Color.Transparent).padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        // SET: number (or W/D/F); tap to change the kind of set or delete it.
+        Box(Modifier.width(40.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)).background(scheme.surfaceContainerLowest).border(1.dp, scheme.outline, RoundedCornerShape(8.dp)).clickable { menu = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(if (set.kind == SetKind.NORMAL) "${index + 1}" else set.kind.badge, fontWeight = FontWeight.Bold, color = if (set.kind == SetKind.NORMAL) scheme.onSurface else scheme.secondary)
             }
-            NumberField(set.reps?.toString() ?: "", "reps", Modifier.weight(1f)) { onUpdate(set.copy(reps = it.toIntOrNull())) }
-        } else {
-            NumberField(set.durationSeconds?.toString() ?: "", "sec", Modifier.weight(1f)) { onUpdate(set.copy(durationSeconds = it.toIntOrNull())) }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                SetKind.entries.forEach { kind -> DropdownMenuItem(text = { Text(kind.label) }, onClick = { menu = false; onUpdate(set.copy(kind = kind)) }) }
+                HorizontalDivider()
+                DropdownMenuItem(text = { Text("Delete set", color = scheme.error) }, onClick = { menu = false; onRemove() })
+            }
         }
-        if (showDoneCheckbox) Checkbox(checked = set.done, onCheckedChange = { onToggleDone() })
-        IconButton(onClick = onRemove) { Text("✕") }
+        // PREVIOUS: what you did last time; tap to copy it into this set.
+        Text(
+            previousLabel(previous, tracking),
+            modifier = Modifier.weight(1.3f).clip(RoundedCornerShape(6.dp)).clickable(enabled = previous != null && !set.done) {
+                previous?.let { onUpdate(set.copy(weightKg = it.weightKg ?: set.weightKg, reps = it.reps ?: set.reps, durationSeconds = it.durationSeconds ?: set.durationSeconds)) }
+            }.padding(vertical = 10.dp),
+            textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+        )
+        when (tracking) {
+            Tracking.WEIGHT_REPS -> {
+                NumberBox(set.weightKg, previous?.weightKg, decimal = true, done = done, modifier = Modifier.weight(1f), imeAction = ImeAction.Next) { onUpdate(set.copy(weightKg = it)) }
+                NumberBox(set.reps?.toDouble(), previous?.reps?.toDouble(), decimal = false, done = done, modifier = Modifier.weight(1f), imeAction = ImeAction.Done) { onUpdate(set.copy(reps = it?.toInt())) }
+            }
+            Tracking.REPS -> NumberBox(set.reps?.toDouble(), previous?.reps?.toDouble(), decimal = false, done = done, modifier = Modifier.weight(1f), imeAction = ImeAction.Done) { onUpdate(set.copy(reps = it?.toInt())) }
+            Tracking.DURATION -> NumberBox(set.durationSeconds?.toDouble(), previous?.durationSeconds?.toDouble(), decimal = false, done = done, modifier = Modifier.weight(1f), imeAction = ImeAction.Done) { onUpdate(set.copy(durationSeconds = it?.toInt())) }
+        }
+        if (showDoneCheckbox) {
+            Box(
+                Modifier.width(44.dp).height(44.dp).clip(RoundedCornerShape(8.dp)).background(if (set.done) scheme.primary else scheme.surfaceContainerLowest).border(1.dp, if (set.done) scheme.primary else scheme.outline, RoundedCornerShape(8.dp)).clickable { onToggleDone() },
+                contentAlignment = Alignment.Center,
+            ) { Text("✓", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (set.done) scheme.onPrimary else scheme.onSurfaceVariant) }
+        }
     }
 }
 
+/**
+ * A compact number box. It keeps its own text while you type, so "2." and "10" survive; the last value you used is
+ * shown faintly as a hint and is filled in when you tick the set without typing.
+ */
 @Composable
-fun KindChip(kind: SetKind, onCycle: () -> Unit) {
-    val label = if (kind == SetKind.NORMAL) "·" else kind.badge
-    TextButton(onClick = onCycle, modifier = Modifier.width(44.dp)) { Text(label, fontWeight = FontWeight.Bold) }
-}
-
-@Composable
-fun NumberField(value: String, suffix: String, modifier: Modifier, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
+fun NumberBox(value: Double?, hint: Double?, decimal: Boolean, done: Boolean, modifier: Modifier, imeAction: ImeAction, onChange: (Double?) -> Unit) {
+    var text by remember { mutableStateOf(value?.let { formatNumber(it) } ?: "") }
+    fun parse(t: String): Double? = if (decimal) t.toDoubleOrNull() else t.toIntOrNull()?.toDouble()
+    LaunchedEffect(value) { if (parse(text) != value) text = value?.let { formatNumber(it) } ?: "" }
+    val scheme = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
+    BasicTextField(
+        value = text,
+        onValueChange = { raw ->
+            val cleaned = if (decimal) raw.replace(',', '.').filterIndexed { i, c -> c.isDigit() || (c == '.' && raw.replace(',', '.').indexOf('.') == i) } else raw.filter(Char::isDigit)
+            if (cleaned.length <= if (decimal) 7 else 4) { text = cleaned; onChange(parse(cleaned)) }
+        },
         modifier = modifier,
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        suffix = { Text(suffix, style = MaterialTheme.typography.labelSmall) },
+        textStyle = TextStyle(color = scheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        cursorBrush = SolidColor(scheme.primary),
+        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number, imeAction = imeAction),
+        keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }, onDone = { focus.clearFocus() }),
+        decorationBox = { inner ->
+            Box(
+                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)).background(if (done) Color.Transparent else scheme.surfaceContainerLowest).border(1.dp, if (done) Color.Transparent else scheme.outline, RoundedCornerShape(8.dp)).padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (text.isEmpty() && hint != null) Text(formatNumber(hint), fontSize = 17.sp, color = scheme.onSurfaceVariant.copy(alpha = 0.45f), textAlign = TextAlign.Center)
+                inner()
+            }
+        },
     )
-}
-
-fun nextKind(kind: SetKind): SetKind = when (kind) {
-    SetKind.NORMAL -> SetKind.WARMUP
-    SetKind.WARMUP -> SetKind.DROP
-    SetKind.DROP -> SetKind.FAILURE
-    SetKind.FAILURE -> SetKind.NORMAL
 }
 
 fun formatNumber(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
