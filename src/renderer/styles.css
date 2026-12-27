@@ -119,3 +119,15 @@ html{scrollbar-width:thin;scrollbar-color:var(--hm-line-strong) transparent}
 .focus-box{position:absolute;top:0;left:0;display:flex;flex-direction:column;gap:4px;padding:10px;text-align:left;pointer-events:auto;cursor:pointer;background:var(--hm-surface);border:1px solid var(--hm-line-strong);border-radius:8px;color:var(--hm-text);font:11px/1.4 var(--font-ui)}.focus-box:hover,.focus-box:focus-visible{background:var(--hm-raised)}.focus-box.active{border-color:var(--hm-focus);box-shadow:0 0 0 1px var(--hm-focus)}
 .focus-title{display:flex;align-items:center;gap:7px;font-size:12.5px}.focus-metrics{color:var(--hm-focus-text)}.focus-metrics>span{white-space:nowrap}.focus-metrics>span:not(:last-child)::after{content:' ·'}.focus-advice{color:var(--hm-muted)}
 .route-arrows{position:absolute;inset:0;width:100%;height:100%;z-index:640;pointer-events:none}.route-arrows path{fill:#fff;stroke:#081012;stroke-width:1.5;stroke-linejoin:round;paint-order:stroke}
+/* Medical records */
+.medical-records{margin-top:18px}
+.medical-report-list{display:flex;flex-direction:column;gap:14px}
+.medical-report{border:1px solid var(--hm-line);border-radius:10px;padding:14px 16px}
+.medical-report-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.medical-report-head strong{font-size:13px}
+.medical-report-head small{color:var(--hm-muted);font-size:11px;display:block;margin-top:2px}
+.medical-report-actions{display:flex;align-items:center;gap:8px;flex:none}
+.medical-report-actions .secondary-button{margin-top:0;padding:6px 11px}
+.pill.muted.failed{background:var(--hm-borderline-bg);color:var(--hm-borderline)}
+/* Monthly summary */
+.monthly-summary{margin-top:18px}
