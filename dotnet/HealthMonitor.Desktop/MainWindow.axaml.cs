@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Avalonia.Controls;
 using HealthMonitor.Core;
 
@@ -42,6 +42,9 @@ public partial class MainWindow : Window
         _sidebar.Refresh();
         await _dashboard.ShowDayAsync(day);
     }
+
+    /// <summary>Scrolls the page back to the top, where the selected day's journal is.</summary>
+    public void ScrollToTop() => ContentScroll.Offset = default;
 
     public void OpenSettings()
     {

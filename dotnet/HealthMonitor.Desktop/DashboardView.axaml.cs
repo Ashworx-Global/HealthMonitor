@@ -1,4 +1,4 @@
-using System.Net.NetworkInformation;
+﻿using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -51,7 +51,25 @@ public partial class DashboardView : UserControl
         _ = LookForWatchAsync();
     }
 
-    public void RefreshTrends() => TrendsHost.Content = new TrendsView(_owner);
+    private readonly DashboardState _state = new();
+    private int _trendsLoad;
+
+    /// <summary>
+    /// Reads the archive once and builds the timeline, sleep and trends views from it. Their UI choices live in
+    /// <see cref="_state"/>, so rebuilding on every day selection does not close a list or reset the timeline.
+    /// </summary>
+    public async void RefreshTrends()
+    {
+        var load = ++_trendsLoad;
+        var data = new List<DayData>();
+        foreach (var day in _owner.Archive.ListDays().OrderBy(d => d)) data.Add(await _owner.Archive.LoadOrCreateAsync(day));
+        if (load != _trendsLoad) return; // a newer refresh is already on its way
+        var zone = (await MainAppArchive.LoadSettingsAsync()).TimeZone ?? TimeZoneInfo.Local;
+        if (load != _trendsLoad) return;
+        TimelineHost.Content = new TimelineView(_owner, data, _state);
+        SleepHost.Content = new SleepView(data, zone);
+        TrendsHost.Content = new TrendsView(_owner, data, _state);
+    }
 
     private void StartCompanionServer()
     {

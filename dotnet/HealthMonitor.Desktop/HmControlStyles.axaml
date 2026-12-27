@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Button variants matching the real app's .hm-button / .import-button / .settings-button /
        .secondary-button / .tab classes (src/renderer/styles.css) — overriding Fluent2's default
@@ -268,5 +268,33 @@
     <Setter Property="Padding" Value="10,8" />
     <Setter Property="Foreground" Value="{StaticResource HmText}" />
     <Setter Property="CaretBrush" Value="{StaticResource HmText}" />
+  </Style>
+
+  <!-- Clickable totals cards and list rows -->
+  <Style Selector="Button.hm-card-button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <Style Selector="Button.hm-card-button:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.hm-card-button:pointerover Border.hm-metric-card, Button.hm-card-button.open Border.hm-metric-card">
+    <Setter Property="BorderBrush" Value="{StaticResource HmVital}" />
+  </Style>
+  <Style Selector="Button.hm-card-button:disabled">
+    <Setter Property="Opacity" Value="0.6" />
+  </Style>
+  <Style Selector="Button.hm-row">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,9" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.hm-row:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource HmHover}" />
   </Style>
 </Styles>

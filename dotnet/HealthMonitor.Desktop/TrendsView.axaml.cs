@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
@@ -21,52 +21,132 @@ public partial class TrendsView : UserControl
     private static readonly IBrush VitalBrush = Brush.Parse("#5ED3B5");
     private static readonly IBrush RaisedBrush = Brush.Parse("#172729");
 
-    public TrendsView(MainWindow owner)
+    private readonly MainWindow _owner;
+    private readonly IReadOnlyList<DayData> _data;
+    private readonly DashboardState _state;
+    private readonly Dictionary<string, Button> _cards = [];
+
+    public TrendsView(MainWindow owner, IReadOnlyList<DayData> data, DashboardState state)
     {
         InitializeComponent();
-        _ = LoadAsync(owner);
+        _owner = owner; _data = data; _state = state;
+        // Theme brushes (FindResource) only resolve once the control is in the window, so build then.
+        AttachedToVisualTree += (_, _) => { if (!_built) { _built = true; Build(); } };
     }
+    private bool _built;
 
-    private async Task LoadAsync(MainWindow owner)
+    private void Build()
     {
-        var dayKeys = owner.Archive.ListDays().OrderBy(d => d).ToList(); // oldest-first for charts
-        var data = new List<DayData>();
-        foreach (var day in dayKeys) data.Add(await owner.Archive.LoadOrCreateAsync(day));
-
-        var totalDistanceKm = data.SelectMany(d => d.Activities).Sum(a => (a.DistanceMeters ?? 0) / 1000.0);
-        var totalActivities = data.Sum(d => d.Activities.Count);
+        var data = _data.OrderBy(d => d.Day, StringComparer.Ordinal).ToList(); // oldest-first for charts
+        var dayKeys = data.Select(d => DateOnly.ParseExact(d.Day, "yyyy-MM-dd")).ToList();
+        var rows = Insights.ActivityRows(data); // each activity once, so the lists add up to the cards
+        var totalDistanceKm = rows.Sum(r => r.DistanceKm ?? 0);
         var latest = dayKeys.Count > 0 ? dayKeys[^1] : (DateOnly?)null;
 
-        MetricsGrid.Children.Add(MakeMetricCard("ARCHIVED DAYS", dayKeys.Count.ToString(), "Days in your archive"));
-        MetricsGrid.Children.Add(MakeMetricCard("TOTAL ACTIVITIES", totalActivities.ToString(), "Recorded sessions"));
-        MetricsGrid.Children.Add(MakeMetricCard("DISTANCE RECORDED", $"{totalDistanceKm:0.0} km", "Across archived activities"));
-        MetricsGrid.Children.Add(MakeMetricCard(
-            "MOST RECENT", latest?.ToString("MM-dd") ?? "—", latest?.ToString("yyyy-MM-dd") ?? "No archive data yet"));
+        MetricsGrid.Children.Add(MakeCard("days", "ARCHIVED DAYS", dayKeys.Count.ToString(), "Days archived · list ›"));
+        MetricsGrid.Children.Add(MakeCard("activities", "TOTAL ACTIVITIES", rows.Count.ToString(), "Sessions · list ›"));
+        MetricsGrid.Children.Add(MakeCard("distance", "DISTANCE RECORDED", $"{totalDistanceKm:0.0} km", "With distance · list ›"));
+        var recent = MakeCard(null, "MOST RECENT", latest?.ToString("MM-dd") ?? "—", latest is { } l ? $"{l:yyyy-MM-dd} · open ›" : "No archive data yet");
+        recent.IsEnabled = latest is not null;
+        if (latest is { } latestDay) recent.Click += (_, _) => OpenDay(latestDay);
+        MetricsGrid.Children.Add(recent);
+        RenderDrill(data, rows);
 
-        var distancePoints = dayKeys.Select((day, i) => (
-            Label: day.Day.ToString(),
-            Value: data[i].Activities.Sum(a => (a.DistanceMeters ?? 0) / 1000.0))).ToList();
-        TwoColumnGrid.Children.Add(Col(0, MakePanel("ACTIVITY / TRENDS", "Distance over time", "kilometers",
-            dayKeys.Count > 0 && distancePoints.Any(p => p.Value > 0)
-                ? MakeBarChart(distancePoints, VitalBrush)
-                : MakeEmptyChart("Import your watch to see your activity trend."))));
+        var weeks = Insights.WeeklyDistance(data);
+        TwoColumnGrid.Children.Add(Col(0, MakePanel("ACTIVITY / TRENDS", "Distance over time", "kilometers per week",
+            weeks.Count > 0
+                ? new WeeklyBarsCanvas(weeks)
+                : MakeEmptyChart(dayKeys.Count > 0
+                    ? "No distance recorded yet. Rides, runs and swims with GPS appear here; strength sessions have no distance."
+                    : "Import your watch to see your activity trend."))));
         TwoColumnGrid.Children.Add(Col(1, MakePanel("HEALTH / COVERAGE", "Stress readings", "available data only",
             MakeEmptyChart("No verified stress values in this archive yet. Missing values are not zero."))));
 
-        var stepsPoints = dayKeys.Select((day, i) => (
-            Label: day.Day.ToString(),
-            Value: data[i].Health.Where(h => h.Kind == "steps").Select(h => h.Value).DefaultIfEmpty(0).Max())).ToList();
-        var heartPoints = dayKeys.Select((day, i) => (
-            Label: day.Day.ToString(),
-            Value: data[i].Health.Where(h => h.Kind == "heart_rate").Select(h => h.Value).DefaultIfEmpty(0).Average())).ToList();
+        // Same daily values as the timeline: a day with no reading is left out, never drawn as zero.
+        var daily = Insights.TimelinePoints(data, data[0].Day, data[^1].Day).Where(p => p.Archived).ToList();
+        List<(string Day, double Value)> Series(Func<TimelinePoint, double?> pick) =>
+            daily.Where(p => pick(p) is > 0).Select(p => (p.Day, pick(p)!.Value)).ToList();
+        var steps = Series(p => p.Steps);
+        var heart = Series(p => p.HeartAvg);
+        var intensity = Series(p => p.Intensity);
 
-        ThreeColumnGrid.Children.Add(Col(0, MakePanel("DAILY / MOVEMENT", "Steps", "per day",
-            stepsPoints.Any(p => p.Value > 0) ? MakeBarChart(stepsPoints, VitalBrush) : MakeEmptyChart("No step counts in this archive yet. Steps come from the watch's Monitor files."))));
-        ThreeColumnGrid.Children.Add(Col(1, MakePanel("DAILY / HEART", "Heart rate", "bpm",
-            heartPoints.Any(p => p.Value > 0) ? MakeLineChart(heartPoints, Brush.Parse("#FF8A73")) : MakeEmptyChart("No all-day heart rate in this archive yet. Missing values are not zero."))));
-        ThreeColumnGrid.Children.Add(Col(2, MakePanel("DAILY / EFFORT", "Intensity minutes", "vigorous counts double",
-            MakeEmptyChart("No intensity minutes in this archive yet."))));
+        ThreeColumnGrid.Children.Add(Col(0, MakePanel("DAILY / STEPS", "Steps", "per day",
+            steps.Count > 0 ? new ValuesCanvas(steps, false, VitalBrush, "steps") : MakeEmptyChart("No step counts in this archive yet. Steps come from the watch's Monitor files."))));
+        ThreeColumnGrid.Children.Add(Col(1, MakePanel("DAILY / HEART", "Heart rate", "avg bpm",
+            heart.Count > 0 ? new ValuesCanvas(heart, true, Brush.Parse("#FF8A73"), "bpm") : MakeEmptyChart("No all-day heart rate in this archive yet. Missing values are not zero."))));
+        ThreeColumnGrid.Children.Add(Col(2, MakePanel("DAILY / EFFORT", "Intensity", "minutes",
+            intensity.Count > 0 ? new ValuesCanvas(intensity, false, Brush.Parse("#F2B861"), "min") : MakeEmptyChart("No intensity minutes in this archive yet."))));
     }
+
+    /// <summary>A totals card as a real button: click it to open the list behind the number, click again to close it.</summary>
+    private Button MakeCard(string? drill, string kicker, string value, string caption)
+    {
+        var button = new Button
+        {
+            Classes = { "hm-card-button" }, Margin = new Thickness(4), Content = MakeMetricCard(kicker, value, caption),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        if (drill is null) return button;
+        _cards[drill] = button;
+        button.Classes.Set("open", _state.Drill == drill);
+        button.Click += (_, _) =>
+        {
+            _state.Drill = _state.Drill == drill ? null : drill;
+            foreach (var (key, card) in _cards) card.Classes.Set("open", _state.Drill == key);
+            var data = _data.OrderBy(d => d.Day, StringComparer.Ordinal).ToList();
+            RenderDrill(data, Insights.ActivityRows(data));
+        };
+        return button;
+    }
+
+    private void OpenDay(DateOnly day)
+    {
+        _owner.ScrollToTop();
+        _owner.SelectDay(day);
+    }
+
+    private void RenderDrill(List<DayData> data, List<ActivityRow> rows)
+    {
+        if (_state.Drill is not { } kind) { DrillHost.Content = null; return; }
+        var list = new StackPanel { Spacing = 1 };
+        if (kind == "days")
+        {
+            foreach (var day in data.OrderByDescending(d => d.Day, StringComparer.Ordinal))
+            {
+                var count = rows.Count(r => r.Day == day.Day);
+                list.Children.Add(MakeRow(day.Day, day.Day, count > 0 ? $"{count} {(count == 1 ? "activity" : "activities")}" : "health data only", "", ""));
+            }
+        }
+        else
+        {
+            foreach (var r in rows.Where(r => kind == "activities" || r.DistanceKm is > 0))
+                list.Children.Add(MakeRow(r.Day, r.Day, char.ToUpper(r.Sport[0]) + r.Sport[1..], FormatDuration(r.DurationSeconds), r.DistanceKm is { } km ? $"{km:0.##} km" : "—"));
+        }
+        var close = new Button { Classes = { "hm-secondary" }, Content = "Close", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 0, 8) };
+        close.Click += (_, _) => { _state.Drill = null; foreach (var card in _cards.Values) card.Classes.Set("open", false); DrillHost.Content = null; };
+        var title = kind == "days" ? "Archived days" : kind == "activities" ? "All activities" : "Activities with distance";
+        DrillHost.Content = MakePanel("YOUR ARCHIVE", title, "click a row to open that day",
+            new StackPanel { Children = { close, new ScrollViewer { MaxHeight = 340, Content = list } } });
+    }
+
+    private Button MakeRow(string day, params string[] cells)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("120,*,80,90") };
+        for (var i = 0; i < cells.Length && i < 4; i++)
+            grid.Children.Add(Cell(cells[i], i, i == 0 ? FontWeight.Bold : FontWeight.Normal, i == 0 ? ChartKit.TextBrush : ChartKit.Muted));
+        var button = new Button { Classes = { "hm-row" }, Content = grid };
+        button.Click += (_, _) => OpenDay(DateOnly.ParseExact(day, "yyyy-MM-dd"));
+        return button;
+    }
+
+    private static TextBlock Cell(string text, int column, FontWeight weight, IBrush brush)
+    {
+        var cell = new TextBlock { Text = text, FontWeight = weight, FontSize = 13, Foreground = brush };
+        Grid.SetColumn(cell, column);
+        return cell;
+    }
+
+    private static string FormatDuration(double seconds) => seconds >= 3600 ? $"{(int)(seconds / 3600)}h {(int)Math.Round(seconds % 3600 / 60)}m" : $"{(int)Math.Round(seconds / 60)}m";
 
     private static Control Col(int column, Control content)
     {

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="HealthMonitor.Desktop.DashboardView">
     <StackPanel Spacing="0">
@@ -90,6 +90,10 @@
         </Border>
 
         <ContentControl Name="MedicalHost" />
+
+        <ContentControl Name="TimelineHost" />
+
+        <ContentControl Name="SleepHost" />
 
         <ContentControl Name="TrendsHost" />
 

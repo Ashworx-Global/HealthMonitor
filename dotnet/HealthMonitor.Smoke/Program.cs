@@ -3,6 +3,9 @@
 // import -> day-list -> day-detail flow by reading back what the archive store sees.
 using HealthMonitor.Core;
 
+// `-- insights` runs only the Insights self-checks.
+if (args.Contains("insights")) Environment.Exit(InsightChecks.Run());
+
 var archiveRoot = Path.Combine(Path.GetTempPath(), "healthmonitor-smoke-" + Guid.NewGuid().ToString("N")[..8]);
 Console.WriteLine($"Archive root: {archiveRoot}");
 var archive = new ArchiveStore(archiveRoot);
