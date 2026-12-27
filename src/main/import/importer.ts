@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { copyFile, mkdir, readFile, readdir, rename, stat } from 'node:fs/promises'
 import { basename, dirname, join, relative, sep } from 'node:path'
-import { isHevySource, trackFileName, type ArchiveConfig, type DayData, type HealthMetric, type ImportReport, type InsightOutcome, type ReprocessReport, type SourceRef } from '../../shared/archive'
+import { trackFileName, type ArchiveConfig, type DayData, type HealthMetric, type ImportReport, type InsightOutcome, type ReprocessReport, type SourceRef } from '../../shared/archive'
 import { decodeFit, type DecodedFit } from '../fit/decode'
 import { dayForInstant, daysForFit } from '../fit/day'
 import { atomicWrite } from '../archive/atomic'
@@ -114,8 +114,8 @@ export function reprocessArchive(config: ArchiveConfig): Promise<ReprocessReport
         if (!Array.isArray(manifest)) manifest = data.sources
         let changed = false
         for (const source of manifest) {
-          // Hevy payloads are JSON/CSV, not FIT; their workouts are already in day.json.
-          if (isHevySource(source)) continue
+          // Hevy and companion (nutrition/workout) payloads are JSON/CSV, not FIT; their data is already in day.json.
+          if (!/\.fit$/i.test(source.originalName)) continue
           const rawPath = join(dir, 'raw', `${source.sha256}-${source.originalName}`)
           try {
             const bytes = await readFile(rawPath)

@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Encoder, Profile } from '@garmin/fitsdk'
 import { generateInsights, importDevice, reprocessArchive } from './importer'
+import { importWorkout } from './workouts'
+import { validateWorkout } from '../../shared/workout'
+import { sampleWorkout } from '../../shared/workout.fixture'
 import type { ArchiveConfig } from '../../shared/archive'
 
 const dirs: string[] = []
@@ -157,6 +160,14 @@ it('re-processes archived FIT files without the watch, adding newly decoded metr
   expect(summary).toContain('Steps: 4,000')
   expect(summary).toContain('Steady day.')
   expect(await reprocessArchive(config)).toEqual({ days: 1, updated: 0, files: 1, errors: [] })
+})
+it('skips a companion workout\'s archived JSON on reprocess instead of trying to decode it as FIT', async () => {
+  const { device, config } = await setup(); await putRide(device); await mkdir(config.archiveRoot, { recursive: true })
+  await importDevice(device, config)
+  await importWorkout(config, validateWorkout(sampleWorkout({ startedAt: '2026-11-07T18:00:00+02:00', endedAt: '2026-11-07T18:30:00+02:00' })))
+  const report = await reprocessArchive(config)
+  expect(report.errors).toEqual([])
+  expect(report.files).toBe(1) // only the real FIT file was decoded, not the workout JSON
 })
 it('reports a tampered archived FIT file instead of trusting it', async () => {
   const { device, config } = await setup(); await putRide(device); await mkdir(config.archiveRoot, { recursive: true })
