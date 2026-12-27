@@ -18,7 +18,7 @@ public sealed class Activity
     /// <summary>'hevy' for a workout logged only in Hevy; null for watch-recorded activities.</summary>
     public string? Source { get; init; }
     /// <summary>Sets and reps from Hevy, attached to this activity — from a real Hevy API import (<see cref="HevyImporter"/>) or, for offline demo purposes, the synthetic sample-data generator.</summary>
-    public StrengthWorkout? Workout { get; init; }
+    public StrengthWorkout? Workout { get; set; }
 }
 
 /// <summary>One set of an exercise: Hevy's normal/warmup/dropset/failure set types, weight, reps, etc.</summary>
@@ -72,6 +72,17 @@ public sealed class HealthMetric
     public required double Value { get; init; }
     public required string Unit { get; init; }
     public string? SourceHash { get; init; }
+    /// <summary>For steps: walking, running and so on, because the watch keeps a running total for each.</summary>
+    public string? ActivityType { get; set; }
+}
+
+/// <summary>A timestamped event such as a sleep level.</summary>
+public sealed class Observation
+{
+    public required string Kind { get; init; }
+    public required DateTimeOffset Timestamp { get; init; }
+    public double Value { get; init; }
+    public required string Unit { get; init; }
 }
 
 /// <summary>A workout or meal entry posted by the phone companion app over the local HTTP sync.</summary>
@@ -100,6 +111,7 @@ public sealed class DayData
     public required string Day { get; init; } // yyyy-MM-dd
     public List<Activity> Activities { get; init; } = [];
     public List<HealthMetric> Health { get; init; } = [];
+    public List<Observation> Observations { get; init; } = [];
     public List<CompanionEntry> CompanionEntries { get; init; } = [];
     public List<SourceRef> Sources { get; init; } = [];
 }

@@ -43,5 +43,60 @@ foreach (var c in detail.CompanionEntries) Console.WriteLine($"  Companion: [{c.
 if (detail.Activities.Count != decoded.Activities.Count) throw new Exception("SMOKE TEST FAILED: activity missing from day detail");
 if (detail.CompanionEntries.Count != 1) throw new Exception("SMOKE TEST FAILED: companion entry missing from day detail");
 
+// 6. Focus areas: a made-up 8 km ride with one hill, one slow easy stretch, one hard slow stretch and one stop.
+var ride = new List<TrackPoint>();
+double elapsed = 0, altitude = 50;
+for (var m = 0; m <= 8000; m += 20)
+{
+    var (speed, heart, climb) = m switch { > 1000 and <= 1600 => (4.0, 150.0, 0.06), > 3000 and <= 3500 => (4.5, 120.0, 0.0), > 5000 and <= 5500 => (5.0, 165.0, 0.0), _ => (8.0, 135.0, 0.0) };
+    if (m > 0) { elapsed += 20 / speed; altitude += 20 * climb; }
+    ride.Add(new TrackPoint { Lat = 51.5 + m / 111195.0, Lon = -0.16, ElapsedSeconds = elapsed, HeartRateBpm = heart, AltitudeMeters = altitude });
+    if (m == 7000) { elapsed += 90; ride.Add(new TrackPoint { Lat = 51.5 + m / 111195.0, Lon = -0.16, ElapsedSeconds = elapsed, HeartRateBpm = 110, AltitudeMeters = altitude }); }
+}
+Activity Ride(List<TrackPoint> track) => new() { Id = "ride", Sport = "Cycling", StartedAt = DateTimeOffset.UtcNow, Track = track };
+var areas = RouteFocus.Analyze(Ride(ride));
+foreach (var a in areas) Console.WriteLine($"  Focus: {a.Title} at {a.StartMeters / 1000:0.0} km ({a.Metrics})");
+void Expect(FocusKind kind, double from, double to)
+{
+    if (!areas.Any(a => a.Kind == kind && a.StartMeters >= from && a.StartMeters <= to)) throw new Exception($"SMOKE TEST FAILED: no {kind} found between {from} and {to} m");
+}
+Expect(FocusKind.Climb, 800, 1200);
+Expect(FocusKind.LostPace, 2800, 3200);
+Expect(FocusKind.HighEffortLowSpeed, 4800, 5200);
+Expect(FocusKind.Stop, 6900, 7100);
+var steady = ride.Select((p, i) => new TrackPoint { Lat = p.Lat + i * 1e-9, Lon = p.Lon, ElapsedSeconds = i * 2.5, HeartRateBpm = 135, AltitudeMeters = 50 }).Where((_, i) => i != 351).ToList();
+if (RouteFocus.Analyze(Ride(steady)) is { Count: > 0 } none) throw new Exception($"SMOKE TEST FAILED: steady ride should have no focus areas, got {none[0].Title}");
+
+// 7. Watch import: a made-up watch folder with one good file and one broken one.
+var watch = Directory.CreateTempSubdirectory("healthmonitor-watch-").FullName;
+var activityFolder = Directory.CreateDirectory(Path.Combine(watch, "GARMIN", "Activity")).FullName;
+File.Copy(fitPath, Path.Combine(activityFolder, "run.fit"));
+File.WriteAllText(Path.Combine(activityFolder, "broken.fit"), "not a FIT file");
+if (await WatchDevice.FindAsync([Path.GetTempPath(), watch]) != watch) throw new Exception("SMOKE TEST FAILED: watch folder not recognised");
+var watchArchive = new ArchiveStore(Path.Combine(watch, "archive"));
+var first = await WatchImporter.ImportAsync(WatchImporter.FindFiles(watch), watchArchive, TimeZoneInfo.Utc, null);
+var second = await WatchImporter.ImportAsync(WatchImporter.FindFiles(watch), watchArchive, TimeZoneInfo.Utc, null);
+var synced = await watchArchive.LoadOrCreateAsync(day);
+Console.WriteLine($"Watch import: {first.Imported} new, {first.Problems.Count} unreadable; again: {second.Imported} new, {second.Unchanged} unchanged");
+if (first is not { Imported: 1, Problems.Count: 1 } || second is not { Imported: 0, Unchanged: 2 }) throw new Exception("SMOKE TEST FAILED: watch import counts");
+if (synced.Activities.Count != decoded.Activities.Count || synced.Health.Count != decoded.Health.Count) throw new Exception("SMOKE TEST FAILED: watch import did not convert the file once");
+if (watchArchive.BackedUpFiles().Count != 2) throw new Exception("SMOKE TEST FAILED: watch files not backed up");
+if (await watchArchive.LoadSummaryAsync(day) is not { } written || !written.Contains("## Recorded activity")) throw new Exception("SMOKE TEST FAILED: no day summary");
+await watchArchive.SaveSummaryAsync(day, "My note\n" + DaySummary.Update(written, "facts", "Steady effort."));
+var kept = DaySummary.Update(await watchArchive.LoadSummaryAsync(day), "new facts", null);
+if (!kept.StartsWith("My note") || !kept.Contains("Steady effort.") || !kept.Contains("new facts")) throw new Exception("SMOKE TEST FAILED: summary update lost a note or the commentary");
+
+// 8. Real data replaces the made-up run on the same day, in the day, its summary and its commentary.
+var mixed = new ArchiveStore(Path.Combine(watch, "mixed"));
+await mixed.MergeAsync(day, decoded.Activities, decoded.Health, decoded.Source);
+if ((await mixed.LoadOrCreateAsync(day)).Activities.Count != 1) throw new Exception("SMOKE TEST FAILED: made-up run missing from a day of its own");
+await mixed.SaveSummaryAsync(day, "My note\n" + DaySummary.Update(null, DaySummary.BuildFacts(await mixed.LoadOrCreateAsync(day), []), "About the made-up run."));
+await mixed.MergeAsync(day, [new Activity { Id = "real", Sport = "Cycling", StartedAt = decoded.Activities[0].StartedAt, SourceHash = "real" }], [], new SourceRef { Sha256 = "real", OriginalName = "ride.fit", Kind = "Activity" });
+await mixed.MergeAsync(day, decoded.Activities, decoded.Health, decoded.Source);
+var replaced = await mixed.LoadOrCreateAsync(day);
+if (replaced.Activities is not [{ Id: "real" }] || replaced.Health.Count != 0 || replaced.Sources.Count != 1) throw new Exception("SMOKE TEST FAILED: made-up run kept beside real data");
+if (await mixed.LoadSummaryAsync(day) is not { } redone || !redone.StartsWith("My note") || redone.Contains("Running") || redone.Contains("made-up")) throw new Exception("SMOKE TEST FAILED: summary still describes the made-up run");
+Directory.Delete(watch, recursive: true);
+
 Console.WriteLine();
-Console.WriteLine("SMOKE TEST PASSED: FIT import -> archive day-list -> day-detail, and companion HTTP sync -> archive, all verified.");
+Console.WriteLine("SMOKE TEST PASSED: FIT import -> archive day-list -> day-detail, companion HTTP sync -> archive, route focus areas, and watch import, all verified.");

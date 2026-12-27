@@ -54,6 +54,7 @@
 
   <!-- Calendar day cell: mirrors .calendar-day / .has-data / .has-activity / .selected -->
   <Style Selector="Button.hm-day">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{StaticResource HmLineStrong}" />
     <Setter Property="FontSize" Value="11" />
@@ -253,7 +254,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="ClipToBounds" Value="True" />
-    <Setter Property="Height" Value="320" />
+    <Setter Property="Height" Value="600" />
   </Style>
   <Style Selector="CheckBox.hm-check">
     <Setter Property="Foreground" Value="{StaticResource HmMuted}" />

@@ -30,7 +30,7 @@ public sealed class ArchiveStore(string archiveRoot)
 
         await using var stream = File.OpenRead(path);
         var data = await JsonSerializer.DeserializeAsync<DayData>(stream, JsonOptions, ct);
-        return data ?? new DayData { Day = day.ToString("yyyy-MM-dd") };
+        return data is null ? new DayData { Day = day.ToString("yyyy-MM-dd") } : SampleFitGenerator.DropIfReal(data);
     }
 
     public async Task SaveAsync(DateOnly day, DayData data, CancellationToken ct = default)
@@ -69,23 +69,105 @@ public sealed class ArchiveStore(string archiveRoot)
     }
 
     /// <summary>Merges a decoded activity/metric batch into the day it belongs to and saves it.</summary>
-    public async Task<DayData> MergeAsync(DateOnly day, IEnumerable<Activity> activities, IEnumerable<HealthMetric> health, SourceRef source, CancellationToken ct = default)
+    public async Task<DayData> MergeAsync(DateOnly day, IEnumerable<Activity> activities, IEnumerable<HealthMetric> health, SourceRef source, IEnumerable<Observation>? observations = null, CancellationToken ct = default)
     {
+        using var _ = await LockAsync(ct);
         var data = await LoadOrCreateAsync(day, ct);
         var existingIds = data.Activities.Select(a => a.Id).ToHashSet();
         data.Activities.AddRange(activities.Where(a => !existingIds.Contains(a.Id)));
-        data.Health.AddRange(health);
+        // The watch keeps adding to the same monitoring file, so a newer copy repeats readings that are already here.
+        var readings = data.Health.Select(h => (h.Kind, h.Timestamp, h.Value)).ToHashSet();
+        data.Health.AddRange(health.Where(h => readings.Add((h.Kind, h.Timestamp, h.Value))));
+        var events = data.Observations.Select(o => (o.Kind, o.Timestamp)).ToHashSet();
+        data.Observations.AddRange((observations ?? []).Where(o => events.Add((o.Kind, o.Timestamp))));
         if (data.Sources.All(s => s.Sha256 != source.Sha256)) data.Sources.Add(source);
+        SampleFitGenerator.DropIfReal(data);
         await SaveAsync(day, data, ct);
         return data;
     }
 
     public async Task<DayData> AddCompanionEntryAsync(DateOnly day, CompanionEntry entry, CancellationToken ct = default)
     {
+        using var _ = await LockAsync(ct);
         var data = await LoadOrCreateAsync(day, ct);
         if (data.CompanionEntries.All(e => e.Id != entry.Id)) data.CompanionEntries.Add(entry);
         await SaveAsync(day, data, ct);
         return data;
+    }
+
+    private readonly SemaphoreSlim _writing = new(1, 1);
+
+    /// <summary>One load-change-save at a time, so a phone sync during a watch import cannot overwrite its changes.</summary>
+    private async Task<IDisposable> LockAsync(CancellationToken ct)
+    {
+        await _writing.WaitAsync(ct);
+        return new Release(_writing);
+    }
+
+    private sealed class Release(SemaphoreSlim gate) : IDisposable
+    {
+        public void Dispose() => gate.Release();
+    }
+
+    /// <summary>Original files already kept in the archive: SHA-256 and size.</summary>
+    public Dictionary<string, long> BackedUpFiles()
+    {
+        var files = new Dictionary<string, long>();
+        foreach (var folder in ListRawFolders())
+            foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
+                if (file.Name.Length > 65 && file.Name[64] == '-' && file.Extension != ".tmp") files[file.Name[..64]] = file.Length;
+        return files;
+    }
+
+    private IEnumerable<string> ListRawFolders()
+    {
+        if (!Directory.Exists(ArchiveRoot)) return [];
+        // Not ListDays: a day can hold only backed-up files, with nothing in them to show.
+        return Directory.EnumerateDirectories(ArchiveRoot, "raw", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3 });
+    }
+
+    /// <summary>Keep an original file, byte for byte, as raw/&lt;SHA-256&gt;-&lt;name&gt; under its day, or under unreadable/ without one.</summary>
+    public async Task BackUpAsync(DateOnly? day, string hash, string name, byte[] bytes, CancellationToken ct = default)
+    {
+        var folder = Path.Combine(day is { } d ? DayFolder(d) : Path.Combine(ArchiveRoot, "unreadable"), "raw");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, $"{hash}-{name}");
+        var temp = $"{path}.{Guid.NewGuid():N}.tmp";
+        await File.WriteAllBytesAsync(temp, bytes, ct);
+        if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(temp, ct))) != hash)
+        {
+            File.Delete(temp);
+            throw new IOException("the backup copy did not match the original");
+        }
+        File.Move(temp, path, overwrite: true);
+    }
+
+    private string SummaryFile(DateOnly day) => Path.Combine(DayFolder(day), "summary.md");
+
+    public async Task<string?> LoadSummaryAsync(DateOnly day, CancellationToken ct = default)
+    {
+        if (!File.Exists(SummaryFile(day))) return null;
+        var summary = await File.ReadAllTextAsync(SummaryFile(day), ct);
+        if (!SampleFitGenerator.IsMentionedIn(summary)) return summary;
+        var data = await LoadOrCreateAsync(day, ct);
+        // Written while the made-up run was still here: its totals and commentary describe that run too, so redo the facts.
+        return SampleFitGenerator.HasRealData(data) ? DaySummary.Update(summary, DaySummary.BuildFacts(data, await HistoryBeforeAsync(day, ct)), "") : summary;
+    }
+
+    public async Task SaveSummaryAsync(DateOnly day, string summary, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(DayFolder(day));
+        var temp = $"{SummaryFile(day)}.{Guid.NewGuid():N}.tmp";
+        await File.WriteAllTextAsync(temp, summary, ct);
+        File.Move(temp, SummaryFile(day), overwrite: true);
+    }
+
+    /// <summary>The seven archived days before this one, oldest first.</summary>
+    public async Task<List<DayData>> HistoryBeforeAsync(DateOnly day, CancellationToken ct = default)
+    {
+        var history = new List<DayData>();
+        foreach (var earlier in ListDays().Where(d => d < day).Take(7).Reverse()) history.Add(await LoadOrCreateAsync(earlier, ct));
+        return history;
     }
 
     private static readonly HashSet<string> MedicalTextExtensions = [".txt", ".md"];

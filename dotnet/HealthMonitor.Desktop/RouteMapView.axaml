@@ -9,13 +9,22 @@
                 <TextBlock Name="RouteTitle" FontSize="15" FontWeight="Bold" Margin="0,6,0,0"
                            Foreground="{StaticResource HmText}" />
             </StackPanel>
-            <CheckBox Name="HeartToggle" Grid.Column="1" Classes="hm-check" Content="Colour by heart rate"
-                      IsChecked="True" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <CheckBox Name="HeartToggle" Classes="hm-check" Content="Colour by heart rate" IsChecked="True" />
+                <CheckBox Name="TilesToggle" Classes="hm-check" Content="Street map" IsChecked="True"
+                          ToolTip.Tip="Map images are downloaded from OpenStreetMap, which reveals the area being viewed. The route itself never leaves your computer." />
+                <Button Name="WholeRouteButton" Classes="hm-secondary" Content="Whole route" />
+                <Button Name="ZoomOutButton" Classes="hm-secondary" Content="−" ToolTip.Tip="Zoom out (Ctrl + scroll)" />
+                <Button Name="ZoomInButton" Classes="hm-secondary" Content="+" ToolTip.Tip="Zoom in (Ctrl + scroll)" />
+            </StackPanel>
         </Grid>
 
-        <Border Classes="hm-route-map">
-            <Canvas Name="MapCanvas" />
+        <Border Name="SampleNote" IsVisible="False" Background="{StaticResource HmOutOfRangeBg}" CornerRadius="8" Padding="12,8">
+            <TextBlock FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource HmBorderline}"
+                       Text="Made-up sample run in London. This is not your data. Use Import my archive to see your own routes." />
         </Border>
+        <Border Name="MapHost" Classes="hm-route-map" />
+        <TextBlock Name="FocusNote" Classes="hm-subtle" FontSize="11" TextWrapping="Wrap" />
 
         <!-- .heart-legend -->
         <StackPanel Name="LegendRow" Orientation="Horizontal" Spacing="10" IsVisible="False">
@@ -23,9 +32,6 @@
             <Border Name="LegendBar" Height="8" Width="200" CornerRadius="4" />
             <TextBlock Name="LegendHigh" FontSize="11" Foreground="{StaticResource HmMuted}" />
         </StackPanel>
-        <TextBlock Name="DetailNote" Classes="hm-subtle" FontSize="11" IsVisible="False"
-                    Text="Each dot is one GPS point, coloured by its own reading — unlike the real app, this PoC always shows this detail rather than only past a zoom threshold (there's no pan/zoom map here, see README)." />
-
         <!-- .route-stats -->
         <StackPanel Name="StatsRow" Orientation="Horizontal" Spacing="20" />
     </StackPanel>

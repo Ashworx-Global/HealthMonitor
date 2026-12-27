@@ -3,6 +3,8 @@ using System.Net.Sockets;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using HealthMonitor.Core;
 
 namespace HealthMonitor.Desktop;
@@ -18,6 +20,10 @@ namespace HealthMonitor.Desktop;
 public partial class DashboardView : UserControl
 {
     private readonly MainWindow _owner;
+    private readonly DispatcherTimer _watchTimer = new() { Interval = TimeSpan.FromSeconds(12) };
+    private string? _watch;
+    private bool _importing;
+    private int _showing;
 
     public DashboardView(MainWindow owner)
     {
@@ -28,6 +34,9 @@ public partial class DashboardView : UserControl
         SettingsButton.Click += (_, _) => _owner.OpenSettings();
         RefreshButton.Click += (_, _) => _owner.RefreshAll();
         ImportSampleButton.Click += OnImportSampleClicked;
+        ImportMainButton.Click += OnImportMainClicked;
+        ImportFitButton.Click += OnImportFitClicked;
+        ImportWatchButton.Click += async (_, _) => await ImportWatchAsync(await WatchDevice.FindAsync(), asked: true);
         ImportSampleHevyButton.Click += OnImportSampleHevyClicked;
         ImportHevyButton.Click += (_, _) => _owner.OpenHevyImport();
         SummaryTabButton.Click += (_, _) => SelectTab(0);
@@ -37,6 +46,9 @@ public partial class DashboardView : UserControl
         MedicalHost.Content = new MedicalRecordsView(_owner);
         StartCompanionServer();
         ShowEmpty();
+        _watchTimer.Tick += async (_, _) => await LookForWatchAsync();
+        _watchTimer.Start();
+        _ = LookForWatchAsync();
     }
 
     public void RefreshTrends() => TrendsHost.Content = new TrendsView(_owner);
@@ -74,14 +86,94 @@ public partial class DashboardView : UserControl
             var decoded = await FitImporter.DecodeAsync(fitPath);
             if (decoded.Activities.Count == 0) return;
             var day = DateOnly.FromDateTime(decoded.Activities[0].StartedAt.UtcDateTime);
-            await _owner.Archive.MergeAsync(day, decoded.Activities, decoded.Health, decoded.Source);
             File.Delete(fitPath);
+            if (SampleFitGenerator.HasRealData(await _owner.Archive.LoadOrCreateAsync(day)))
+            {
+                ArchiveStatusLabel.Text = $"{day:d MMMM} already has your own data, so the made-up run was not added.";
+                return;
+            }
+            await _owner.Archive.MergeAsync(day, decoded.Activities, decoded.Health, decoded.Source);
             _owner.SelectDay(day);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[Import failed] {ex.Message}");
         }
+    }
+
+    /// <summary>Plugging the watch in starts an import, once per connection.</summary>
+    private async Task LookForWatchAsync()
+    {
+        if (_importing) return;
+        var found = await WatchDevice.FindAsync();
+        WatchStatusLabel.Text = found is null ? "○ Watch not connected" : "● Watch connected";
+        if (found == _watch || _importing) return;
+        _watch = found;
+        if (found is not null) await ImportWatchAsync(found, asked: false);
+    }
+
+    private async Task ImportWatchAsync(string? watch, bool asked)
+    {
+        if (watch is null)
+        {
+            if (asked) ArchiveStatusLabel.Text = "No watch found. Connect it by USB, unlock it, and wait for it to appear as a drive.";
+            return;
+        }
+        await RunImportAsync("Import from watch failed", async progress => await ImportFilesAsync(await Task.Run(() => WatchImporter.FindFiles(watch)), progress));
+    }
+
+    /// <summary>Back up, convert and summarise FIT files, then show the newest day that changed.</summary>
+    private async Task<string> ImportFilesAsync(List<string> files, IProgress<string> progress)
+    {
+        var settings = await MainAppArchive.LoadSettingsAsync();
+        var result = await Task.Run(() => WatchImporter.ImportAsync(files, _owner.Archive, settings.TimeZone ?? TimeZoneInfo.Local, settings.Ai, progress));
+        _owner.RefreshAll();
+        if (result.Days.Count > 0) _owner.SelectDay(result.Days[^1]);
+        return $"{result.Imported} new files backed up and converted, {result.Unchanged} already here"
+            + (result.Days.Count > 0 ? $", {result.Days.Count} days updated" : "")
+            + (result.Commentaries > 0 ? $", AI commentary on {result.Commentaries}" : "")
+            + (result.AiProblems.Count > 0 ? $". No AI commentary: {result.AiProblems[0]}" : "")
+            + (result.Problems.Count > 0 ? $". {result.Problems.Count} problems, first: {result.Problems[0]}" : "");
+    }
+
+    /// <summary>Only one import at a time, with its progress and outcome in the status row.</summary>
+    private async Task RunImportAsync(string failure, Func<IProgress<string>, Task<string>> import)
+    {
+        if (_importing) return;
+        _importing = true;
+        ImportWatchButton.IsEnabled = ImportMainButton.IsEnabled = ImportFitButton.IsEnabled = false;
+        string outcome;
+        try { outcome = await import(new Progress<string>(text => { if (_importing) ArchiveStatusLabel.Text = text; })); }
+        catch (Exception ex) { outcome = $"{failure}: {ex.Message}"; }
+        _importing = false;
+        ArchiveStatusLabel.Text = outcome;
+        ImportWatchButton.IsEnabled = ImportMainButton.IsEnabled = ImportFitButton.IsEnabled = true;
+    }
+
+    /// <summary>Import every activity the main HealthMonitor app has archived on this computer.</summary>
+    private async void OnImportMainClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await RunImportAsync("Import failed", async progress =>
+    {
+        if ((await MainAppArchive.LoadSettingsAsync()).ArchiveRoot is not { } root || !Directory.Exists(root))
+            return "The main HealthMonitor archive was not found. Use Import FIT files instead.";
+        var days = new Progress<(int Done, int Total)>(p => progress.Report($"Importing your archive… {p.Done} of {p.Total} days"));
+        var result = await Task.Run(() => MainAppArchive.ImportAsync(root, _owner.Archive, days));
+        _owner.RefreshAll();
+        if (result.Latest is { } day) _owner.SelectDay(day);
+        return $"{result.Imported} activities and {result.Readings} health readings imported, {result.AlreadyHere} activities already here"
+            + (result.Problems.Count > 0 ? $", {result.Problems.Count} days had problems. {result.Problems[0]}" : "");
+    });
+
+    /// <summary>Import chosen files, e.g. from a Garmin Connect export, the same way as files from the watch.</summary>
+    private async void OnImportFitClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is not { } top) return;
+        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Choose Garmin FIT files", AllowMultiple = true,
+            FileTypeFilter = [new FilePickerFileType("Garmin FIT") { Patterns = ["*.fit", "*.FIT"] }],
+        });
+        var paths = files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+        if (paths.Count > 0) await RunImportAsync("Import failed", progress => ImportFilesAsync(paths, progress));
     }
 
     private async void OnImportSampleHevyClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -114,7 +206,12 @@ public partial class DashboardView : UserControl
     {
         ArchiveStatusLabel.Text = "Archive folder ready";
         RefreshTrends();
+        // Days can load at the same time (an import refreshes, then jumps to a day). Only the last one asked for
+        // may fill the screen, or one day's map could end up under another day's heading.
+        var showing = ++_showing;
         var data = await _owner.Archive.LoadOrCreateAsync(day);
+        var summary = await _owner.Archive.LoadSummaryAsync(day);
+        if (showing != _showing) return;
 
         DayHeading.Text = day.ToLongDateString();
         DayBadges.ItemsSource = data.Activities.Select(a => a.Sport).Distinct()
@@ -124,7 +221,8 @@ public partial class DashboardView : UserControl
         DayContent.IsVisible = true;
         SelectTab(0);
 
-        SummaryText.Text = data.Activities.Count == 0 && data.Health.Count == 0 && data.CompanionEntries.Count == 0
+        SummaryText.Text = summary is not null ? DaySummary.ForDisplay(summary)
+            : data.Activities.Count == 0 && data.Health.Count == 0 && data.CompanionEntries.Count == 0
             ? "No summary saved for this day yet."
             : $"{data.Activities.Count} activit{(data.Activities.Count == 1 ? "y" : "ies")} recorded, " +
               $"{data.Health.Count} health reading(s) decoded, " +
@@ -144,11 +242,12 @@ public partial class DashboardView : UserControl
                 (c.Notes is not null ? $" · {c.Notes}" : ""))).ToList();
         NoCompanionLabel.IsVisible = data.CompanionEntries.Count == 0;
 
+        var samples = data.Sources.Where(SampleFitGenerator.IsSample).Select(s => s.Sha256).ToHashSet<string?>();
         var routed = data.Activities.Where(a => a.Track is { Count: > 1 }).ToList();
         var workouts = data.Activities.Where(a => a.Workout is not null).Select(a => a.Workout!).ToList();
         MapTabButton.Content = routed.Count > 0 ? $"Map ({routed.Count})" : workouts.Count > 0 ? $"Map ({workouts.Count})" : "Map";
         MapTabPanel.ItemsSource = routed.Count > 0
-            ? routed.Select(a => (object)new RouteMapView(a)).ToList()
+            ? routed.Select(a => (object)new RouteMapView(a, samples.Contains(a.SourceHash))).ToList()
             : workouts.Count > 0
                 ? [MakeDayWorkoutsCard(workouts)]
                 : [MakeEmptyMapNotice()];

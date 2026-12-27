@@ -2,6 +2,7 @@
   "recommendations": [
     "dbaeumer.vscode-eslint",
     "ms-vscode.vscode-typescript-next",
-    "vitest.vscode"
+    "vitest.vscode",
+    "ms-dotnettools.csharp"
   ]
 }

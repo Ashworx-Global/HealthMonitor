@@ -11,9 +11,31 @@ namespace HealthMonitor.Core;
 /// </summary>
 public static class SampleFitGenerator
 {
+    private const string FilePrefix = "healthmonitor-sample-";
+    /// <summary>True for made-up data from this generator, so the UI never passes it off as a real activity.</summary>
+    public static bool IsSample(SourceRef source) => source.OriginalName.StartsWith(FilePrefix, StringComparison.Ordinal);
+
+    /// <summary>True when the day holds anything recorded for real, such as files from a watch or a Hevy workout.</summary>
+    public static bool HasRealData(DayData day) => day.Sources.Any(s => !IsSample(s) && s.Kind != "hevy-sample");
+
+    /// <summary>Real data replaces the made-up run: a day never shows or counts both.</summary>
+    internal static DayData DropIfReal(DayData day)
+    {
+        if (!HasRealData(day)) return day;
+        var samples = day.Sources.Where(IsSample).Select(s => s.Sha256).ToHashSet<string?>();
+        if (samples.Count == 0) return day;
+        day.Activities.RemoveAll(a => samples.Contains(a.SourceHash));
+        day.Health.RemoveAll(h => samples.Contains(h.SourceHash));
+        day.Sources.RemoveAll(IsSample);
+        return day;
+    }
+
+    /// <summary>True for a saved summary that was written while the made-up run was on its day.</summary>
+    internal static bool IsMentionedIn(string summary) => summary.Contains(FilePrefix, StringComparison.Ordinal);
+
     public static string WriteToTempFile(System.DateTime? day = null)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"healthmonitor-sample-{Guid.NewGuid():N}.fit");
+        var path = Path.Combine(Path.GetTempPath(), $"{FilePrefix}{Guid.NewGuid():N}.fit");
         using var stream = new FileStream(path, FileMode.Create, FileAccess.ReadWrite);
         var encoder = new Encode(ProtocolVersion.V20);
         encoder.Open(stream);

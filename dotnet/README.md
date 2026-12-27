@@ -19,8 +19,14 @@ below).
     layout as the existing TypeScript app's `src/main/archive/`. Load/save/list/merge.
   - `FitImporter.cs` — decodes a Garmin `.fit` file using Garmin's own official FIT SDK
     (NuGet `Garmin.FIT.Sdk`), mapping session + monitoring messages onto the domain model.
-    Equivalent to `src/main/fit/decode.ts`, but only session summaries + daily monitoring
-    (steps/calories/heart rate) — no GPS tracks, sleep or stress for this PoC.
+    Equivalent to `src/main/fit/decode.ts`: sessions, GPS, daily monitoring, stress, breathing,
+    resting heart rate and sleep levels.
+  - `WatchImporter.cs` — finds a Garmin watch mounted as a drive, backs up each FIT file by SHA-256
+    under its day's `raw/` folder, converts it into `day.json`, then refreshes `summary.md`
+    (`DaySummary.cs`) with optional AI commentary (`DayInsights.cs`). Equivalent to
+    `src/main/import/importer.ts` + `src/main/summary/`. The AI service, key variable and time zone
+    come from the main app's settings; only daily totals are sent, and only the newest seven days
+    of an import get commentary.
   - `SampleFitGenerator.cs` — writes a tiny synthetic `.fit` file with the FIT SDK's encoder,
     so the import flow can be exercised without a real Garmin device or Connect export.
   - `CompanionServer.cs` — minimal local HTTP receiver for the phone companion app
@@ -269,20 +275,27 @@ guessing:
   badge like "Map (1)"). To get here, `HealthMonitor.Core` itself gained GPS support: `FitImporter`
   now decodes `RecordMesg` (lat/lon as semicircle→degree conversion, heart rate, altitude) and
   attaches each session's track points to its `Activity.Track`, and `SampleFitGenerator` emits a
-  synthetic 24-point GPS loop with a heart-rate ramp so there's real data to render. The view
-  itself: a plotted route (lat/lon projected to canvas pixels with a longitude/cos-latitude
-  correction so the shape isn't stretched), a "Colour by heart rate" toggle, start/finish ring
-  markers, and a 5-stop blue→cyan→yellow→orange→red gradient legend — `heartColor`/`heartRange`
-  (5th/95th-percentile based, so one spike doesn't flatten the scale) ported faithfully from
-  `heartColors.ts`. Two things are adapted rather than reproduced as-is, both called out in the
-  UI itself:
-  - **No OpenStreetMap tile background.** The real app pans/zooms over live-fetched map tiles;
-    that needs a network-dependent tiling engine this offline-first PoC doesn't have, so the
-    route is drawn on a plain dark canvas instead.
-  - **No pan/zoom, so no "zoom in for per-point detail."** The real app only shows individual
-    GPS-point markers past a zoom threshold; since this PoC's map has no zoom interaction at all,
-    it always renders per-point coloured dots on top of the line, with a note explaining the
-    adaptation rather than silently dropping the feature.
+  synthetic 24-point GPS loop with a heart-rate ramp so there's real data to render. The colour
+  scale (`heartColor`/`heartRange`, 5th/95th-percentile based) is ported from `heartColors.ts`.
+  - **Street map.** `RouteMapCanvas` is a small pan/zoom map (drag, Ctrl + scroll, double-click, or
+    the +/− buttons) over OpenStreetMap tiles. `MapTiles` caches them for 30 days in
+    `<LocalApplicationData>/HealthMonitor.Desktop/tiles`. Downloading tiles reveals the area being
+    viewed to OpenStreetMap; untick *Street map* to stay offline. The route is never sent. Past
+    three zoom levels in, each GPS point is drawn with its own heart-rate colour, like the real app.
+  - **Direction arrows** run beside the route, always left of the way of travel, so an out-and-back
+    road shows both directions.
+  - **Focus areas.** `RouteFocus` (in `HealthMonitor.Core`) picks up to six stretches to work on:
+    climbs, high effort at low speed, lost pace, the hardest effort, and the longest stop. Each is
+    highlighted on the route and numbered, with a fly-out box and leader line giving its figures and
+    a suggestion. Click a box to zoom to its stretch. Stretches are judged only against the same
+    activity's typical flat speed and heart-rate spread, so results are not comparable between rides,
+    and GPS cannot tell wind, surface or traffic from fatigue. The real app has the same analysis in
+    `src/shared/routeFocus.ts`; keep the two in step.
+  - **Import from watch** runs by itself when the watch is plugged in, or from the button. Files
+    already backed up are skipped, and nothing on the watch is changed.
+  - **Import my archive** copies every activity, gym workout and health reading the real app has archived on this computer (it finds
+    the folder in that app's settings and only reads from it). **Import FIT files…** loads chosen
+    files. The made-up sample run is in London, and its map says it is not your data.
   Verified on screen: imported sample day's Map tab shows the full coloured loop, legend and
   stats correctly. (Also fixed in passing: `MainWindow.RefreshAll()` used
   `Archive.ListDays().FirstOrDefault()` on an empty archive, which returns `0001-01-01` rather

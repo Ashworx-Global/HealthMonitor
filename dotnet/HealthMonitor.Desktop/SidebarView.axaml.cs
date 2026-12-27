@@ -27,18 +27,24 @@ public partial class SidebarView : UserControl
         var latest = days.Count > 0 ? days[0] : DateOnly.FromDateTime(DateTime.UtcNow);
         _month = new DateOnly(latest.Year, latest.Month, 1);
 
-        PrevButton.Click += (_, _) => { _month = _month.AddMonths(-1); Refresh(); };
-        NextButton.Click += (_, _) => { _month = _month.AddMonths(1); Refresh(); };
+        PrevButton.Click += (_, _) => { _month = _month.AddMonths(-1); Draw(); };
+        NextButton.Click += (_, _) => { _month = _month.AddMonths(1); Draw(); };
 
         ArchiveRootLabel.Text = $"Root: {_owner.Archive.ArchiveRoot}";
         Refresh();
     }
 
+    /// <summary>Redraws the calendar at the selected day's month.</summary>
     public void Refresh()
+    {
+        if (_owner.SelectedDay is { } selected) _month = new DateOnly(selected.Year, selected.Month, 1);
+        Draw();
+    }
+
+    private void Draw()
     {
         var days = _owner.Archive.ListDays().ToList();
         var daySet = days.ToHashSet();
-        if (_owner.SelectedDay is { } selected) _month = new DateOnly(selected.Year, selected.Month, 1);
 
         EmptyLabel.IsVisible = days.Count == 0;
 

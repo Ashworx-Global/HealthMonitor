@@ -4,22 +4,23 @@ using IOFile = System.IO.File;
 
 namespace HealthMonitor.Core;
 
-public sealed record DecodedFit(SourceRef Source, List<Activity> Activities, List<HealthMetric> Health);
+public sealed record DecodedFit(SourceRef Source, List<Activity> Activities, List<HealthMetric> Health, List<Observation> Observations);
 
 /// <summary>
 /// Decodes a Garmin .fit file using Garmin's own FIT SDK (NuGet: Garmin.FIT.Sdk) and maps the
-/// messages we care about for this PoC — session summaries, GPS record messages, and daily
-/// monitoring — onto the archive's domain model. Mirrors src/main/fit/decode.ts in the original
-/// TypeScript app, but only covers session + record + monitoring messages (no sleep/stress) for
-/// this PoC.
+/// messages we care about — sessions, GPS records, daily monitoring, stress, breathing, resting heart
+/// rate and sleep levels — onto the archive's domain model. Mirrors src/main/fit/decode.ts in the
+/// original TypeScript app.
 /// </summary>
 public static class FitImporter
 {
-    public static async Task<DecodedFit> DecodeAsync(string path, CancellationToken ct = default)
+    public static async Task<DecodedFit> DecodeAsync(string path, CancellationToken ct = default) =>
+        Decode(await IOFile.ReadAllBytesAsync(path, ct), Path.GetFileName(path), "import");
+
+    public static DecodedFit Decode(byte[] bytes, string name, string kind)
     {
-        var bytes = await IOFile.ReadAllBytesAsync(path, ct);
         var sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-        var source = new SourceRef { Sha256 = sha256, OriginalName = Path.GetFileName(path), Kind = "import" };
+        var source = new SourceRef { Sha256 = sha256, OriginalName = name, Kind = kind };
 
         // Session messages summarize an activity, but GPS record messages for it are usually
         // decoded earlier in the file (or, for this PoC's own sample generator, could be either
@@ -27,6 +28,7 @@ public static class FitImporter
         // (with their matching track points, by timestamp range) once decoding has finished.
         var sessions = new List<SessionMesg>();
         var health = new List<HealthMetric>();
+        var observations = new List<Observation>();
         var trackPoints = new List<TrackPoint>();
 
         const double semicirclesToDegrees = 180.0 / (1L << 31);
@@ -55,26 +57,59 @@ public static class FitImporter
             });
         };
 
+        void AddReading(string kind, DateTimeOffset at, double? value, string unit, double min = 0, double max = double.MaxValue, string? activityType = null)
+        {
+            // Rounding undoes the noise of the SDK's 32-bit numbers (18.42 arrives as 18.4200000762939).
+            if (value is { } v && v >= min && v <= max)
+                health.Add(new HealthMetric { Kind = kind, Timestamp = at, Value = Math.Round(v, 3), Unit = unit, SourceHash = sha256, ActivityType = activityType });
+        }
+        static DateTimeOffset? At(Dynastream.Fit.DateTime? time) => time is null || time.GetTimeStamp() == 0 ? null : new DateTimeOffset(time.GetDateTime(), TimeSpan.Zero);
+
+        // Most monitoring messages carry only the low 16 bits of the time, counted on from the last full one.
+        uint? lastSeconds = null;
         broadcaster.MonitoringMesgEvent += (_, e) =>
         {
             var mon = new MonitoringMesg(e.mesg);
-            var timestamp = mon.GetTimestamp();
-            if (timestamp is null || timestamp.GetTimeStamp() == 0) return;
-            var at = new DateTimeOffset(timestamp.GetDateTime(), TimeSpan.Zero);
+            if (mon.GetTimestamp() is { } full && full.GetTimeStamp() != 0) lastSeconds = full.GetTimeStamp();
+            else if (mon.GetTimestamp16() is { } low && lastSeconds is { } last) lastSeconds = last + ((low - (last & 0xffff)) & 0xffff);
+            else return;
+            var at = At(new Dynastream.Fit.DateTime(lastSeconds.Value))!.Value;
 
-            var steps = mon.GetSteps();
-            if (steps is not null) health.Add(new HealthMetric { Kind = "steps", Timestamp = at, Value = steps.Value, Unit = "steps", SourceHash = sha256 });
-
-            var activeCalories = mon.GetActiveCalories();
-            if (activeCalories is not null) health.Add(new HealthMetric { Kind = "active_calories", Timestamp = at, Value = activeCalories.Value, Unit = "kcal", SourceHash = sha256 });
-
-            var heartRate = mon.GetHeartRate();
-            if (heartRate is >= 20 and <= 250) health.Add(new HealthMetric { Kind = "heart_rate", Timestamp = at, Value = heartRate.Value, Unit = "bpm", SourceHash = sha256 });
+            AddReading("active_calories", at, mon.GetActiveCalories(), "kcal");
+            AddReading("monitor_distance", at, mon.GetDistance(), "m");
+            AddReading("active_time", at, mon.GetActiveTime(), "seconds");
+            AddReading("steps", at, mon.GetSteps(), "steps", activityType: mon.GetActivityType()?.ToString().ToLowerInvariant() ?? "unknown");
+            AddReading("heart_rate", at, mon.GetHeartRate(), "bpm", 20, 250);
+            AddReading("moderate_intensity_minutes", at, mon.GetModerateActivityMinutes(), "minutes", 1, 1440);
+            AddReading("vigorous_intensity_minutes", at, mon.GetVigorousActivityMinutes(), "minutes", 1, 1440);
+        };
+        broadcaster.StressLevelMesgEvent += (_, e) =>
+        {
+            var stress = new StressLevelMesg(e.mesg);
+            if (At(stress.GetStressLevelTime()) is { } at) AddReading("stress", at, stress.GetStressLevelValue(), "score", 0, 100);
+        };
+        broadcaster.MonitoringHrDataMesgEvent += (_, e) =>
+        {
+            var resting = new MonitoringHrDataMesg(e.mesg);
+            if (At(resting.GetTimestamp()) is not { } at) return;
+            AddReading("resting_heart_rate", at, resting.GetRestingHeartRate(), "bpm", 20, 250);
+            AddReading("current_day_resting_heart_rate", at, resting.GetCurrentDayRestingHeartRate(), "bpm", 20, 250);
+        };
+        broadcaster.RespirationRateMesgEvent += (_, e) =>
+        {
+            var breathing = new RespirationRateMesg(e.mesg);
+            if (At(breathing.GetTimestamp()) is { } at) AddReading("respiration_rate", at, breathing.GetRespirationRate(), "breaths/min", 0.01, 100);
+        };
+        broadcaster.SleepLevelMesgEvent += (_, e) =>
+        {
+            var sleep = new SleepLevelMesg(e.mesg);
+            if (At(sleep.GetTimestamp()) is { } at && sleep.GetSleepLevel() is { } level)
+                observations.Add(new Observation { Kind = $"sleep_level:{level.ToString().ToLowerInvariant()}", Timestamp = at, Value = 1, Unit = "event" });
         };
 
-        await using var stream = IOFile.OpenRead(path);
+        using var stream = new MemoryStream(bytes);
         if (!decoder.IsFIT(stream) || !decoder.CheckIntegrity(stream))
-            throw new InvalidDataException($"Not a valid FIT file: {path}");
+            throw new InvalidDataException($"Not a valid FIT file: {name}");
         decoder.Read(stream);
 
         var activities = new List<Activity>();
@@ -108,6 +143,6 @@ public static class FitImporter
             });
         }
 
-        return new DecodedFit(source, activities, health);
+        return new DecodedFit(source, activities, health, observations);
     }
 }

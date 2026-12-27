@@ -3,29 +3,33 @@
              x:Class="HealthMonitor.Desktop.DashboardView">
     <StackPanel Spacing="0">
         <!-- .topbar -->
-        <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0">
+        <StackPanel Spacing="22">
+            <StackPanel>
                 <TextBlock Classes="hm-kicker" Text="PERSONAL HEALTH ARCHIVE · OVERVIEW" />
                 <TextBlock Classes="hm-h1" Margin="0,11,0,7">
                     <Run Text="Your data, your story" /><Run Text="." Foreground="{StaticResource HmVital}" />
                 </TextBlock>
-                <TextBlock Classes="hm-lede" TextWrapping="Wrap" MaxWidth="560"
+                <TextBlock Classes="hm-lede" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
                            Text="Everything your watch, your phone and your gym log recorded, kept on your own disk." />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="9" VerticalAlignment="Top">
+            <WrapPanel ItemSpacing="9" LineSpacing="9">
                 <Button Name="SettingsButton" Classes="hm-secondary" Content="⚙ Settings" />
                 <Button Name="RefreshButton" Classes="hm-secondary" Content="Refresh" />
                 <Button Name="ImportSampleHevyButton" Classes="hm-secondary" Content="Import sample Hevy workout" />
                 <Button Name="ImportHevyButton" Classes="hm-secondary" Content="Import from Hevy" />
-                <Button Name="ImportSampleButton" Classes="hm-vital" Content="Import sample FIT" />
-            </StackPanel>
-        </Grid>
+                <Button Name="ImportSampleButton" Classes="hm-secondary" Content="Add made-up sample run" />
+                <Button Name="ImportFitButton" Classes="hm-secondary" Content="Import FIT files…" />
+                <Button Name="ImportMainButton" Classes="hm-secondary" Content="Import my archive" ToolTip.Tip="Copies the activities, gym workouts, health readings and summaries archived by the main HealthMonitor app. That archive is not changed." />
+                <Button Name="ImportWatchButton" Classes="hm-vital" Content="Import from watch" ToolTip.Tip="Backs up the files on your connected Garmin watch, converts them and refreshes each day's summary. This also happens by itself when you plug the watch in. Nothing on the watch is changed." />
+            </WrapPanel>
+        </StackPanel>
 
         <!-- .status-row -->
-        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,35,0,25">
-            <Border Classes="hm-pill"><TextBlock Name="ArchiveStatusLabel" /></Border>
+        <WrapPanel ItemSpacing="10" LineSpacing="8" Margin="0,25,0,25">
+            <Border Classes="hm-pill muted"><TextBlock Name="WatchStatusLabel" Text="○ Watch not connected" /></Border>
+            <Border Classes="hm-pill"><TextBlock Name="ArchiveStatusLabel" TextWrapping="Wrap" /></Border>
             <Border Classes="hm-pill muted"><TextBlock Name="CompanionStatusLabel" /></Border>
-        </StackPanel>
+        </WrapPanel>
         <TextBlock Name="ArchiveRootLabel" Classes="hm-subtle" Margin="0,0,0,25" TextWrapping="Wrap" />
 
         <!-- .panel.daily-panel -->
@@ -89,7 +93,7 @@
 
         <ContentControl Name="TrendsHost" />
 
-        <TextBlock Text="HealthMonitor — your data never leaves this computer." Classes="hm-subtle"
+        <TextBlock Text="HealthMonitor — your records are kept on this computer. If AI is set up in the main app, daily totals are sent to that service for commentary." Classes="hm-subtle"
                    HorizontalAlignment="Center" Margin="0,28,0,0" />
     </StackPanel>
 </UserControl>

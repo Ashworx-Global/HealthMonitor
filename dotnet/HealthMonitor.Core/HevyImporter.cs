@@ -67,7 +67,7 @@ public static class HevyImporter
         foreach (var (day, activities) in byDay)
         {
             var source = new SourceRef { Sha256 = Guid.NewGuid().ToString("N"), OriginalName = "Hevy API import", Kind = "hevy-api" };
-            await archive.MergeAsync(day, activities, [], source, ct);
+            await archive.MergeAsync(day, activities, [], source, ct: ct);
         }
 
         return new ImportResult(
