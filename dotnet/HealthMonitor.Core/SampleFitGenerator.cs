@@ -40,20 +40,45 @@ public static class SampleFitGenerator
         session.SetTotalAscent(32);
         encoder.Write(session);
 
-        // A short out-and-back loop near Hyde Park, London, with heart rate ramping up then
-        // easing off, so RouteMapView has something to colour by effort.
+        // A short run near Hyde Park, London: out along a path, a loop round a block at the
+        // turnaround, then back — straight legs and corners rather than a perfect circle, so it
+        // reads as a real GPS trace rather than an obviously synthetic shape. Waypoints are
+        // (t, dLat, dLon) offsets from startLat/startLon; points below are interpolated between
+        // them piecewise-linearly by elapsed fraction t.
         const double startLat = 51.5073, startLon = -0.1657;
+        (double T, double DLat, double DLon)[] waypoints =
+        [
+            (0.00, 0.0000, 0.0000),
+            (0.22, 0.0058, 0.0048),
+            (0.38, 0.0090, 0.0030),
+            (0.48, 0.0100, -0.0010),
+            (0.58, 0.0078, -0.0048),
+            (0.68, 0.0095, 0.0038),
+            (0.78, 0.0062, 0.0075),
+            (1.00, 0.0006, 0.0004),
+        ];
+
+        (double Lat, double Lon) Interpolate(double t)
+        {
+            var seg = 0;
+            while (seg < waypoints.Length - 2 && waypoints[seg + 1].T < t) seg++;
+            var (t0, lat0, lon0) = waypoints[seg];
+            var (t1, lat1, lon1) = waypoints[seg + 1];
+            var f = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
+            return (lat0 + (lat1 - lat0) * f, lon0 + (lon1 - lon0) * f);
+        }
+
         const int pointCount = 24;
         for (var i = 0; i < pointCount; i++)
         {
             var t = i / (double)(pointCount - 1);
-            var angle = t * 2 * Math.PI;
+            var (dLat, dLon) = Interpolate(t);
             var record = new RecordMesg();
             record.SetTimestamp(new Dynastream.Fit.DateTime(startTime.GetDateTime().AddSeconds(i * 75)));
-            record.SetPositionLat((int)((startLat + 0.01 * Math.Sin(angle)) * (1L << 31) / 180.0));
-            record.SetPositionLong((int)((startLon + 0.012 * (1 - Math.Cos(angle))) * (1L << 31) / 180.0));
-            record.SetEnhancedAltitude((float)(35 + 8 * Math.Sin(angle * 2)));
-            // Ramp effort up through the first half of the loop, then ease back off.
+            record.SetPositionLat((int)((startLat + dLat) * (1L << 31) / 180.0));
+            record.SetPositionLong((int)((startLon + dLon) * (1L << 31) / 180.0));
+            record.SetEnhancedAltitude((float)(35 + 8 * Math.Sin(t * Math.PI * 2)));
+            // Ramp effort up through the first half of the run, then ease back off.
             var effort = t < 0.5 ? t * 2 : (1 - t) * 2;
             record.SetHeartRate((byte)(125 + effort * 45));
             encoder.Write(record);
