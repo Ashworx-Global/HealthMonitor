@@ -84,7 +84,9 @@ public sealed class WeeklyBarsCanvas : Control
         }
         context.DrawLine(ChartKit.AxisPen, new Point(plot.X, plot.Bottom), new Point(plot.Right, plot.Bottom));
         var step = Math.Max(1, (int)Math.Ceiling(_weeks.Count / Math.Max(1, Math.Floor(plot.Width / 64))));
-        for (var i = 0; i < _weeks.Count; i += step)
+        // Label every few weeks, but always the newest week (dropping an older label that would collide with it).
+        var labelled = Enumerable.Range(0, _weeks.Count).Where(i => i % step == 0 && _weeks.Count - 1 - i >= step * 0.75).Append(_weeks.Count - 1);
+        foreach (var i in labelled)
         {
             var label = ChartKit.Text(ChartKit.Date(_weeks[i].Week).ToString("d MMM", CultureInfo.CurrentCulture), 10, ChartKit.Subtle);
             context.DrawText(label, new Point(Math.Min(plot.X + (i + 0.5) * slot - label.Width / 2, Bounds.Width - label.Width), plot.Bottom + 6));
@@ -325,10 +327,12 @@ public sealed class ValuesCanvas : Control
     private readonly bool _line;
     private readonly IBrush _brush;
     private readonly string _unit;
+    private readonly HashSet<string> _estimated;
     private int? _hover;
 
-    public ValuesCanvas(IReadOnlyList<(string Day, double Value)> points, bool line, IBrush brush, string unit)
-    { _points = points; _line = line; _brush = brush; _unit = unit; ClipToBounds = true; }
+    /// <param name="estimated">Days whose value is an estimate rather than a watch reading: drawn as a pale outlined bar.</param>
+    public ValuesCanvas(IReadOnlyList<(string Day, double Value)> points, bool line, IBrush brush, string unit, HashSet<string>? estimated = null)
+    { _points = points; _line = line; _brush = brush; _unit = unit; _estimated = estimated ?? []; ClipToBounds = true; }
 
     protected override Size MeasureOverride(Size availableSize) => new(double.IsInfinity(availableSize.Width) ? 300 : availableSize.Width, ChartHeight);
     private Rect Plot => new(Left, Top, Math.Max(10, Bounds.Width - Left - Right), ChartHeight - Top - Bottom);
@@ -341,7 +345,7 @@ public sealed class ValuesCanvas : Control
         var hover = i >= 0 && i < _points.Count ? i : (int?)null;
         if (hover == _hover) return;
         _hover = hover;
-        ToolTip.SetTip(this, hover is { } h ? $"{ChartKit.Date(_points[h].Day):ddd d MMM yyyy}: {ChartKit.Num(_points[h].Value)} {_unit}" : null);
+        ToolTip.SetTip(this, hover is { } h ? $"{ChartKit.Date(_points[h].Day):ddd d MMM yyyy}: {ChartKit.Num(_points[h].Value)} {_unit}{(_estimated.Contains(_points[h].Day) ? " (estimate from sessions)" : "")}" : null);
         InvalidateVisual();
     }
 
@@ -371,12 +375,14 @@ public sealed class ValuesCanvas : Control
             else
             {
                 var width = Math.Max(3, Math.Min(26, slot * 0.7));
-                context.DrawRectangle(brush, null, new Rect(X(i) - width / 2, Y(_points[i].Value), width, plot.Bottom - Y(_points[i].Value)), 3, 3);
+                var bar = new Rect(X(i) - width / 2, Y(_points[i].Value), width, plot.Bottom - Y(_points[i].Value));
+                if (_estimated.Contains(_points[i].Day)) context.DrawRectangle(new SolidColorBrush(((ISolidColorBrush)_brush).Color, i == _hover ? 0.45 : 0.22), new Pen(_brush, 1), bar, 3, 3);
+                else context.DrawRectangle(brush, null, bar, 3, 3);
             }
         }
         context.DrawLine(ChartKit.AxisPen, new Point(plot.X, plot.Bottom), new Point(plot.Right, plot.Bottom));
         var step = Math.Max(1, (int)Math.Ceiling(_points.Count / Math.Max(1, Math.Floor(plot.Width / 52))));
-        for (var i = 0; i < _points.Count; i += step)
+        foreach (var i in Enumerable.Range(0, _points.Count).Where(i => i % step == 0 && _points.Count - 1 - i >= step * 0.75).Append(_points.Count - 1).Distinct())
         {
             var label = ChartKit.Text(ChartKit.Date(_points[i].Day).ToString("d MMM", CultureInfo.CurrentCulture), 10, ChartKit.Subtle);
             context.DrawText(label, new Point(Math.Clamp(X(i) - label.Width / 2, 0, Math.Max(0, Bounds.Width - label.Width)), plot.Bottom + 5));

@@ -52,6 +52,33 @@ public partial class TrendsView : UserControl
         MetricsGrid.Children.Add(recent);
         RenderDrill(data, rows);
 
+        // Same daily values as the timeline: a day with no reading is left out, never drawn as zero.
+        var daily = Insights.TimelinePoints(data, data[0].Day, data[^1].Day).Where(p => p.Archived).ToList();
+        List<(string Day, double Value)> Series(Func<TimelinePoint, double?> pick) =>
+            daily.Where(p => pick(p) is > 0).Select(p => (p.Day, pick(p)!.Value)).ToList();
+        var steps = Series(p => p.Steps);
+        // All-day average where the watch recorded one, otherwise the average heart rate of that day's sessions.
+        var sessionHr = data.ToDictionary(d => d.Day, d => d.Activities.Where(a => a.AvgHeartRateBpm is > 0).Select(a => (double)a.AvgHeartRateBpm!.Value).DefaultIfEmpty(0).Average());
+        var heart = daily.Select(p => (p.Day, Value: p.HeartAvg ?? (sessionHr.GetValueOrDefault(p.Day) is var hr and > 0 ? hr : 0))).Where(p => p.Value > 0).ToList();
+        var stress = Series(p => p.Stress);
+        // Intensity: the watch's own minutes where it recorded them; otherwise an estimate from that day's sessions, counted the
+        // way Garmin counts (a moderate minute = 1, a vigorous minute = 2). A session averaging 150 bpm or more is taken as vigorous.
+        var intensity = Series(p => p.Intensity);
+        var estimatedDays = new HashSet<string>();
+        foreach (var day in data)
+        {
+            if (intensity.Any(p => p.Day == day.Day)) continue;
+            var sessions = day.Activities.GroupBy(a => (a.Sport, a.StartedAt.UtcTicks)).Select(g => g.First()).Where(a => a.DurationSeconds >= 300).ToList();
+            var minutes = sessions.Sum(a => a.DurationSeconds / 60 * (a.AvgHeartRateBpm >= 150 ? 2 : 1));
+            if (minutes <= 0) continue;
+            intensity.Add((day.Day, Math.Round(minutes)));
+            estimatedDays.Add(day.Day);
+        }
+        // Hundreds of daily bars are unreadable, so total the last 26 weeks by week (Monday start). A week is "estimated" if any of its days is.
+        var byWeek = intensity.GroupBy(p => Insights.WeekStart(p.Day)).OrderBy(g => g.Key, StringComparer.Ordinal).TakeLast(26).ToList();
+        estimatedDays = byWeek.Where(g => g.Any(p => estimatedDays.Contains(p.Day))).Select(g => g.Key).ToHashSet();
+        intensity = byWeek.Select(g => (g.Key, g.Sum(p => p.Value))).ToList();
+
         var weeks = Insights.WeeklyDistance(data);
         TwoColumnGrid.Children.Add(Col(0, MakePanel("ACTIVITY / TRENDS", "Distance over time", "kilometers per week",
             weeks.Count > 0
@@ -59,23 +86,14 @@ public partial class TrendsView : UserControl
                 : MakeEmptyChart(dayKeys.Count > 0
                     ? "No distance recorded yet. Rides, runs and swims with GPS appear here; strength sessions have no distance."
                     : "Import your watch to see your activity trend."))));
-        TwoColumnGrid.Children.Add(Col(1, MakePanel("HEALTH / COVERAGE", "Stress readings", "available data only",
-            MakeEmptyChart("No verified stress values in this archive yet. Missing values are not zero."))));
-
-        // Same daily values as the timeline: a day with no reading is left out, never drawn as zero.
-        var daily = Insights.TimelinePoints(data, data[0].Day, data[^1].Day).Where(p => p.Archived).ToList();
-        List<(string Day, double Value)> Series(Func<TimelinePoint, double?> pick) =>
-            daily.Where(p => pick(p) is > 0).Select(p => (p.Day, pick(p)!.Value)).ToList();
-        var steps = Series(p => p.Steps);
-        var heart = Series(p => p.HeartAvg);
-        var intensity = Series(p => p.Intensity);
-
+        TwoColumnGrid.Children.Add(Col(1, MakePanel("DAILY / STRESS", "Stress", "average per day",
+            stress.Count > 0 ? new ValuesCanvas(stress, false, Brush.Parse("#B79CFF"), "stress") : MakeEmptyChart("No stress values in this archive yet. Missing values are not zero."))));
         ThreeColumnGrid.Children.Add(Col(0, MakePanel("DAILY / STEPS", "Steps", "per day",
             steps.Count > 0 ? new ValuesCanvas(steps, false, VitalBrush, "steps") : MakeEmptyChart("No step counts in this archive yet. Steps come from the watch's Monitor files."))));
-        ThreeColumnGrid.Children.Add(Col(1, MakePanel("DAILY / HEART", "Heart rate", "avg bpm",
+        ThreeColumnGrid.Children.Add(Col(1, MakePanel("DAILY / HEART", "Heart rate", "avg bpm per day",
             heart.Count > 0 ? new ValuesCanvas(heart, true, Brush.Parse("#FF8A73"), "bpm") : MakeEmptyChart("No all-day heart rate in this archive yet. Missing values are not zero."))));
-        ThreeColumnGrid.Children.Add(Col(2, MakePanel("DAILY / EFFORT", "Intensity", "minutes",
-            intensity.Count > 0 ? new ValuesCanvas(intensity, false, Brush.Parse("#F2B861"), "min") : MakeEmptyChart("No intensity minutes in this archive yet."))));
+        ThreeColumnGrid.Children.Add(Col(2, MakePanel("DAILY / EFFORT", "Intensity", "min/week · pale = est.",
+            intensity.Count > 0 ? new ValuesCanvas(intensity, false, Brush.Parse("#F2B861"), "min", estimatedDays) : MakeEmptyChart("No intensity minutes in this archive yet."))));
     }
 
     /// <summary>A totals card as a real button: click it to open the list behind the number, click again to close it.</summary>
