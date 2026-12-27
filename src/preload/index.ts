@@ -13,6 +13,8 @@ export interface GarminBridge {
   loadArchive(): Promise<{ days: DayData[]; errors: string[] }>
   reprocessArchive(): Promise<ReprocessReport>
   listModels(endpoint: string, keyRef: string): Promise<ModelListResult>
+  /** Build the Claude Desktop extension and open it for installing. */
+  installClaudeExtension(): Promise<{ path: string; opened: boolean }>
   readDay(day: string): Promise<DayData | null>
   readSummary(day: string): Promise<string | null>
   readTrack(day: string, activityId: string): Promise<ActivityTrack | null>
@@ -63,6 +65,7 @@ const api: GarminBridge = {
   listDays: () => ipcRenderer.invoke('garmin:listDays'),
   loadArchive: () => ipcRenderer.invoke('garmin:loadArchive'), reprocessArchive: () => ipcRenderer.invoke('garmin:reprocessArchive'),
   listModels: (endpoint, keyRef) => ipcRenderer.invoke('garmin:listModels', endpoint, keyRef), readDay: day => ipcRenderer.invoke('garmin:readDay', day),
+  installClaudeExtension: () => ipcRenderer.invoke('garmin:installClaudeExtension'),
   readSummary: day => ipcRenderer.invoke('garmin:readSummary', day),
   readTrack: (day, activityId) => ipcRenderer.invoke('garmin:readTrack', day, activityId),
   companionStatus: () => ipcRenderer.invoke('garmin:companionStatus'),

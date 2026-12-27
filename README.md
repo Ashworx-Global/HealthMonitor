@@ -117,6 +117,18 @@ AI is optional. Any HTTPS **OpenAI-compatible chat-completions** endpoint works:
    - **API key environment variable name:** e.g. `OPENROUTER_API_KEY`
 3. Commentary is written automatically for newly imported days. For any existing day, select it and press **✦ Generate AI insights**.
 
+### Claude Desktop
+
+You can also use [Claude Desktop](https://claude.ai/download), with or without the endpoint above. It needs no API key.
+
+1. In **⚙ Settings → AI commentary**, press **Add to Claude Desktop**. HealthMonitor builds an extension for this computer and opens it.
+2. Confirm the install in Claude Desktop. If nothing opens, install the file shown in Settings from Claude Desktop's **Settings → Extensions**.
+3. Ask Claude something like *"Compare my last two weeks in HealthMonitor"* or *"Write commentary for yesterday and save it to HealthMonitor"*.
+
+Claude can list archived days, read the same daily aggregates described below, and save commentary to a day (replacing that day's AI commentary) under the same rules. What it reads is sent to Anthropic as part of your chat. HealthMonitor does not need to be running. Automatic commentary on import and **✦ Generate AI insights** still use the endpoint, because other apps cannot call Claude Desktop. After updating HealthMonitor, press the button again to update the extension.
+
+### What is sent
+
 If something is wrong, the app says why: a missing key variable, an HTTP error from the provider (with its message), a timeout, or a reply that was discarded. Only daily aggregates (steps, heart rate, stress, intensity minutes, activity totals) and availability flags are sent. No FIT data, GPS, device serial, source paths or API key leaves your machine. AI commentary must avoid numbers and cite only dates present in your data, otherwise it is discarded; it is marked as AI-written and is not medical advice. Refreshing a day's facts keeps its existing commentary. Factual Markdown works without AI.
 
 Open this repository in OpenCode and ask for the `garmin-insights` skill, or ask the `garmin-analyst` subagent to summarize chosen days or draft gap-aware graph specifications. Its output is read-only; the app manages on-disk summaries.

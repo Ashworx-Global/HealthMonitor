@@ -31,3 +31,20 @@ it('explains failures', async () => {
   const odd = async (): Promise<Response> => new Response(JSON.stringify({ models: [] }), { status: 200 })
   expect(await listModels('https://x.example/v1/chat/completions', 'K', odd as typeof fetch, {})).toMatchObject({ ok: false, reason: expect.stringContaining('OpenAI format') })
 })
+it('retries a download that is cut off, and never calls it invalid JSON', async () => {
+  const cut = (): Response => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"data":[')); c.error(new TypeError('terminated')) } }))
+  let calls = 0
+  const once = async (): Promise<Response> => ++calls === 1 ? cut() : new Response('{"data":[{"id":"a"}]}')
+  expect(await listModels('https://x.example/v1', 'K', once as typeof fetch, {})).toMatchObject({ ok: true })
+  expect(calls).toBe(2)
+  const always = async (): Promise<Response> => cut()
+  expect(await listModels('https://x.example/v1', 'K', always as typeof fetch, {})).toMatchObject({ ok: false, reason: 'The model list download was cut off by x.example: terminated' })
+})
+it('reports a stalled download as a timeout and a web page as a wrong endpoint', async () => {
+  let calls = 0
+  const stalled = async (): Promise<Response> => { calls++; return new Response(new ReadableStream({ start(c) { c.error(new DOMException('timed out', 'TimeoutError')) } })) }
+  expect(await listModels('https://x.example/v1', 'K', stalled as typeof fetch, {})).toMatchObject({ ok: false, reason: expect.stringContaining('20 seconds') })
+  expect(calls).toBe(1)
+  const page = async (): Promise<Response> => new Response('<!doctype html><title>Hi</title>')
+  expect(await listModels('https://x.example/v1', 'K', page as typeof fetch, {})).toMatchObject({ ok: false, reason: expect.stringContaining('web page') })
+})

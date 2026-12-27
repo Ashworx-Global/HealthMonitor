@@ -16,7 +16,8 @@ const SYSTEM_PROMPT = [
   'Reply with only a JSON object, no code fences: {"commentary":"...","dates":["YYYY-MM-DD"]} where dates lists the input days your commentary relies on.',
 ].join(' ')
 
-function safeDay(day: DayData) {
+/** The only view of a day that may leave the machine: aggregates, never source files, GPS or identifiers. */
+export function safeDay(day: DayData) {
   return {
     day: day.day,
     activities: day.activities.map(a => ({ sport: a.sport, durationSeconds: a.durationSeconds, distanceMeters: a.distanceMeters, avgHeartRateBpm: a.avgHeartRateBpm, calories: a.calories, ascentMeters: a.ascentMeters, ...(a.workout ? { strengthSets: a.workout.totalSets, strengthVolumeKg: a.workout.volumeKg } : {}) })),
@@ -32,6 +33,15 @@ export function extractJsonObject(content: string): unknown {
   const start = candidate.indexOf('{'), end = candidate.lastIndexOf('}')
   if (start < 0 || end <= start) throw new Error('no JSON object')
   return JSON.parse(candidate.slice(start, end + 1))
+}
+
+/** Accept commentary only when it can be trusted: bounded, free of uncheckable numbers, and citing known days. */
+export function checkCommentary(commentary: unknown, dates: unknown, permittedDates: ReadonlySet<string>): { ok: true; text: string } | { ok: false; reason: string } {
+  if (typeof commentary !== 'string' || !commentary.trim()) return { ok: false, reason: 'AI reply had no commentary' }
+  if (commentary.length > 1200) return { ok: false, reason: 'AI commentary was too long and was discarded' }
+  if (/\d/.test(commentary)) return { ok: false, reason: 'AI commentary contained numbers, which are not allowed (they cannot be checked against your data), so it was discarded' }
+  if (!Array.isArray(dates) || !dates.length || !dates.every(d => typeof d === 'string' && permittedDates.has(d))) return { ok: false, reason: 'AI commentary cited dates that are not in your data, so it was discarded' }
+  return { ok: true, text: `${commentary.trim()}\n\nEvidence dates: ${dates.join(', ')}.` }
 }
 
 async function errorDetail(response: Response): Promise<string> {
@@ -93,9 +103,5 @@ export async function requestInsights(day: DayData, history: DayData[], settings
   let result: { commentary?: unknown; dates?: unknown }
   try { result = extractJsonObject(content) as typeof result }
   catch { return { ok: false, reason: 'AI reply did not contain the requested JSON object' } }
-  if (typeof result.commentary !== 'string' || !result.commentary.trim()) return { ok: false, reason: 'AI reply had no commentary' }
-  if (result.commentary.length > 1200) return { ok: false, reason: 'AI commentary was too long and was discarded' }
-  if (/\d/.test(result.commentary)) return { ok: false, reason: 'AI commentary contained numbers, which are not allowed (they cannot be checked against your data), so it was discarded' }
-  if (!Array.isArray(result.dates) || !result.dates.length || !result.dates.every(d => typeof d === 'string' && permittedDates.has(d))) return { ok: false, reason: 'AI commentary cited dates that are not in your data, so it was discarded' }
-  return { ok: true, text: `${result.commentary.trim()}\n\nEvidence dates: ${result.dates.join(', ')}.` }
+  return checkCommentary(result.commentary, result.dates, permittedDates)
 }

@@ -1,9 +1,10 @@
-import { createHash, randomUUID } from 'node:crypto'
-import { copyFile, mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { copyFile, mkdir, readFile, readdir, rename, stat } from 'node:fs/promises'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { isHevySource, trackFileName, type ArchiveConfig, type DayData, type HealthMetric, type ImportReport, type InsightOutcome, type ReprocessReport, type SourceRef } from '../../shared/archive'
 import { decodeFit, type DecodedFit } from '../fit/decode'
 import { dayForInstant, daysForFit } from '../fit/day'
+import { atomicWrite } from '../archive/atomic'
 import { dayFolder, listDays, loadArchive, mapLimit, readDay, readSummary } from '../archive/read'
 import { discoverFitFiles } from './discover'
 import { buildFacts } from '../summary/facts'
@@ -13,12 +14,7 @@ import { foldWorkouts } from './fold'
 import { reconcileWorkouts } from '../hevy/merge'
 
 export const sha = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex')
-export async function atomicWrite(path: string, bytes: string | Uint8Array): Promise<void> {
-  const temp = `${path}.${randomUUID()}.tmp`
-  await writeFile(temp, bytes)
-  try { await rename(temp, path) }
-  catch (error) { await import('node:fs/promises').then(fs => fs.rm(temp, { force: true })); throw error }
-}
+export { atomicWrite }
 
 let importQueue: Promise<void> = Promise.resolve()
 /** Serialize archive writers (imports, on-demand insights) so they never interleave. */

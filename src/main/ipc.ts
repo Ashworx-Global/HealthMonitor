@@ -9,11 +9,14 @@ import { adbStatus, pushApk, readApkVersion, type AdbStatus } from './companion/
 import { deviceRoots, findGarminVolumes } from './device/watch'
 import { generateInsights, importDevice, reprocessArchive } from './import/importer'
 import { listModels } from './summary/models'
+import { buildClaudeExtension } from './claude/extension'
 import { mirrorArchive } from './backup'
 import { importHevyCsvFile, syncHevy } from './hevy/import'
 
 /** Ask the user for a Hevy CSV export; returns its path, or null when cancelled. */
 export type CsvPicker = () => Promise<string | null>
+/** Build the Claude Desktop extension and hand it to Claude Desktop; `opened` is false when nothing on this computer opens it. */
+export type ClaudeInstaller = () => Promise<{ path: string; opened: boolean }>
 
 export function validateDay(input: unknown): string {
   if (typeof input !== 'string') throw new Error('Invalid day')
@@ -97,7 +100,7 @@ export async function archiveState(root: string): Promise<ArchiveState> {
   return await isDir(dirname(root)) ? 'not-created' : 'unreachable'
 }
 
-export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer, pickCsv: CsvPicker = async () => null, getImporting: () => boolean = () => false, setImporting: (importing: boolean) => void = () => {}) {
+export function createBridgeHandlers(userData: string, getWatchRoot: () => Promise<string | null>, getLastReport: () => ImportReport | null, setLastReport: (report: ImportReport) => void = () => {}, companion?: CompanionServer, pickCsv: CsvPicker = async () => null, getImporting: () => boolean = () => false, setImporting: (importing: boolean) => void = () => {}, installClaude: ClaudeInstaller = async () => { throw new Error('Claude Desktop setup is not available') }) {
   const phone = (): CompanionServer => { if (!companion) throw new Error('Phone companion is not available'); return companion }
   return {
     async companionStatus() { return phone().status() },
@@ -139,6 +142,7 @@ export function createBridgeHandlers(userData: string, getWatchRoot: () => Promi
     async listDays() { return listDays((await loadConfig(userData)).archiveRoot) },
     async loadArchive() { return loadArchive((await loadConfig(userData)).archiveRoot) },
     async listModels(endpoint: unknown, keyRef: unknown) { return listModels(typeof endpoint === 'string' ? endpoint : '', typeof keyRef === 'string' ? keyRef.trim() : '') },
+    async installClaudeExtension() { return installClaude() },
     async reprocessArchive() { return reprocessArchive(await loadConfig(userData)) },
     async readDay(day: unknown) { return readDay((await loadConfig(userData)).archiveRoot, validateDay(day)) },
     async readTrack(day: unknown, activityId: unknown) { if (typeof activityId !== 'string') throw new Error('Invalid activity id'); return readTrack((await loadConfig(userData)).archiveRoot, validateDay(day), activityId) },
@@ -161,6 +165,14 @@ export async function registerIpc(userData: string, getReport: () => ImportRepor
     const result = await dialog.showOpenDialog({ title: 'Choose a Hevy workout export', properties: ['openFile'], filters: [{ name: 'Hevy CSV export', extensions: ['csv'] }] })
     return result.canceled ? null : result.filePaths[0] ?? null
   }
-  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion, pickCsv, getImporting, setImporting)
+  const installClaude: ClaudeInstaller = async () => {
+    const { app, shell } = await import('electron')
+    const path = await buildClaudeExtension(userData, app.getVersion())
+    // On Linux this can wait for the launched program to exit, so stop waiting once an outright failure would have shown.
+    const opened = await Promise.race([shell.openPath(path).then(error => error === ''), new Promise<boolean>(resolve => setTimeout(() => resolve(true), 3000))])
+    if (!opened) shell.showItemInFolder(path)
+    return { path, opened }
+  }
+  const handlers = createBridgeHandlers(userData, getRoot, getReport, setReport, companion, pickCsv, getImporting, setImporting, installClaude)
   for (const [name, handler] of Object.entries(handlers)) ipcMain.handle(`garmin:${name}`, (_event, ...args: unknown[]) => (handler as (...args: unknown[]) => unknown)(...args))
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { ArchiveConfig } from '../../shared/archive'
+import { ClaudeDesktopSection } from './ClaudeDesktopSection'
 import { ModelPicker } from './ModelPicker'
 import { ThemeSwitcher } from './ThemeSwitcher'
 import { CompanionSettings } from './CompanionSettings'
@@ -50,12 +51,13 @@ export function SettingsDialog({ settings, setSettings, onClose, onSave, onError
           </>}
 
           {tab === 'ai' && <>
-            <div className="settings-divider"><h3>AI commentary</h3><p>Optional cautious commentary on archived trends. Off by default — nothing is sent anywhere unless an endpoint is set below.</p></div>
+            <div className="settings-divider"><h3>AI commentary</h3><p>Optional cautious commentary on archived trends. Off by default — nothing is sent anywhere unless you set an endpoint or connect Claude Desktop below.</p></div>
             <label>AI endpoint (HTTPS, optional)<input placeholder="https://openrouter.ai/api/v1/chat/completions" value={settings.ai?.endpoint ?? ''} onChange={e => setSettings({ ...settings, ai: { endpoint: e.target.value, model: settings.ai?.model ?? '', keyRef: settings.ai?.keyRef ?? '' } })}/></label>
             <ModelPicker endpoint={settings.ai?.endpoint ?? ''} keyRef={settings.ai?.keyRef ?? ''} value={settings.ai?.model ?? ''} onChange={model => setSettings(prev => prev && { ...prev, ai: { endpoint: prev.ai?.endpoint ?? '', model, keyRef: prev.ai?.keyRef ?? '' } })}/>
             <label>API key environment variable name <small>(the variable’s name, not the key)</small>
               <input placeholder="OPENROUTER_API_KEY" value={settings.ai?.keyRef ?? ''} onChange={e => setSettings({ ...settings, ai: { endpoint: settings.ai?.endpoint ?? '', model: settings.ai?.model ?? '', keyRef: e.target.value } })}/></label>
             <small className="hint">Set the key as an environment variable; never paste it into this app.</small>
+            <ClaudeDesktopSection />
           </>}
 
           {tab === 'drive' && <>
