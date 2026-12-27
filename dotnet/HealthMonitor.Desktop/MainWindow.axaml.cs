@@ -1,0 +1,83 @@
+using System.IO;
+using Avalonia.Controls;
+using HealthMonitor.Core;
+
+namespace HealthMonitor.Desktop;
+
+/// <summary>
+/// Shell for the restyled PoC: a persistent calendar sidebar (<see cref="SidebarView"/>, the
+/// Avalonia equivalent of the real app's CalendarNav) beside a scrolling content area
+/// (<see cref="DashboardView"/>, equivalent of its Dashboard/DayJournal) — matching the real
+/// Electron app's two-pane layout instead of MAUI-Shell-style page navigation.
+/// </summary>
+public partial class MainWindow : Window
+{
+    public ArchiveStore Archive { get; }
+    public CompanionServer Companion { get; }
+    public DateOnly? SelectedDay { get; private set; }
+
+    private readonly SidebarView _sidebar;
+    private readonly DashboardView _dashboard;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        var archiveRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HealthMonitor.Desktop", "archive");
+        Archive = new ArchiveStore(archiveRoot);
+        Companion = new CompanionServer(Archive);
+
+        _sidebar = new SidebarView(this);
+        _dashboard = new DashboardView(this);
+        SidebarHost.Content = _sidebar;
+        ContentHost.Content = _dashboard;
+        RefreshAll();
+    }
+
+    /// <summary>Selects a day: the sidebar highlights it, the dashboard loads its journal.</summary>
+    public async void SelectDay(DateOnly day)
+    {
+        SelectedDay = day;
+        _sidebar.Refresh();
+        await _dashboard.ShowDayAsync(day);
+    }
+
+    public void OpenSettings()
+    {
+        OverlayHost.Content = new SettingsView(this);
+        OverlayHost.IsVisible = true;
+    }
+
+    public void OpenHevyImport()
+    {
+        OverlayHost.Content = new HevyImportView(this);
+        OverlayHost.IsVisible = true;
+    }
+
+    public void CloseSettings()
+    {
+        OverlayHost.IsVisible = false;
+        OverlayHost.Content = null;
+    }
+
+    /// <summary>Re-reads the archive's day list and refreshes whichever day is selected.</summary>
+    public async void RefreshAll()
+    {
+        _sidebar.Refresh();
+        var days = Archive.ListDays().ToList();
+        if (SelectedDay is { } day && days.Contains(day))
+            await _dashboard.ShowDayAsync(day);
+        else if (days.Count > 0)
+        {
+            SelectedDay = days[0];
+            _sidebar.Refresh();
+            await _dashboard.ShowDayAsync(days[0]);
+        }
+        else
+        {
+            SelectedDay = null;
+            _dashboard.ShowEmpty();
+        }
+    }
+}

@@ -1,0 +1,20 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HealthMonitor.Desktop.App"
+             RequestedThemeVariant="Dark">
+             <!-- Dark is the real app's default theme too (src/renderer/theme.css); this PoC
+                  doesn't implement the light/system switcher yet, see README. -->
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://HealthMonitor.Desktop/Theme.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <Fluent2Theme />
+        <StyleInclude Source="avares://HealthMonitor.Desktop/HmControlStyles.axaml" />
+    </Application.Styles>
+</Application>

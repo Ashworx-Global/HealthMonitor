@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HealthMonitor.Desktop.MedicalRecordsView">
+    <Border Classes="hm-panel">
+        <StackPanel Spacing="0">
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,17">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Classes="hm-kicker" Text="YOUR ARCHIVE" />
+                    <TextBlock Classes="hm-h2" Margin="0,7,0,0" Text="Medical records" />
+                </StackPanel>
+                <Button Name="UploadButton" Grid.Column="1" Classes="hm-secondary" Content="+ Upload report" VerticalAlignment="Bottom" />
+            </Grid>
+
+            <TextBlock Classes="hm-subtle" TextWrapping="Wrap" Margin="0,0,0,14"
+                       Text="PDF, text or Markdown reports are copied into your archive and parsed on this computer only — nothing is sent anywhere. PDFs with a real text layer are parsed automatically; a scanned or photographed report with no text layer is still stored, but comes back as &quot;no extractable text&quot; (same honest fallback the real app uses)." />
+
+            <Border Name="ErrorBanner" Classes="hm-pill" Background="{StaticResource HmOutOfRangeBg}" IsVisible="False" Margin="0,0,0,14" HorizontalAlignment="Left">
+                <TextBlock Name="ErrorText" Foreground="{StaticResource HmOutOfRange}" />
+            </Border>
+
+            <ItemsControl Name="ReportsList" />
+            <Border Name="EmptyBorder" Height="100" CornerRadius="8" BorderThickness="1" BorderBrush="{StaticResource HmLine}">
+                <TextBlock Text="No medical reports uploaded yet." Classes="hm-subtle" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

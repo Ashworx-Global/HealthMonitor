@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HealthMonitor.Desktop.TrendsView">
+    <StackPanel Margin="0,34,0,0" Spacing="0">
+        <!-- .section-title -->
+        <StackPanel Margin="0,0,0,14">
+            <TextBlock Classes="hm-kicker" Text="YOUR ARCHIVE" />
+            <TextBlock Classes="hm-h2" Text="Trends" Margin="0,6,0,0" FontSize="24" />
+        </StackPanel>
+
+        <!-- .metrics-grid -->
+        <UniformGrid Name="MetricsGrid" Columns="4" />
+
+        <!-- .two-column -->
+        <Grid Name="TwoColumnGrid" ColumnDefinitions="1.3*,1*" Margin="0,16,0,0" />
+
+        <!-- .three-column -->
+        <Grid Name="ThreeColumnGrid" ColumnDefinitions="1*,1*,1*" Margin="0,16,0,0" />
+    </StackPanel>
+</UserControl>

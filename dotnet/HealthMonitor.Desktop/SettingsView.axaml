@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HealthMonitor.Desktop.SettingsView">
+    <Border Classes="hm-backdrop">
+        <Border Classes="hm-dialog" Width="720" MaxHeight="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="0">
+                <TextBlock Text="Settings" FontFamily="{StaticResource FontDisplay}" FontSize="21" FontWeight="Bold"
+                           Foreground="{StaticResource HmText}" Margin="0,0,0,8" />
+
+                <Grid ColumnDefinitions="190,*" Margin="0,14,0,0">
+                    <!-- .settings-tabs -->
+                    <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0">
+                        <Button Name="GeneralTabButton" Classes="hm-settings-tab active" Content="General" />
+                        <Button Name="PhoneTabButton" Classes="hm-settings-tab" Content="Phone companion" />
+                    </StackPanel>
+
+                    <!-- .settings-panel -->
+                    <ScrollViewer Grid.Column="1" MaxHeight="380">
+                        <Panel>
+                        <StackPanel Name="GeneralPanel" Spacing="0" IsVisible="True">
+                            <TextBlock Text="Appearance" FontWeight="Bold" FontSize="14" Margin="0,0,0,10"
+                                       Foreground="{StaticResource HmText}" />
+                            <UniformGrid Name="ThemeOptions" Columns="3" />
+                            <TextBlock Classes="hm-subtle" TextWrapping="Wrap" FontSize="11" Margin="0,10,0,20"
+                                       Text="Only Dark is implemented in this PoC — System/Light are shown for layout parity but don't switch the palette yet." />
+
+                            <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Archive" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                                    <TextBlock Classes="hm-subtle" FontSize="12"
+                                               Text="Your FIT and JSON files remain in the folder below. No AI, no cloud backup in this PoC." TextWrapping="Wrap" />
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Archive folder" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                        <Border Classes="hm-sunken" Padding="10,8">
+                                            <TextBlock Name="ArchiveRootText" FontSize="11" TextWrapping="Wrap"
+                                                       Foreground="{StaticResource HmMuted}" />
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Name="PhonePanel" Spacing="10" IsVisible="False">
+                            <TextBlock Text="Android companion app" FontWeight="Bold" FontSize="14"
+                                       Foreground="{StaticResource HmText}" />
+                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap"
+                                       Text="Log gym sessions in the companion app on your Android phone; finished workouts are sent here and archived with your watch data." />
+                            <Border Classes="hm-sunken">
+                                <TextBlock Name="CompanionDetailText" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{StaticResource HmText2}" />
+                            </Border>
+                            <TextBlock Name="PairedDevicesLabel" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Classes="hm-subtle" FontSize="11" TextWrapping="Wrap"
+                                       Text="No pairing / per-device auth in this PoC — any phone on the LAN that knows this address can post a workout. The real app pairs phones with a one-time code and a bearer token per device; worth adding if this PoC becomes a real migration." />
+                        </StackPanel>
+                        </Panel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- .dialog-actions -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="9" Margin="0,22,0,0">
+                    <Button Name="CloseButton" Classes="hm-vital" Content="Close" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>
