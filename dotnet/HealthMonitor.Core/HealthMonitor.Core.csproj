@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Garmin.FIT.Sdk" Version="21.223.0" />
+    <PackageReference Include="itext7" Version="9.8.0" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,7 @@
 using System.Text.RegularExpressions;
+using iText.Kernel.Pdf;
+using iText.Kernel.Pdf.Canvas.Parser;
+using iText.Kernel.Pdf.Canvas.Parser.Listener;
 
 namespace HealthMonitor.Core;
 
@@ -16,6 +19,26 @@ public static partial class MedicalExtractor
 
     [GeneratedRegex(@"^([A-Za-z][A-Za-z0-9 /()%._-]{2,40}?)\s*[:\-]?\s+(-?\d+(?:\.\d+)?)\s*([a-zA-Zµ%/]{1,12})?\s*$")]
     private static partial Regex LinePattern();
+
+    /// <summary>
+    /// Extracts a PDF's text layer page by page using iText7's layout-based parser (<see
+    /// cref="LocationTextExtractionStrategy"/>) — the .NET equivalent of the real app's
+    /// pdfjs-dist usage. Only works for PDFs that carry real text (not a scanned/photographed
+    /// page rendered as an image), matching the real app's own fallback for those: no OCR either
+    /// side, so an image-only PDF correctly yields no text and this PoC surfaces that as
+    /// <see cref="MedicalParseStatus.NoText"/>, same as the real app does.
+    /// </summary>
+    public static string? ExtractPdfText(string path)
+    {
+        using var pdf = new PdfDocument(new PdfReader(path));
+        var text = new System.Text.StringBuilder();
+        for (var page = 1; page <= pdf.GetNumberOfPages(); page++)
+        {
+            var pageText = PdfTextExtractor.GetTextFromPage(pdf.GetPage(page), new LocationTextExtractionStrategy());
+            if (!string.IsNullOrWhiteSpace(pageText)) text.AppendLine(pageText);
+        }
+        return text.Length > 0 ? text.ToString().Trim() : null;
+    }
 
     /// <summary>First ISO date found in the text, taken as the report's own date. Best-effort only.</summary>
     public static DateOnly? FindReportDate(string text)

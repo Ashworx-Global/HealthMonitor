@@ -12,7 +12,7 @@
             </Grid>
 
             <TextBlock Classes="hm-subtle" TextWrapping="Wrap" Margin="0,0,0,14"
-                       Text="PDF, text or Markdown reports are copied into your archive and parsed on this computer only — nothing is sent anywhere. This PoC has no PDF text extractor, so PDFs are stored but not parsed (same honest fallback the real app uses for scanned/photographed reports)." />
+                       Text="PDF, text or Markdown reports are copied into your archive and parsed on this computer only — nothing is sent anywhere. PDFs with a real text layer are parsed automatically; a scanned or photographed report with no text layer is still stored, but comes back as &quot;no extractable text&quot; (same honest fallback the real app uses)." />
 
             <Border Name="ErrorBanner" Classes="hm-pill" Background="{StaticResource HmOutOfRangeBg}" IsVisible="False" Margin="0,0,0,14" HorizontalAlignment="Left">
                 <TextBlock Name="ErrorText" Foreground="{StaticResource HmOutOfRange}" />

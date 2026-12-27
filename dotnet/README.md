@@ -155,7 +155,7 @@ any dev box without a display, device or emulator.
 | Phone companion sync (workouts/nutrition → desktop) | ✅ (paired, token-authed, discovery) | ✅ for one workout entry type, **no pairing/auth** — anyone on the LAN who has the IP can post; verified end-to-end on an Android emulator (phone app → HTTP → desktop archive) |
 | Hevy gym-log sync (API/CSV import) | ✅ | ❌ out of scope — no API client or CSV parser |
 | Strength-workout display (exercises/sets/volume) | ✅ | ✅ Desktop (Avalonia) only, from synthetic sample data (see "Visual/feature parity" below) |
-| Medical report uploads (PDF/txt/md, extracted data points) | ✅ (on branch `feat/medical-records-and-monthly-summary`, not yet merged) | ✅ Desktop (Avalonia) only — txt/md fully parsed, PDF stored but not parsed (no PDF text-extraction library); see "Visual/feature parity" below |
+| Medical report uploads (PDF/txt/md, extracted data points) | ✅ (on branch `feat/medical-records-and-monthly-summary`, not yet merged) | ✅ Desktop (Avalonia) only — txt/md and PDF (via iText7) both fully parsed; see "Visual/feature parity" below |
 | AI commentary (OpenRouter) | ✅ | ❌ out of scope |
 | Google Drive backup mirror | ✅ | ❌ out of scope |
 | Monthly AI summaries, vector index | ✅ (same unmerged branch) | ❌ out of scope — needs AI, which is out of scope for this whole PoC |
@@ -325,13 +325,15 @@ guessing:
   conservative `label: number unit` regex and first-ISO-date heuristic, labelled in the UI as
   "extracted automatically, not verified" exactly as the real app does. Uploading uses Avalonia's
   `StorageProvider.OpenFilePickerAsync` (a real native file-picker dialog, not a stub) wired to a
-  new "+ Upload report" button. One real gap, called out in the UI's own explanatory text: **this
-  PoC has no PDF text-extraction library** (the real app uses `pdfjs-dist`), so a `.pdf` upload is
-  stored (backed up like everything else) but always comes back `parse: NoText` — the same honest
-  fallback the real app itself uses for scanned/photographed reports with no selectable text.
-  `.txt`/`.md` are fully parsed. Verified on screen: uploaded a synthetic lab-report `.txt` with
-  6 "label: value unit" lines, all 6 extracted correctly with units, report date picked out from
-  the text, parse status pill shown, then removed cleanly back to the empty state.
+  new "+ Upload report" button. **PDF text extraction is real**, via `MedicalExtractor.ExtractPdfText`
+  (`iText7`'s `PdfTextExtractor` + `LocationTextExtractionStrategy`) — the .NET equivalent of the
+  real app's `pdfjs-dist` usage. Same honest fallback as the real app for a scanned/photographed
+  PDF with no text layer: no OCR on either side, so it's stored (backed up like everything else)
+  but comes back `parse: NoText`. `.txt`/`.md` are read directly. Verified on screen: uploaded a
+  synthetic lab-report `.txt` with 6 "label: value unit" lines, all 6 extracted correctly with
+  units, report date picked out, parse status pill shown, then removed cleanly back to the empty
+  state; separately, uploaded a real generated PDF with 7 such lines through the native file
+  picker — all 7 data points and the report date extracted correctly from the PDF's text layer.
   **The monthly AI summary (`MonthlySummary.tsx`, the other half of that branch) was not
   built**: it needs the vector index and AI commentary infrastructure, and AI is out of scope for
   this whole PoC (see the table above) — building it would mean building a second, unrelated
@@ -346,8 +348,8 @@ ask — not done yet, tracked here so "parity" doesn't silently mean "the easy 2
 - Phone pairing (one-time code + per-device bearer token) in `CompanionServer` itself.
 - A real charting library (axes, gridlines, tooltips, proper responsive spacing) in place of
   `TrendsView`'s hand-drawn primitives.
-- A real PDF text extractor for medical reports, and the monthly AI summary from the same
-  unmerged branch.
+- The monthly AI summary (`MonthlySummary.tsx`) from the same unmerged medical-records branch —
+  needs AI, which is out of scope for this whole PoC.
 
 ## Known gaps / blockers in this environment
 

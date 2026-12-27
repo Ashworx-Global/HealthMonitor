@@ -95,9 +95,10 @@ public sealed class ArchiveStore(string archiveRoot)
 
     /// <summary>
     /// Copies an uploaded medical report into the archive (backed up the same way everything else
-    /// is) and extracts whatever text it has. This PoC has no PDF text-extraction library (the real
-    /// app uses pdfjs-dist), so a .pdf is stored but always comes back as "no extractable text" —
-    /// the same honest fallback the real app uses for scanned/photographed reports.
+    /// is) and extracts whatever text it has. PDFs are parsed with iText7's text layer extractor
+    /// (see MedicalExtractor.ExtractPdfText) — the .NET equivalent of the real app's pdfjs-dist
+    /// usage. Like the real app, a scanned/photographed PDF with no text layer (and no OCR, on
+    /// either side) still comes back as "no extractable text".
     /// </summary>
     public async Task<MedicalReport> ImportMedicalReportAsync(string sourcePath, CancellationToken ct = default)
     {
@@ -115,7 +116,8 @@ public sealed class ArchiveStore(string archiveRoot)
         try
         {
             if (MedicalTextExtensions.Contains(ext)) extractedText = (await File.ReadAllTextAsync(sourcePath, ct)).Trim();
-            else extractedText = null; // .pdf and anything else: no extractor in this PoC, see doc comment.
+            else if (ext == ".pdf") extractedText = await Task.Run(() => MedicalExtractor.ExtractPdfText(sourcePath), ct);
+            else extractedText = null;
             if (string.IsNullOrEmpty(extractedText)) { extractedText = null; parse = MedicalParseStatus.NoText; }
         }
         catch (Exception ex) { parse = MedicalParseStatus.Error; error = ex.Message; }
