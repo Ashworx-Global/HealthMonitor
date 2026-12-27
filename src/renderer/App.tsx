@@ -44,7 +44,7 @@ export function Dashboard({ days, selected, selectedDay, summary, status, error,
       <DayJournal selected={selected} day={selectedDay} summary={summary} insight={insight} onGenerateInsights={onGenerateInsights} onSettings={onSettings} tab={tab} onTab={setTab} />
       <MonthlySummary month={currentMonth} result={monthlyResult} busy={monthlyBusy} onRegenerate={onRegenerateMonth} onSettings={onSettings} />
       <MedicalRecords reports={medicalReports} onUpload={onUploadMedical} onRemove={onRemoveMedical} uploading={uploadingMedical} error={medicalError} />
-      <Trends days={days} />
+      <Trends days={days} onSelectDay={onSelect} />
       <footer>{APP_NAME} · Local-first archive · Not medical advice · Cloud sync is managed by Google Drive for desktop.</footer>
     </main>
   </div>

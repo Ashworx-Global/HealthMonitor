@@ -131,3 +131,13 @@ html{scrollbar-width:thin;scrollbar-color:var(--hm-line-strong) transparent}
 .pill.muted.failed{background:var(--hm-borderline-bg);color:var(--hm-borderline)}
 /* Monthly summary */
 .monthly-summary{margin-top:18px}
+
+.metric-action{appearance:none;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.metric-action:hover:not(:disabled),.metric-action.open{border-color:var(--hm-vital)}
+.metric-action:focus-visible{outline:2px solid var(--hm-focus);outline-offset:2px}
+.metric-action:disabled{cursor:default;opacity:.6}
+.drill-panel{margin:14px 0}
+.drill-list{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.drill-row{display:grid;grid-template-columns:110px 1fr 70px 80px;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:9px 10px;color:var(--hm-text);font:inherit;font-size:13px}
+.drill-row:hover,.drill-row:focus-visible{background:var(--hm-hover)}
+.drill-row span{color:var(--hm-muted)}.drill-sport{display:inline-flex;align-items:center;gap:6px;text-transform:capitalize}

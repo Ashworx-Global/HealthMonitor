@@ -159,3 +159,10 @@ it('offers System, Dark and Light themes in settings with the current one select
   expect(html).toContain('System')
   expect(html).toContain('Dark')
 })
+
+it('makes the archive totals cards real buttons that open a list', () => {
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={day} summary={null} status={null} error={null} onSelect={() => {}} onImport={() => {}} />)
+  for (const label of ['ARCHIVED DAYS', 'TOTAL ACTIVITIES', 'DISTANCE RECORDED', 'MOST RECENT']) expect(html).toMatch(new RegExp(`<button[^>]*metric-card[^>]*><span>${label}</span>`))
+  expect(html).toContain('aria-expanded="false"')
+  expect(html).toContain('open this day')
+})
