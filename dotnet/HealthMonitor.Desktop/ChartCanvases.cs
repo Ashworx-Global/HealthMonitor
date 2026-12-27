@@ -64,6 +64,7 @@ public sealed class WeeklyBarsCanvas : Control
 
     public override void Render(DrawingContext context)
     {
+        context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size)); // a transparent fill makes the whole canvas receive pointer events
         var plot = Plot;
         var max = ChartKit.NiceMax(_weeks.Max(w => w.Km ?? 0));
         foreach (var tick in new[] { 0.0, max / 2, max })
@@ -166,6 +167,7 @@ public sealed class TimelineCanvas : Control
 
     public override void Render(DrawingContext context)
     {
+        context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size)); // a transparent fill makes the whole canvas receive pointer events
         if (_points.Count == 0) return;
         var right = PlotLeft + PlotWidth;
         // Where each track starts, top to bottom.
@@ -299,6 +301,7 @@ public sealed class HourBarsCanvas : Control
 
     public override void Render(DrawingContext context)
     {
+        context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size)); // a transparent fill makes the whole canvas receive pointer events
         var slot = Bounds.Width / 24;
         var peak = Math.Max(1, _byHour.Max());
         var baseline = Bounds.Height - 16;
@@ -353,6 +356,7 @@ public sealed class ValuesCanvas : Control
 
     public override void Render(DrawingContext context)
     {
+        context.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size)); // a transparent fill makes the whole canvas receive pointer events
         var plot = Plot;
         double lo = 0, hi = ChartKit.NiceMax(_points.Max(p => p.Value));
         if (_line) { lo = Math.Floor(_points.Min(p => p.Value) - 5); hi = Math.Ceiling(_points.Max(p => p.Value) + 5); if (hi - lo < 10) hi = lo + 10; }

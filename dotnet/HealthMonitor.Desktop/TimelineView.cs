@@ -16,6 +16,7 @@ public sealed class TimelineView : UserControl
     private static readonly (string Value, string Label)[] Ranges = [("30", "30 days"), ("90", "90 days"), ("365", "Year"), ("all", "All")];
     private static readonly Dictionary<InsightArea, string> AreaLabel = new() { [InsightArea.Training] = "Training", [InsightArea.Recovery] = "Recovery", [InsightArea.Stress] = "Stress", [InsightArea.Heart] = "Heart" };
 
+    private const double CalloutHeight = 92;
     private readonly MainWindow _owner;
     private readonly IReadOnlyList<DayData> _days;
     private readonly DashboardState _state;
@@ -69,8 +70,11 @@ public sealed class TimelineView : UserControl
         body.Children.Add(new TextBlock { Classes = { "hm-subtle" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12),
             Text = "Everything we have on one time axis. Amber dots mark days to work on, green dots mark what is going well. Click a dot to focus that day across every track." });
         body.Children.Add(chips);
+        // The details sit above the chart in a box of fixed height, so clicking a dot neither hides them below the fold nor moves the chart.
+        body.Children.Add(_state.TimelineFocus is { } focus && visible.Where(m => m.Day == focus).ToList() is { Count: > 0 } here
+            ? FocusCallout(focus, here)
+            : new Border { Classes = { "hm-sunken" }, Margin = new Thickness(0, 0, 0, 10), MinHeight = CalloutHeight, Child = new TextBlock { Text = "Click a dot on the marker lane, or an item in the lists below, to see what happened on that day.", Foreground = ChartKit.Muted, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap } });
         body.Children.Add(canvas);
-        if (_state.TimelineFocus is { } focus && visible.Where(m => m.Day == focus).ToList() is { Count: > 0 } here) body.Children.Add(FocusCallout(focus, here));
 
         var limit = _state.TimelineShowAll ? int.MaxValue : 6;
         var lists = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Margin = new Thickness(0, 16, 0, 0) };
@@ -110,7 +114,7 @@ public sealed class TimelineView : UserControl
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         Grid.SetColumn(open, 1);
         grid.Children.Add(text); grid.Children.Add(open);
-        return new Border { Classes = { "hm-sunken" }, Margin = new Thickness(0, 10, 0, 0), Child = grid };
+        return new Border { Classes = { "hm-sunken" }, Margin = new Thickness(0, 0, 0, 10), MinHeight = CalloutHeight, Child = grid };
     }
 
     private StackPanel MarkerList(string title, string empty, List<Marker> markers, int limit, IBrush dot)
