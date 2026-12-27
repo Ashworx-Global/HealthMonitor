@@ -104,7 +104,18 @@ it('lays out tabs at the top of the journal and trends with stress below it', ()
   expect(html.indexOf('Daily journal')).toBeLessThan(html.indexOf('Stress readings'))
   expect(html.indexOf('Stress readings')).toBeGreaterThan(html.indexOf('>Trends<'))
 })
-it('shows a calendar with sport icons on activity days, dots on health-only days, and no link on empty days', async () => {
+it('names the clicked day in the empty state instead of acting as if nothing was picked', () => {
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={null} selectedDay="2026-11-15" summary={null} status={null} error={null} onSelect={() => {}} onImport={() => {}} />)
+  expect(html).toContain('Sunday, 15 November 2026')
+  expect(html).toContain('No data recorded for this day.')
+  expect(html).not.toContain('Select a day in the calendar')
+})
+it('falls back to the generic prompt before any day has been picked', () => {
+  const html = renderToStaticMarkup(<Dashboard days={[day]} selected={null} summary={null} status={null} error={null} onSelect={() => {}} onImport={() => {}} />)
+  expect(html).toContain('Select a day in the calendar')
+  expect(html).toContain('Pick a day in the calendar to see its readings.')
+})
+it('shows a calendar with sport icons on activity days, dots on health-only days, and every day clickable even with no data', async () => {
   const { CalendarNav } = await import('./components/CalendarNav')
   const days: DayData[] = [
     { ...day, day: '2026-12-09', activities: [{ id: 'a:0', sport: 'cycling', startedAt: '2026-12-09T05:41:00Z', durationSeconds: 3700 }] },
@@ -119,7 +130,10 @@ it('shows a calendar with sport icons on activity days, dots on health-only days
   expect(html).toContain('class="calendar-more">2<')
   expect(html).toContain('title="2026-12-01: health data"')
   expect(html).toMatch(/class="calendar-day has-data has-activity selected"/)
-  expect(html.match(/<button[^>]*calendar-day/g)).toHaveLength(3)
+  // December 2026 has 31 days; every one of them is a clickable button, data or not.
+  expect(html.match(/<button[^>]*calendar-day/g)).toHaveLength(31)
+  expect(html).toContain('title="2026-12-02: no data"')
+  expect(html).toMatch(/class="calendar-day empty"/)
   expect(html).toContain('aria-label="Next month" disabled')
 })
 it('lists the exercises and sets logged on the phone for a strength session', () => {

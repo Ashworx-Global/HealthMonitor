@@ -9,8 +9,8 @@ import { SettingsDialog } from './components/SettingsDialog'
 
 interface Status { archiveRoot: string; archiveAvailable: boolean; archiveState?: ArchiveState; watchRoot: string | null; sourceFolder?: string | null; lastImport: ImportReport | null; importing?: boolean; cloudSyncConfirmed: false; googleBackup?: ArchiveConfig['googleBackup'] | null }
 export type { InsightState }
-interface DashboardProps { days: DayData[]; selected: DayData | null; summary: string | null; status: Status | null; error: string | null; onSelect: (day: string) => void; onImport: () => void; onSettings?: () => void; onGuide?: () => void; insight?: InsightState; onGenerateInsights?: () => void; loading?: boolean; archiveErrors?: string[]; reprocess?: { busy: boolean; report?: ReprocessReport; error?: string }; onReprocess?: () => void; initialTab?: JournalTab }
-export function Dashboard({ days, selected, summary, status, error, onSelect, onImport, onSettings, onGuide, insight, onGenerateInsights, loading, archiveErrors, reprocess, onReprocess, initialTab }: DashboardProps) {
+interface DashboardProps { days: DayData[]; selected: DayData | null; selectedDay?: string | null; summary: string | null; status: Status | null; error: string | null; onSelect: (day: string) => void; onImport: () => void; onSettings?: () => void; onGuide?: () => void; insight?: InsightState; onGenerateInsights?: () => void; loading?: boolean; archiveErrors?: string[]; reprocess?: { busy: boolean; report?: ReprocessReport; error?: string }; onReprocess?: () => void; initialTab?: JournalTab }
+export function Dashboard({ days, selected, selectedDay, summary, status, error, onSelect, onImport, onSettings, onGuide, insight, onGenerateInsights, loading, archiveErrors, reprocess, onReprocess, initialTab }: DashboardProps) {
   const ai = status?.lastImport?.ai
   const [tab, setTab] = useState<JournalTab>(initialTab ?? 'summary')
   const state: ArchiveState | undefined = status ? status.archiveState ?? (status.archiveAvailable ? 'ready' : 'unreachable') : undefined
@@ -20,7 +20,7 @@ export function Dashboard({ days, selected, summary, status, error, onSelect, on
     <aside className="sidebar">
       <div className="logo"><BrandMark size={36} className="logo-mark" /><Wordmark /></div>
       <div className="sidebar-label">YOUR CALENDAR</div>
-      {days.length ? <CalendarNav days={days} selected={selected?.day ?? null} onSelect={onSelect} /> : <p className="sidebar-empty">Days appear here after your first import.</p>}
+      {days.length ? <CalendarNav days={days} selected={selectedDay ?? selected?.day ?? null} onSelect={onSelect} /> : <p className="sidebar-empty">Days appear here after your first import.</p>}
       <div className="sidebar-foot"><div className="drive-dot"/> OWNED BY YOU <small>Files live in your archive folder.</small></div>
     </aside>
     <main className="content">
@@ -35,7 +35,7 @@ export function Dashboard({ days, selected, summary, status, error, onSelect, on
       {error && <div className="error" role="alert"><span>{error}</span>{onSettings && <button type="button" className="error-action" onClick={onSettings}>Open settings</button>}</div>}
       {status?.lastImport && <div className="import-status">Last import: {status.lastImport.imported} new, {status.lastImport.unchanged} unchanged, {status.lastImport.pending} pending{status.lastImport.errors.length ? ` · ${status.lastImport.errors.length} errors` : ''}.{ai && <> AI commentary written for {ai.written} {ai.written === 1 ? 'day' : 'days'}.</>}</div>}
       {ai && ai.failures.length > 0 && <div className="ai-status failed" role="status"><strong>AI commentary failed:</strong> {ai.failures.join(' · ')}</div>}
-      <DayJournal selected={selected} summary={summary} insight={insight} onGenerateInsights={onGenerateInsights} onSettings={onSettings} tab={tab} onTab={setTab} />
+      <DayJournal selected={selected} day={selectedDay} summary={summary} insight={insight} onGenerateInsights={onGenerateInsights} onSettings={onSettings} tab={tab} onTab={setTab} />
       <Trends days={days} />
       <footer>{APP_NAME} · Local-first archive · Not medical advice · Cloud sync is managed by Google Drive for desktop.</footer>
     </main>
@@ -60,6 +60,7 @@ function SetupGuide({ onClose }: { onClose: () => void }) {
 export default function App() {
   const [days, setDays] = useState<DayData[]>([])
   const [selected, setSelected] = useState<DayData | null>(null)
+  const [selectedDayId, setSelectedDayId] = useState<string | null>(null)
   const [summary, setSummary] = useState<string | null>(null)
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -78,24 +79,27 @@ export default function App() {
     try {
       const current = await window.garmin.status(); setStatus(current)
       const state = current.archiveState ?? (current.archiveAvailable ? 'ready' : 'unreachable')
-      if (state === 'not-created') { setDays([]); setSelected(null); setSummary(null); return }
-      if (state === 'unreachable') { setError(`Archive location unreachable: the folder containing ${current.archiveRoot} does not exist. If it is on an external or Google Drive, connect it; otherwise choose another archive folder in Settings.`); setDays([]); setSelected(null); setSummary(null); return }
+      if (state === 'not-created') { setDays([]); setSelected(null); setSelectedDayId(null); setSummary(null); return }
+      if (state === 'unreachable') { setError(`Archive location unreachable: the folder containing ${current.archiveRoot} does not exist. If it is on an external or Google Drive, connect it; otherwise choose another archive folder in Settings.`); setDays([]); setSelected(null); setSelectedDayId(null); setSummary(null); return }
       const archive = await window.garmin.loadArchive()
       const items = archive.days
       setDays(items); setArchiveErrors(archive.errors)
-      const day = items.some(d => d.day === selectedDay.current) ? selectedDay.current! : items[0]?.day
+      // Keep whatever day is already selected across a reload, even if it has no archived data; only
+      // default to the most recent day the first time, before anything has been picked.
+      const day = selectedDay.current ?? items[0]?.day
       selectedDay.current = day ?? null
+      setSelectedDayId(day ?? null)
       setSelected(items.find(d => d.day === day) ?? null)
       setSummary(day ? await window.garmin.readSummary(day) : null)
       setError(null)
-    } catch (cause) { setError(`Could not read the archive: ${String(cause)}`); setDays([]); setSelected(null); setSummary(null) }
+    } catch (cause) { setError(`Could not read the archive: ${String(cause)}`); setDays([]); setSelected(null); setSelectedDayId(null); setSummary(null) }
     finally { reloading.current = false; setLoading(false) }
   }, [])
   const selectDay = async (day: string) => {
-    const found = days.find(d => d.day === day)
-    if (!found) { await reload(day); return }
-    selectedDay.current = day; setSelected(found)
-    try { setSummary(await window.garmin.readSummary(day)) } catch (cause) { setError(`Could not read the summary: ${String(cause)}`) }
+    selectedDay.current = day; setSelectedDayId(day)
+    const found = days.find(d => d.day === day) ?? null
+    setSelected(found)
+    try { setSummary(found ? await window.garmin.readSummary(day) : null) } catch (cause) { setError(`Could not read the summary: ${String(cause)}`) }
   }
   const onReprocess = async () => {
     setReprocess({ busy: true })
@@ -135,7 +139,7 @@ export default function App() {
   }
   const save = async () => { if (!settings) return; try { await window.garmin.saveSettings({ archiveRoot: settings.archiveRoot, sourceFolder: settings.sourceFolder, timeZone: settings.timeZone, ai: settings.ai?.endpoint ? settings.ai : undefined, googleBackup: settings.googleBackup, androidApkPath: settings.androidApkPath, hevy: settings.hevy ?? {}, nutrition: settings.nutrition ?? { presets: [], mealTemplates: [] } }); setSettings(null); await reload() } catch (cause) { setError(String(cause)) } }
   return <div className="window-root"><TitleBar onImport={() => { void onImport() }} onSettings={openSettings} onGuide={() => setShowGuide(true)}/>
-    <Dashboard days={days} selected={selected} summary={summary} status={status} error={error} onSelect={day => { setInsight({ busy: false }); void selectDay(day) }} insight={insight} onGenerateInsights={() => { void onGenerateInsights() }} loading={loading} archiveErrors={archiveErrors} reprocess={reprocess} onReprocess={() => { void onReprocess() }} onImport={() => { void onImport() }} onSettings={openSettings} onGuide={() => setShowGuide(true)}/>
+    <Dashboard days={days} selected={selected} selectedDay={selectedDayId} summary={summary} status={status} error={error} onSelect={day => { setInsight({ busy: false }); void selectDay(day) }} insight={insight} onGenerateInsights={() => { void onGenerateInsights() }} loading={loading} archiveErrors={archiveErrors} reprocess={reprocess} onReprocess={() => { void onReprocess() }} onImport={() => { void onImport() }} onSettings={openSettings} onGuide={() => setShowGuide(true)}/>
     {settings && <SettingsDialog settings={settings} setSettings={setSettings} onClose={() => setSettings(null)} onSave={() => { void save() }} onError={setError} onReload={() => { void reload() }} />}
     {showGuide && <SetupGuide onClose={() => setShowGuide(false)} />}
 
