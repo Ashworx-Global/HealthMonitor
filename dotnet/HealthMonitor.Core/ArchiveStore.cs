@@ -163,4 +163,34 @@ public sealed class ArchiveStore(string archiveRoot)
         if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
         return Task.CompletedTask;
     }
+
+    private string HevyConfigFile => Path.Combine(ArchiveRoot, "hevy-config.json");
+
+    /// <summary>
+    /// The saved Hevy API key, if the user has entered one before — just enough persistence for
+    /// this one real, working feature (this PoC has no general settings-persistence layer; see
+    /// README). Stored as plain JSON next to the rest of the archive, the same as everything else
+    /// here: this is a local-first personal archive, not a multi-user or networked store.
+    /// </summary>
+    public async Task<string?> LoadHevyApiKeyAsync(CancellationToken ct = default)
+    {
+        if (!File.Exists(HevyConfigFile)) return null;
+        await using var stream = File.OpenRead(HevyConfigFile);
+        var config = await JsonSerializer.DeserializeAsync<HevyConfig>(stream, JsonOptions, ct);
+        return config?.ApiKey;
+    }
+
+    public async Task SaveHevyApiKeyAsync(string apiKey, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(ArchiveRoot);
+        var tempPath = $"{HevyConfigFile}.{Guid.NewGuid():N}.tmp";
+        await using (var stream = File.Create(tempPath))
+            await JsonSerializer.SerializeAsync(stream, new HevyConfig { ApiKey = apiKey }, JsonOptions, ct);
+        File.Move(tempPath, HevyConfigFile, overwrite: true);
+    }
+
+    private sealed class HevyConfig
+    {
+        public string? ApiKey { get; init; }
+    }
 }

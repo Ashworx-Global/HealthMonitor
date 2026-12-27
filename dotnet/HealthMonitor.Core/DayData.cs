@@ -17,7 +17,7 @@ public sealed class Activity
     public List<TrackPoint>? Track { get; init; }
     /// <summary>'hevy' for a workout logged only in Hevy; null for watch-recorded activities.</summary>
     public string? Source { get; init; }
-    /// <summary>Sets and reps from Hevy, attached to this activity. This PoC has no real Hevy API/CSV import (see README); when present, it was synthesized by the sample-data generator for display purposes only.</summary>
+    /// <summary>Sets and reps from Hevy, attached to this activity — from a real Hevy API import (<see cref="HevyImporter"/>) or, for offline demo purposes, the synthetic sample-data generator.</summary>
     public StrengthWorkout? Workout { get; init; }
 }
 

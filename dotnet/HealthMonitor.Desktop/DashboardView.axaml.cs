@@ -29,6 +29,7 @@ public partial class DashboardView : UserControl
         RefreshButton.Click += (_, _) => _owner.RefreshAll();
         ImportSampleButton.Click += OnImportSampleClicked;
         ImportSampleHevyButton.Click += OnImportSampleHevyClicked;
+        ImportHevyButton.Click += (_, _) => _owner.OpenHevyImport();
         SummaryTabButton.Click += (_, _) => SelectTab(0);
         DetailsTabButton.Click += (_, _) => SelectTab(1);
         MapTabButton.Click += (_, _) => SelectTab(2);

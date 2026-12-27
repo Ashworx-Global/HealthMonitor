@@ -153,8 +153,8 @@ any dev box without a display, device or emulator.
 | FIT import (sleep, stress) | ✅ | ❌ out of scope |
 | Day list / day detail UI | ✅ (calendar + journal) | MAUI: ✅ simple list + detail, no calendar widget. Desktop (Avalonia): ✅ calendar sidebar + tabbed daily journal restyled to match the real app, now with a route-map tab (see "Visual/feature parity" below) |
 | Phone companion sync (workouts/nutrition → desktop) | ✅ (paired, token-authed, discovery) | ✅ for one workout entry type, **no pairing/auth** — anyone on the LAN who has the IP can post; verified end-to-end on an Android emulator (phone app → HTTP → desktop archive) |
-| Hevy gym-log sync (API/CSV import) | ✅ | ❌ out of scope — no API client or CSV parser |
-| Strength-workout display (exercises/sets/volume) | ✅ | ✅ Desktop (Avalonia) only, from synthetic sample data (see "Visual/feature parity" below) |
+| Hevy gym-log sync (API/CSV import) | ✅ | ✅ Desktop (Avalonia) only — real Hevy API client (no CSV import); see "Visual/feature parity" below |
+| Strength-workout display (exercises/sets/volume) | ✅ | ✅ Desktop (Avalonia) only, from a real Hevy import or synthetic sample data (see "Visual/feature parity" below) |
 | Medical report uploads (PDF/txt/md, extracted data points) | ✅ (on branch `feat/medical-records-and-monthly-summary`, not yet merged) | ✅ Desktop (Avalonia) only — txt/md and PDF (via iText7) both fully parsed; see "Visual/feature parity" below |
 | AI commentary (OpenRouter) | ✅ | ❌ out of scope |
 | Google Drive backup mirror | ✅ | ❌ out of scope |
@@ -295,12 +295,13 @@ guessing:
   than anything shown in the daily journal; see below for why that specific component wasn't
   built). `HealthMonitor.Core` gained a `StrengthWorkout`/`StrengthExercise`/`StrengthSet` model
   (mirroring the real app's `shared/archive.ts` types field-for-field) and `Activity.Workout`/
-  `Activity.Source`. There is still no real Hevy API client or CSV importer in this PoC — building
-  one is a substantial feature in its own right, not something an incremental restyle pass should
-  take on — so a new `SampleHevyGenerator` synthesizes one sample workout directly in memory (a
-  3-exercise "Leg & push day": squat/bench/RDL with warmup, normal, dropset and failure sets)
-  behind a new "Import sample Hevy workout" button, the same honesty pattern as
-  `SampleFitGenerator`'s synthetic GPS loop. The data this produces is genuinely rendered, not
+  `Activity.Source`. A real Hevy API client was later added (`HevyImporter`, see below); at the
+  time this strength-training display was first built there wasn't one yet, so a new
+  `SampleHevyGenerator` synthesizes one sample workout directly in memory (a 3-exercise "Leg &
+  push day": squat/bench/RDL with warmup, normal, dropset and failure sets) behind an "Import
+  sample Hevy workout" button, the same honesty pattern as `SampleFitGenerator`'s synthetic GPS
+  loop — kept alongside the real importer for demoing without a Hevy Pro account. The data this
+  produces is genuinely rendered, not
   placeholder text: the Activities & data tab shows the exercise/set-chip table (colour-coded by
   set type) inline under the activity, matching `WorkoutDetail`, and the Map tab shows a "Today's
   lifting" summary card (exercises/sets/reps/volume totalled across the day's workouts) when a day
@@ -311,7 +312,27 @@ guessing:
   settings-persistence layer this PoC doesn't have, and `SettingsView` already established the
   principle of not shipping settings UI with nothing real behind it (see its own section above) —
   building fake API-key/CSV-folder fields that can't save or sync anything would contradict that
-  on its first outing for Hevy specifically.
+  on its first outing for Hevy specifically. (The real Hevy import below gets its own small, honest
+  piece of persistence — just the API key — rather than reopening that whole settings question.)
+
+- **Real Hevy API import** (`HevyImporter` in `HealthMonitor.Core`, an "Import from Hevy" dialog in
+  `HealthMonitor.Desktop`) replaces the "no API client" gap noted above. Calls Hevy's real public
+  API directly (`developers.hevy.com`'s published OpenAPI spec, not a guess): `GET /v1/workouts`,
+  paginated at Hevy's own max of 10 per page, authenticated with the `api-key` header a Hevy Pro
+  user gets from Hevy → Settings → Developer. Each Hevy workout maps onto the same
+  `Activity`/`StrengthWorkout` model the sample generator above produces, grouped by UTC day and
+  merged into the archive exactly like a FIT import. The API key is saved to
+  `<archiveRoot>/hevy-config.json` (via two new `ArchiveStore` methods) so it's only entered once —
+  the one piece of settings persistence this PoC has, scoped to just this feature rather than a
+  general `ArchiveConfig`. A bad key surfaces Hevy's own 401 as a plain-English message in the
+  dialog rather than a stack trace or a silent no-op.
+  Verified two ways, since a live end-to-end test needs a paid Hevy Pro account this environment
+  doesn't have: (1) a mock-server test (HttpListener serving realistic multi-page JSON matching the
+  published schema) proved the request/response cycle, pagination across pages, 401 handling, and
+  the full exercise/set/volume/duration mapping are all correct; (2) live in the running app, typing
+  a key and clicking "Import workouts" makes a real HTTPS call to `api.hevyapp.com` and correctly
+  surfaces its real 401 response in the dialog — confirming the network path, headers and error
+  handling work end-to-end against the real service, short of a Pro account's actual workout data.
 
 - **Medical records** is the equivalent of `MedicalRecords.tsx`, from the still-unmerged
   `feat/medical-records-and-monthly-summary` branch (PR #5) — not from `main`, since that's where
@@ -341,7 +362,7 @@ guessing:
 
 **What's deliberately deferred to later passes** (priority order given alongside the restyle
 ask — not done yet, tracked here so "parity" doesn't silently mean "the easy 20%"):
-- Real Hevy import (API client or CSV parser) — the sample-data generator above is a stand-in.
+- CSV-based Hevy import (the real API client is now built; a CSV export fallback is not).
 - The light/system theme switcher actually switching the palette (currently layout-only).
 - Settings persistence (`ArchiveConfig` equivalent) and the AI/Google Drive/Hevy/Nutrition tabs
   that would need it.

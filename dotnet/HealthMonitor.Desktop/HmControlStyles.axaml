@@ -259,4 +259,13 @@
     <Setter Property="Foreground" Value="{StaticResource HmMuted}" />
     <Setter Property="FontSize" Value="11" />
   </Style>
+  <Style Selector="TextBox.hm-input">
+    <Setter Property="Background" Value="{StaticResource HmSunken}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HmLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="Foreground" Value="{StaticResource HmText}" />
+    <Setter Property="CaretBrush" Value="{StaticResource HmText}" />
+  </Style>
 </Styles>

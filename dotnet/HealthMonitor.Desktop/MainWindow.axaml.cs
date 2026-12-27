@@ -49,6 +49,12 @@ public partial class MainWindow : Window
         OverlayHost.IsVisible = true;
     }
 
+    public void OpenHevyImport()
+    {
+        OverlayHost.Content = new HevyImportView(this);
+        OverlayHost.IsVisible = true;
+    }
+
     public void CloseSettings()
     {
         OverlayHost.IsVisible = false;

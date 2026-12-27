@@ -16,6 +16,7 @@
                 <Button Name="SettingsButton" Classes="hm-secondary" Content="⚙ Settings" />
                 <Button Name="RefreshButton" Classes="hm-secondary" Content="Refresh" />
                 <Button Name="ImportSampleHevyButton" Classes="hm-secondary" Content="Import sample Hevy workout" />
+                <Button Name="ImportHevyButton" Classes="hm-secondary" Content="Import from Hevy" />
                 <Button Name="ImportSampleButton" Classes="hm-vital" Content="Import sample FIT" />
             </StackPanel>
         </Grid>
