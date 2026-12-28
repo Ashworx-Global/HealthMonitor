@@ -4,6 +4,49 @@ Cross-platform desktop archive for a connected Forerunner 55 (Windows, macOS, Li
 
 ![HealthMonitor dashboard — calendar, the day's recorded activity and health coverage, and recent-activity comparison](docs/screenshot-dashboard.jpg)
 
+## Install
+
+Download links are on the [Releases page](https://github.com/Ashworx-Global/HealthMonitor/releases/latest). Every release has the desktop app for Linux, Windows and macOS, and the Android companion app. Pick one way to install the desktop app.
+
+### Linux: apt (Debian, Ubuntu, Linux Mint)
+
+Add the signed repository once, then install and update with apt:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://ashworx-global.github.io/HealthMonitor/healthmonitor.asc | sudo tee /etc/apt/keyrings/healthmonitor.asc >/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/healthmonitor.asc] https://ashworx-global.github.io/HealthMonitor ./" | sudo tee /etc/apt/sources.list.d/healthmonitor.list
+sudo apt update && sudo apt install healthmonitor
+```
+
+Start it from your application menu or with `healthmonitor`. To update: `sudo apt update && sudo apt upgrade`. For amd64 and arm64.
+To install one file instead: `sudo apt install ./healthmonitor_<version>_amd64.deb` (from the release page).
+
+### Linux, Windows and macOS: zip
+
+1. Download `HealthMonitor-<version>-<platform>.zip` for your system from the release page: `linux-x64`, `linux-arm64`, `win-x64`, `win-arm64`, `osx-x64` (Intel Mac) or `osx-arm64` (Apple silicon).
+2. Unzip it into a folder **you can write to** (not `C:\Program Files`), for example `~/Apps/HealthMonitor` or `C:\Users\you\HealthMonitor`. The app updates itself by replacing the files in its own folder.
+3. Run `HealthMonitor.Desktop` (`HealthMonitor.Desktop.exe` on Windows).
+   - **Windows:** if SmartScreen warns, choose *More info* then *Run anyway*. The app is not code-signed.
+   - **macOS:** run `xattr -dr com.apple.quarantine <folder>` once, then open it. The app is not code-signed.
+   - **Linux:** needs `libx11`, `libice6`, `libsm6` and `libfontconfig1`, which a desktop install already has. Make sure the file is executable (`chmod +x HealthMonitor.Desktop`).
+
+### Updates
+
+Release copies check GitHub when they start and every six hours. A new version is downloaded, checked against its published checksum, swapped in and the app restarts. Your data is stored separately (`~/.local/share/HealthMonitor.Desktop` on Linux) and is never touched. Turn automatic installs off, check by hand, or see the version in **Settings, About and updates**; with automatic installs off, a banner offers the update instead. Copies installed with apt are updated by apt, and a copy run from source never updates itself.
+
+### Android companion app
+
+The phone app is bundled in every desktop package, so there is no app store and no extra download:
+
+1. Install it on the phone once. Either open `HealthMonitor-Companion-<version>.apk` from the release page on the phone and allow *install unknown apps* when asked, or plug the phone in with USB debugging on and run `adb install HealthMonitor-Companion-<version>.apk`.
+2. In the desktop app open **Settings, Phone companion, Pair a phone**, and enter the code in the phone app.
+3. From then on, when the desktop app has a newer phone app than the one installed, the phone shows **App update ready** after a sync. Tap **Download & install**. The update comes from your computer over your own network.
+
+Phone updates only install over an app signed with the same key, so always update through the desktop app or the release APKs, not a build you compiled yourself.
+
+Maintainers: see [RELEASING.md](RELEASING.md) for how a release is built and published.
+
 ## First-time setup — where does everything come from?
 
 Open the app → **⚙ Settings**, now organized into tabs (General, AI commentary, Google Drive, Phone companion, Hevy, Nutrition) so every section has room to breathe. The **❓ Setup guide** button in the top bar walks through every step below.
