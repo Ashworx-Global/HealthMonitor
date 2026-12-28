@@ -8,7 +8,8 @@ enum class NutritionCategory(val wire: String) {
     companion object { fun of(wire: String?) = entries.firstOrNull { it.wire == wire } ?: DRINK }
 }
 
-data class ServingOption(val label: String, val volumeMl: Int)
+/** A serving size. Foods can have no volume; logging one then records the label itself ("1 breast") as the quantity. */
+data class ServingOption(val label: String, val volumeMl: Int?)
 data class NutritionPreset(val id: String, val name: String, val category: NutritionCategory, val servings: List<ServingOption>)
 data class MealTemplateItem(val name: String, val volumeMl: Int? = null, val quantity: String? = null)
 data class MealTemplate(val id: String, val name: String, val items: List<MealTemplateItem>)
@@ -70,7 +71,7 @@ fun nutritionLibraryFromJson(json: JSONObject): NutritionLibrary {
     val presets = json.optJSONArray("presets")?.let { list ->
         (0 until list.length()).map { i ->
             val p = list.getJSONObject(i)
-            val servings = p.optJSONArray("servings")?.let { s -> (0 until s.length()).map { j -> s.getJSONObject(j).let { ServingOption(it.optString("label", "Serving"), it.optInt("volumeMl", 0)) } } } ?: emptyList()
+            val servings = p.optJSONArray("servings")?.let { s -> (0 until s.length()).map { j -> s.getJSONObject(j).let { ServingOption(it.optString("label", "Serving"), it.optIntOrNull("volumeMl")) } } } ?: emptyList()
             NutritionPreset(p.optString("id", p.optString("name")), p.optString("name", "Item"), NutritionCategory.of(p.optStringOrNull("category")), servings)
         }
     } ?: emptyList()
@@ -84,6 +85,6 @@ fun nutritionLibraryFromJson(json: JSONObject): NutritionLibrary {
     return NutritionLibrary(presets, templates)
 }
 fun NutritionLibrary.toStorageJson(): JSONObject = JSONObject().apply {
-    put("presets", JSONArray(presets.map { p -> JSONObject().put("id", p.id).put("name", p.name).put("category", p.category.wire).put("servings", JSONArray(p.servings.map { JSONObject().put("label", it.label).put("volumeMl", it.volumeMl) })) }))
+    put("presets", JSONArray(presets.map { p -> JSONObject().put("id", p.id).put("name", p.name).put("category", p.category.wire).put("servings", JSONArray(p.servings.map { JSONObject().put("label", it.label).also { o -> it.volumeMl?.let { v -> o.put("volumeMl", v) } } })) }))
     put("mealTemplates", JSONArray(mealTemplates.map { t -> JSONObject().put("id", t.id).put("name", t.name).put("items", JSONArray(t.items.map { JSONObject().put("name", it.name).also { o -> it.volumeMl?.let { v -> o.put("volumeMl", v) } }.also { o -> it.quantity?.let { q -> o.put("quantity", q) } } })) }))
 }

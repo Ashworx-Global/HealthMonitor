@@ -63,6 +63,32 @@
                             <TextBlock Text="Paired phones" FontWeight="SemiBold" FontSize="13" Margin="0,6,0,0" Foreground="{StaticResource HmText}" />
                             <StackPanel Name="DevicesList" Spacing="6" />
                             <TextBlock Name="PairedDevicesLabel" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Text="Quick add on the phone" FontWeight="SemiBold" FontSize="13" Margin="0,10,0,0" Foreground="{StaticResource HmText}" />
+                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="The drinks and foods the phone offers as one-tap buttons. The phone picks up changes the next time it syncs." />
+                            <StackPanel Name="FoodList" Spacing="6" />
+                            <Border Classes="hm-sunken">
+                                <StackPanel Spacing="8">
+                                    <TextBox Name="FoodNameBox" Classes="hm-input" PlaceholderText="Name, for example Rooibos tea" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ToggleButton Name="FoodDrinkToggle" Classes="hm-secondary" Content="Drink" IsChecked="True" />
+                                        <TextBox Name="FoodServingBox" Classes="hm-input" Width="120" PlaceholderText="Serving, e.g. Cup" Text="Cup" />
+                                        <TextBox Name="FoodMlBox" Classes="hm-input" Width="90" PlaceholderText="ml (drinks)" Text="250" />
+                                        <Button Name="FoodAddButton" Classes="hm-vital" Content="Add to quick add" />
+                                    </StackPanel>
+                                    <TextBlock Name="FoodMessage" Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="Meal combos" FontWeight="SemiBold" FontSize="13" Margin="0,10,0,0" Foreground="{StaticResource HmText}" />
+                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="One tap on the phone logs every item in the meal." />
+                            <StackPanel Name="MealList" Spacing="6" />
+                            <Border Classes="hm-sunken">
+                                <StackPanel Spacing="8">
+                                    <TextBox Name="MealNameBox" Classes="hm-input" PlaceholderText="Meal name, for example Mixed salad" />
+                                    <TextBox Name="MealItemsBox" Classes="hm-input" PlaceholderText="Items separated by commas: mushrooms, lettuce, apple" />
+                                    <Button Name="MealAddButton" Classes="hm-vital" Content="Add meal combo" HorizontalAlignment="Left" />
+                                    <TextBlock Name="MealMessage" Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
                             <TextBlock Classes="hm-subtle" FontSize="11" TextWrapping="Wrap"
                                        Text="Pairing uses a one-time code and gives each phone its own private key, so only phones you pair can send anything here. The phone sends sleep (read from Garmin Connect through Health Connect), gym workouts and food and drink. They are saved into the matching day in your archive, and the phone can send the same thing twice safely. Updating the phone app wirelessly is not available in this version." />
                         </StackPanel>

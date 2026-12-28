@@ -353,15 +353,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         saveNutritionHistory(listOf(entry) + nutritionHistory)
         sync()
     }
-    fun logPreset(preset: NutritionPreset, serving: ServingOption) = logEntry(preset.name, preset.category, serving.volumeMl, null, preset.id)
+    /** What the last tap did, shown at the top of the Food screen so a tap never looks like it did nothing. */
+    var foodMessage by mutableStateOf<String?>(null); private set
+    fun logPreset(preset: NutritionPreset, serving: ServingOption) {
+        // A serving with no volume (a food) is recorded by its label, e.g. "1 breast".
+        logEntry(preset.name, preset.category, serving.volumeMl, if (serving.volumeMl == null) serving.label else null, preset.id)
+        foodMessage = "Added ${preset.name}${serving.volumeMl?.let { " · $it ml" } ?: " · ${serving.label}"}"
+    }
     fun logCustom(name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?) {
         if (name.isBlank()) return
         logEntry(name.trim().take(80), category, volumeMl, quantity?.trim()?.takeIf { it.isNotBlank() }, null)
+        foodMessage = "Added ${name.trim().take(80)}"
     }
     fun logMealTemplate(template: MealTemplate) {
         val now = OffsetDateTime.now().withNano(0).toString()
         val entries = template.items.map { NutritionEntry(UUID.randomUUID().toString(), it.name, NutritionCategory.FOOD, now, it.volumeMl, it.quantity, template.id) }
         saveNutritionHistory(entries + nutritionHistory)
+        foodMessage = "Added ${template.name}: ${template.items.joinToString(", ") { it.name }}"
         sync()
     }
     fun deleteNutritionEntry(id: String) = saveNutritionHistory(nutritionHistory.filterNot { it.id == id })

@@ -202,13 +202,60 @@ public static class PhoneSync
         };
     }
 
-    private static object Library(ArchiveStore archive)
+    private static readonly JsonSerializerOptions CamelCase = new(JsonSerializerDefaults.Web) { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
+
+    /// <summary>A drink or food on the phone's quick-add list, with the serving sizes it offers.</summary>
+    public sealed class Preset
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Category { get; set; } = "drink";
+        public List<Serving> Servings { get; set; } = [];
+    }
+    /// <summary>One serving size. Drinks have a volume; foods may have none, and the phone then logs the label itself ("1 breast").</summary>
+    public sealed class Serving { public string Label { get; set; } = ""; public int? VolumeMl { get; set; } }
+    public sealed class MealItem { public string Name { get; set; } = ""; public int? VolumeMl { get; set; } public string? Quantity { get; set; } }
+    /// <summary>A meal logged in one tap: each item becomes its own entry on the phone.</summary>
+    public sealed class MealCombo { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public List<MealItem> Items { get; set; } = []; }
+    /// <summary>The quick-add list: single items with serving sizes, and meal combos.</summary>
+    public sealed class NutritionLibrary
+    {
+        public List<Preset> Presets { get; set; } = [];
+        public List<MealCombo> MealTemplates { get; set; } = [];
+    }
+
+    /// <summary>The quick-add list the phone gets: yours from nutrition-library.json in the archive folder, or the standard drinks.</summary>
+    public static NutritionLibrary LoadLibrary(ArchiveStore archive)
     {
         var file = Path.Combine(archive.ArchiveRoot, "nutrition-library.json");
-        try { if (File.Exists(file)) return JsonDocument.Parse(File.ReadAllText(file)).RootElement.Clone(); }
+        try { if (File.Exists(file) && JsonSerializer.Deserialize<NutritionLibrary>(File.ReadAllText(file), CamelCase) is { } mine) return mine; }
         catch (Exception e) when (e is IOException or JsonException) { /* a damaged file falls back to the defaults rather than breaking the phone */ }
-        return JsonDocument.Parse(DefaultLibraryJson).RootElement.Clone();
+        return JsonSerializer.Deserialize<NutritionLibrary>(DefaultLibraryJson, CamelCase)!;
     }
+
+    public static void SaveLibrary(ArchiveStore archive, NutritionLibrary library)
+    {
+        Directory.CreateDirectory(archive.ArchiveRoot);
+        var file = Path.Combine(archive.ArchiveRoot, "nutrition-library.json");
+        var temp = file + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(library, CamelCase));
+        File.Move(temp, file, overwrite: true);
+    }
+
+    /// <summary>Makes a short lowercase id from a name ("Coke Zero" becomes "coke-zero") that is not already used.</summary>
+    public static string NewPresetId(string name, IEnumerable<Preset> existing) => NewId(name, existing.Select(p => p.Id));
+
+    public static string NewId(string name, IEnumerable<string> taken)
+    {
+        var slug = Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+        if (slug.Length == 0) slug = "item";
+        if (slug.Length > 36) slug = slug[..36].TrimEnd('-');
+        var used = taken.ToHashSet();
+        var id = slug; for (var n = 2; used.Contains(id); n++) id = $"{slug}-{n}";
+        return id;
+    }
+
+    private static object Library(ArchiveStore archive) => JsonSerializer.SerializeToElement(LoadLibrary(archive), CamelCase);
 
     // ---- checking what came in ----
 

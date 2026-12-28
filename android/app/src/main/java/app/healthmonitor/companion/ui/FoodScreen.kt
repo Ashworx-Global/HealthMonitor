@@ -46,7 +46,7 @@ private fun localDay(instant: String): String = runCatching { OffsetDateTime.par
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FoodScreen(vm: AppViewModel) {
-    val today = remember { OffsetDateTime.now().toLocalDate().toString() }
+    val today = OffsetDateTime.now().toLocalDate().toString()
     val todaysLog = vm.nutritionHistory.filter { localDay(it.loggedAt) == today }
     Scaffold(
         topBar = {
@@ -77,6 +77,12 @@ fun FoodScreen(vm: AppViewModel) {
                 item { Text(vm.syncMessage ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
 
+            // What was just logged comes first: with a long quick-add list it used to sit off-screen, so a tap looked like it did nothing.
+            vm.foodMessage?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) } }
+            item { Text("Today", style = MaterialTheme.typography.titleMedium) }
+            if (todaysLog.isEmpty()) item { Text("Nothing logged yet today.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(todaysLog, key = { it.id }) { entry -> LogRow(entry) { vm.deleteNutritionEntry(entry.id) } }
+
             item { Text("Quick add", style = MaterialTheme.typography.titleMedium) }
             items(vm.nutritionLibrary.presets, key = { it.id }) { preset -> PresetRow(preset) { serving -> vm.logPreset(preset, serving) } }
 
@@ -88,9 +94,6 @@ fun FoodScreen(vm: AppViewModel) {
             item { Text("Add something else", style = MaterialTheme.typography.titleMedium) }
             item { CustomAddRow { name, category, volumeMl, quantity -> vm.logCustom(name, category, volumeMl, quantity) } }
 
-            item { Text("Today", style = MaterialTheme.typography.titleMedium) }
-            if (todaysLog.isEmpty()) item { Text("Nothing logged yet today.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(todaysLog, key = { it.id }) { entry -> LogRow(entry) { vm.deleteNutritionEntry(entry.id) } }
             item { Spacer(Modifier.height(16.dp)) }
         }
     }
@@ -105,7 +108,7 @@ private fun PresetRow(preset: NutritionPreset, onLog: (ServingOption) -> Unit) {
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 preset.servings.forEach { serving ->
-                    TextButton(onClick = { onLog(serving) }) { Text("${serving.label} · ${serving.volumeMl} ml") }
+                    TextButton(onClick = { onLog(serving) }) { Text(serving.volumeMl?.let { "${serving.label} · $it ml" } ?: serving.label) }
                 }
             }
         }

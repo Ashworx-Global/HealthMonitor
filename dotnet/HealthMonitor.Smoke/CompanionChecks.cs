@@ -149,6 +149,22 @@ static class CompanionChecks
             Eq(library.Body.GetProperty("presets").GetArrayLength() >= 1 && library.Body.GetProperty("presets")[0].GetProperty("name").GetString() == "Water", true, "with the standard drinks");
             await File.WriteAllTextAsync(Path.Combine(archive.ArchiveRoot, "nutrition-library.json"), """{"presets":[{"id":"tea","name":"Tea","category":"drink","servings":[{"label":"Cup","volumeMl":200}]}],"mealTemplates":[]}""");
             Eq((await Send(HttpMethod.Get, "v1/nutrition-library", token: token)).Body.GetProperty("presets")[0].GetProperty("name").GetString(), "Tea", "a list saved in the archive folder replaces them");
+            var mine = PhoneSync.LoadLibrary(archive);
+            mine.Presets.Add(new PhoneSync.Preset { Id = PhoneSync.NewPresetId("Rooibos Tea!", mine.Presets), Name = "Rooibos Tea!", Category = "drink", Servings = [new PhoneSync.Serving { Label = "Cup", VolumeMl = 250 }] });
+            PhoneSync.SaveLibrary(archive, mine);
+            var served = (await Send(HttpMethod.Get, "v1/nutrition-library", token: token)).Body.GetProperty("presets");
+            Eq(served.GetArrayLength(), 2, "a food added on the computer is served to the phone");
+            Eq(served[1].GetProperty("id").GetString(), "rooibos-tea", "with a tidy id");
+            Eq(served[1].GetProperty("servings")[0].GetProperty("volumeMl").GetInt32(), 250, "and its serving size, in the field names the phone reads");
+            var food = PhoneSync.LoadLibrary(archive);
+            food.Presets.Add(new PhoneSync.Preset { Id = "chicken-breast", Name = "Chicken breast", Category = "food", Servings = [new PhoneSync.Serving { Label = "1 breast" }] });
+            food.MealTemplates.Add(new PhoneSync.MealCombo { Id = "mixed-salad", Name = "Mixed salad", Items = [new PhoneSync.MealItem { Name = "Mushrooms" }, new PhoneSync.MealItem { Name = "Lettuce" }] });
+            PhoneSync.SaveLibrary(archive, food);
+            var foodBody = (await Send(HttpMethod.Get, "v1/nutrition-library", token: token)).Body;
+            Eq(foodBody.GetProperty("presets")[2].GetProperty("servings")[0].TryGetProperty("volumeMl", out _), false, "a food serving has no volume field");
+            Eq(foodBody.GetProperty("presets")[2].GetProperty("servings")[0].GetProperty("label").GetString(), "1 breast", "just its label");
+            Eq(foodBody.GetProperty("mealTemplates")[0].GetProperty("items")[1].GetProperty("name").GetString(), "Lettuce", "meal combos are served with their items");
+            Eq(PhoneSync.NewPresetId("Tea", mine.Presets.Append(new PhoneSync.Preset { Id = "tea" })), "tea-2", "a repeated name gets a different id");
             Eq((await Send(HttpMethod.Get, "v1/nutrition-library")).Status, 401, "the list needs a token");
 
             // Routes added by other features are for paired phones only
