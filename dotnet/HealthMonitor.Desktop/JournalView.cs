@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -55,6 +56,17 @@ public sealed partial class JournalView : UserControl
     private string _lastText = ""; // the text as last seen, so a change event that carries no change (such as loading) is not counted as writing
     private int _promptIndex = Random.Shared.Next(Prompts.Length);
 
+    // spelling and grammar helper
+    private const int MaxIssuesShown = 6;
+    private static Task<Hunspell?>? s_dictionary; // loaded once for the whole app; it takes a moment
+    private static WritingChecker? s_checker;
+    private readonly DispatcherTimer _checkTimer = new() { Interval = TimeSpan.FromMilliseconds(800) };
+    private readonly TextBlock _helperTitle = new() { FontSize = 12.5, Foreground = ChartKit.Muted, TextWrapping = TextWrapping.Wrap };
+    private readonly StackPanel _issueList = new() { Spacing = 6 };
+    private IReadOnlyList<WritingIssue> _issues = [];
+    private string _checkedText = "";
+    private int _checkVersion;
+
     public DateOnly Day { get; }
 
     /// <summary>Raised after the day's journal was written to disk.</summary>
@@ -67,7 +79,8 @@ public sealed partial class JournalView : UserControl
         _editor.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
         _saveTimer.Tick += async (_, _) => { _saveTimer.Stop(); await SaveAsync(); };
         _previewTimer.Tick += (_, _) => { _previewTimer.Stop(); _preview.Content = MarkdownPreview.Render(_editor.Text ?? ""); };
-        DetachedFromVisualTree += (_, _) => { _saveTimer.Stop(); _previewTimer.Stop(); };
+        _checkTimer.Tick += (_, _) => { _checkTimer.Stop(); _ = RunCheckAsync(); };
+        DetachedFromVisualTree += (_, _) => { _saveTimer.Stop(); _previewTimer.Stop(); _checkTimer.Stop(); _checkVersion++; };
         BuildLayout();
         _ = LoadAsync();
     }
@@ -123,6 +136,9 @@ public sealed partial class JournalView : UserControl
         _status.HorizontalAlignment = HorizontalAlignment.Right; Grid.SetColumn(_status, 1);
         footer.Children.Add(_status);
 
+        var helper = new StackPanel { Margin = new Thickness(0, 10, 0, 0), Spacing = 6, Children = { _helperTitle, _issueList } };
+        _helperTitle.Text = "Spelling and grammar are checked as you write. Suggestions only, your words are never changed unless you click one.";
+
         var exportRow = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Margin = new Thickness(0, 14, 0, 0) };
         Button Action(string text, string tip, Func<Task> run)
         {
@@ -136,6 +152,7 @@ public sealed partial class JournalView : UserControl
         Action("Export all journals", "Writes every day you have written into your export folder. Notes with the same name are replaced.", () => ExportAsync(all: true));
         Action("Export folder…", "Choose where exported notes go. The default is Documents/HealthMonitor Journal.", ChooseFolderAsync);
         Action("Copy text", "Copies the markdown to the clipboard.", CopyAsync);
+        Action("Refresh", "Saves, then redraws the preview, the spelling list, the stats and the layout. Use it if anything looks stale.", RefreshAsync);
 
         Content = new Border
         {
@@ -146,7 +163,7 @@ public sealed partial class JournalView : UserControl
                 {
                     header, intro, _statsLine,
                     FeelingRow("Before writing", after: false), FeelingRow("After writing", after: true),
-                    toolbar, split, footer, exportRow,
+                    toolbar, split, helper, footer, exportRow,
                     new TextBlock { Classes = { "hm-subtle" }, FontSize = 11, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap, Text = "Journaling is a habit worth tracking, not a medical measure. The before and after ratings are yours alone, and nothing here is a diagnosis." },
                 },
             },
@@ -199,6 +216,8 @@ public sealed partial class JournalView : UserControl
         _loading = false;
         _preview.Content = MarkdownPreview.Render(text);
         ShowFeelings(); ShowCounts(); ShowStats();
+        await PrepareCheckerAsync();
+        await RunCheckAsync();
     }
 
     private void OnEdited()
@@ -216,6 +235,7 @@ public sealed partial class JournalView : UserControl
         else _session.DurationSeconds += Math.Min((now - _lastEdit).TotalSeconds, 60);
         _lastEdit = now;
         _previewTimer.Stop(); _previewTimer.Start();
+        _checkTimer.Stop(); _checkTimer.Start();
         ShowCounts();
         MarkDirty();
     }
@@ -310,6 +330,136 @@ public sealed partial class JournalView : UserControl
         var insert = "\n" + m.Groups[1].Value + next;
         Replace(caret, caret, insert, caret + insert.Length);
         return true;
+    }
+
+    /// <summary>Forces everything on screen to be drawn again from the current text: preview, checks, counts, ratings and layout.</summary>
+    private async Task RefreshAsync()
+    {
+        _previewTimer.Stop(); _checkTimer.Stop();
+        await SaveAsync();
+        _all = await _owner.Archive.LoadAllJournalMetaAsync();
+        var text = _editor.Text ?? "";
+        _preview.Content = null;
+        _preview.Content = MarkdownPreview.Render(text);
+        ShowFeelings(); ShowCounts(); ShowStats();
+        await RunCheckAsync();
+        InvalidateMeasure(); InvalidateArrange(); InvalidateVisual();
+        (Content as Control)?.InvalidateMeasure();
+        _status.Text = $"Refreshed {DateTime.Now:HH:mm:ss}";
+    }
+
+    // ---- spelling and grammar helper ----
+
+    private async Task PrepareCheckerAsync()
+    {
+        if (s_checker is not null) return;
+        var dictionary = await (s_dictionary ??= Task.Run(() => SpellingService.Dictionary(System.Globalization.CultureInfo.CurrentCulture)));
+        var words = await _owner.Archive.LoadPersonalWordsAsync();
+        if (dictionary is not null) words.AddRange(SpellingService.EnchantPersonalWords(dictionary.Name));
+        s_checker ??= new WritingChecker(dictionary, words);
+    }
+
+    private async Task RunCheckAsync()
+    {
+        if (s_checker is not { } checker) return;
+        var version = ++_checkVersion;
+        var text = _editor.Text ?? "";
+        // Checking, and working out the suggestions that will be shown, happen off the screen's thread.
+        var issues = await Task.Run(() =>
+        {
+            var found = checker.Check(text);
+            foreach (var issue in found.Take(MaxIssuesShown)) _ = issue.Suggestions;
+            return found;
+        });
+        if (version != _checkVersion) return; // the text moved on while this was working
+        _issues = issues; _checkedText = text;
+        ShowIssues();
+    }
+
+    private void ShowIssues()
+    {
+        _issueList.Children.Clear();
+        var checker = s_checker;
+        if (checker is null) return;
+        var spelling = _issues.Count(i => i.Kind == IssueKind.Spelling);
+        var grammar = _issues.Count - spelling;
+        var dictionaryNote = checker.HasDictionary ? "" : "  No spelling dictionary was found on this computer, so only grammar is checked.";
+        if (string.IsNullOrWhiteSpace(_checkedText)) _helperTitle.Text = "Spelling and grammar are checked as you write. Suggestions only, your words are never changed unless you click one." + dictionaryNote;
+        else if (_issues.Count == 0) _helperTitle.Text = "✓ Spelling and grammar look good." + dictionaryNote;
+        else
+        {
+            var parts = new List<string>();
+            if (spelling > 0) parts.Add($"{spelling} spelling");
+            if (grammar > 0) parts.Add($"{grammar} grammar");
+            _helperTitle.Text = $"{_issues.Count} to look at ({string.Join(", ", parts)}). Click one to find it in your text." + dictionaryNote;
+        }
+        foreach (var issue in _issues.Take(MaxIssuesShown)) _issueList.Children.Add(IssueRow(issue));
+        if (_issues.Count > MaxIssuesShown)
+            _issueList.Children.Add(new TextBlock { Text = $"and {_issues.Count - MaxIssuesShown} more after these", FontSize = 11.5, Foreground = ChartKit.Subtle });
+    }
+
+    private Control IssueRow(WritingIssue issue)
+    {
+        var colour = issue.Kind == IssueKind.Spelling ? ChartKit.Heart : ChartKit.Warn;
+        var line = new WrapPanel { ItemSpacing = 6, LineSpacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        line.Children.Add(new TextBlock { Text = issue.Kind == IssueKind.Spelling ? "Spelling" : "Grammar", FontSize = 11, Foreground = colour, VerticalAlignment = VerticalAlignment.Center, Width = 54 });
+        var shown = issue.Text.Trim().Length == 0 ? "space" : issue.Text.Length > 32 ? issue.Text[..32] + "…" : issue.Text;
+        line.Children.Add(new TextBlock { Text = shown.Replace("\n", " "), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Foreground = ChartKit.TextBrush });
+        if (issue.Kind == IssueKind.Grammar)
+            line.Children.Add(new TextBlock { Text = issue.Message, FontSize = 11.5, Foreground = ChartKit.Subtle, VerticalAlignment = VerticalAlignment.Center });
+        foreach (var suggestion in issue.Suggestions.Take(3))
+        {
+            var label = suggestion.Length == 0 ? "remove it" : suggestion.Trim().Length == 0 ? "one space" : suggestion.Trim().Length < suggestion.Length && !suggestion.Any(char.IsLetter) ? $"“{suggestion}”" : suggestion;
+            var button = new Button { Classes = { "hm-tool" }, Content = new TextBlock { Text = "→ " + label } };
+            ToolTip.SetTip(button, suggestion.Length == 0 ? "Remove this" : $"Replace with “{suggestion}”");
+            var chosen = suggestion;
+            button.Click += (_, _) => ApplySuggestion(issue, chosen);
+            line.Children.Add(button);
+        }
+        if (issue.Suggestions.Count == 0 && issue.Kind == IssueKind.Spelling)
+            line.Children.Add(new TextBlock { Text = "no suggestion", FontSize = 11.5, Foreground = ChartKit.Subtle, VerticalAlignment = VerticalAlignment.Center });
+        var ignore = new Button { Classes = { "hm-tool" }, Content = new TextBlock { Text = "Ignore" } };
+        ToolTip.SetTip(ignore, "Stop flagging this in this session");
+        ignore.Click += (_, _) => { s_checker?.Ignore(issue); _ = RunCheckAsync(); };
+        line.Children.Add(ignore);
+        if (issue.Kind == IssueKind.Spelling)
+        {
+            var add = new Button { Classes = { "hm-tool" }, Content = new TextBlock { Text = "Add to dictionary" } };
+            ToolTip.SetTip(add, "Always accept this word (for names and terms of your own)");
+            add.Click += async (_, _) => { s_checker?.AddWord(issue.Text); await _owner.Archive.AddPersonalWordAsync(issue.Text); await RunCheckAsync(); };
+            line.Children.Add(add);
+        }
+
+        var rowBox = new Border { Classes = { "hm-row" }, Padding = new Thickness(10, 6), Child = line };
+        ToolTip.SetTip(rowBox, issue.Message);
+        rowBox.PointerPressed += (_, e) =>
+        {
+            if (e.Source is Avalonia.StyledElement el && el.GetSelfAndLogicalAncestors().OfType<Button>().Any()) return;
+            SelectIssue(issue);
+        };
+        return rowBox;
+    }
+
+    /// <summary>True when the text still has this issue's words where the check found them.</summary>
+    private bool StillThere(WritingIssue issue) =>
+        (_editor.Text ?? "") == _checkedText && issue.End <= _checkedText.Length && string.CompareOrdinal(_checkedText, issue.Start, issue.Text, 0, issue.Length) == 0;
+
+    private void SelectIssue(WritingIssue issue)
+    {
+        if (!StillThere(issue)) { _ = RunCheckAsync(); return; }
+        _editor.Focus();
+        _editor.SelectionStart = issue.Start;
+        _editor.SelectionEnd = issue.End;
+        _editor.CaretIndex = issue.End;
+    }
+
+    private void ApplySuggestion(WritingIssue issue, string replacement)
+    {
+        if (!StillThere(issue)) { _ = RunCheckAsync(); return; }
+        // Keep the spacing as typed when a suggestion only changes the punctuation or spaces.
+        Replace(issue.Start, issue.End, replacement, issue.Start + replacement.Length);
+        _editor.Focus();
+        _ = RunCheckAsync();
     }
 
     // ---- formatting helpers ----

@@ -30,6 +30,7 @@
                 <Button Name="NextButton" Grid.Column="2" Classes="hm-nav" Content="›" />
             </Grid>
             <UniformGrid Name="CalendarGrid" Columns="7" Margin="4,0" />
+            <WrapPanel Name="Legend" ItemSpacing="10" LineSpacing="4" HorizontalAlignment="Center" />
             <TextBlock Name="EmptyLabel" Classes="hm-subtle" TextWrapping="Wrap" Margin="13,0"
                        Text="Days appear here after your first import." IsVisible="False" />
         </StackPanel>

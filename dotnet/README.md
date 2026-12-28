@@ -231,11 +231,10 @@ guessing:
   setter with their own) rather than fighting it, matching `.hm-button`/`.secondary-button`/
   `.tab`/`.calendar-day` etc. from `styles.css`.
 - **`SidebarView`** is the equivalent of `CalendarNav.tsx`: a 7-column, Monday-first month
-  calendar, days with archived data highlighted (a plain dot — no sport-icon set yet, unlike the
-  real `SportIcon` component), the selected day picked out, month navigation clamped to the
+  calendar, activity days marked with the same icons as the real `SportIcon` component, days with
+  only health readings with a dot, days with a journal entry with a pencil, the selected day picked out, month navigation clamped to the
   archive's actual date range, brand mark + wordmark, "OWNED BY YOU" footer — same structure and
-  interaction as the real component, simplified only where sport icons/activity-count styling
-  would be (icons are TODO).
+  interaction as the real component.
 - **`DashboardView`** is the equivalent of `App.tsx`'s `Dashboard` topbar plus `DayJournal.tsx`:
   eyebrow/h1/lede header, status pills, a "Daily journal" panel with the real app's two simpler
   tabs (**Summary**, **Activities & data**) — its third tab (**Map & AI insights**: route map,

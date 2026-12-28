@@ -66,6 +66,7 @@ public partial class DashboardView : UserControl
         var data = new List<DayData>();
         foreach (var day in _owner.Archive.ListDays().OrderBy(d => d)) data.Add(await _owner.Archive.LoadOrCreateAsync(day));
         if (load != _trendsLoad) return; // a newer refresh is already on its way
+        _owner.ShowInCalendar(data);
         var zone = (await MainAppArchive.LoadSettingsAsync()).TimeZone ?? TimeZoneInfo.Local;
         if (load != _trendsLoad) return;
         TimelineHost.Content = new TimelineView(_owner, data, _state, journals);

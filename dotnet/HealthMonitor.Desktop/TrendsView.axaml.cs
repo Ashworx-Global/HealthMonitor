@@ -53,7 +53,7 @@ public partial class TrendsView : UserControl
         RenderDrill(data, rows);
 
         // Same daily values as the timeline: a day with no reading is left out, never drawn as zero.
-        var daily = Insights.TimelinePoints(data, data[0].Day, data[^1].Day).Where(p => p.Archived).ToList();
+        var daily = data.Count == 0 ? [] : Insights.TimelinePoints(data, data[0].Day, data[^1].Day).Where(p => p.Archived).ToList();
         List<(string Day, double Value)> Series(Func<TimelinePoint, double?> pick) =>
             daily.Where(p => pick(p) is > 0).Select(p => (p.Day, pick(p)!.Value)).ToList();
         var steps = Series(p => p.Steps);

@@ -335,6 +335,29 @@ public sealed class ArchiveStore(string archiveRoot)
 
     private sealed class JournalSettings { public string? ExportFolder { get; init; } }
 
+    private string PersonalDictionaryFile => Path.Combine(ArchiveRoot, "journal-dictionary.txt");
+
+    /// <summary>Words you told the spelling helper to accept (names, places, terms of your own), one per line.</summary>
+    public async Task<List<string>> LoadPersonalWordsAsync(CancellationToken ct = default)
+    {
+        if (!File.Exists(PersonalDictionaryFile)) return [];
+        try { return (await File.ReadAllLinesAsync(PersonalDictionaryFile, ct)).Select(l => l.Trim()).Where(l => l.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); }
+        catch (IOException) { return []; }
+    }
+
+    public async Task AddPersonalWordAsync(string word, CancellationToken ct = default)
+    {
+        word = word.Trim();
+        if (word.Length == 0) return;
+        var words = await LoadPersonalWordsAsync(ct);
+        if (words.Contains(word, StringComparer.OrdinalIgnoreCase)) return;
+        words.Add(word);
+        Directory.CreateDirectory(ArchiveRoot);
+        var temp = PersonalDictionaryFile + ".tmp";
+        await File.WriteAllLinesAsync(temp, words.OrderBy(w => w, StringComparer.OrdinalIgnoreCase), ct);
+        File.Move(temp, PersonalDictionaryFile, overwrite: true);
+    }
+
     public async Task<string?> LoadHevyApiKeyAsync(CancellationToken ct = default)
     {
         if (!File.Exists(HevyConfigFile)) return null;

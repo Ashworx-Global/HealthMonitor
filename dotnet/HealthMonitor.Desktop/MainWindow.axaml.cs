@@ -44,6 +44,9 @@ public partial class MainWindow : Window
         await _dashboard.ShowDayAsync(day);
     }
 
+    /// <summary>Hands the days the dashboard has just read to the calendar, for its icons.</summary>
+    public void ShowInCalendar(IReadOnlyList<DayData> days) => _sidebar.ShowActivities(days);
+
     /// <summary>Scrolls the page back to the top, where the selected day's journal is.</summary>
     public void ScrollToTop() => ContentScroll.Offset = default;
 
