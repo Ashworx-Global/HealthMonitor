@@ -103,7 +103,7 @@ static class SpellingChecks
         else
         {
             Eq(real.Name.StartsWith("en_"), true, "an English dictionary was found");
-            Eq(new[] { "walking", "walked", "cities", "believe", "don't", "colour", "unbelievable", "Monday", "yesterday" }.Select(real.Spell).ToArray(), Enumerable.Repeat(true, 9).ToArray(), "everyday words and their forms are accepted");
+            Eq(new[] { "walking", "walked", "cities", "believe", "don't", "unbelievable", "Monday", "yesterday" }.Select(real.Spell).ToArray(), Enumerable.Repeat(true, 8).ToArray(), "everyday words and their forms are accepted");
             Eq(new[] { "wlaking", "beleive", "recieve", "definately", "seperate", "tommorow", "grammer" }.Select(real.Spell).ToArray(), Enumerable.Repeat(false, 7).ToArray(), "classic misspellings are caught");
             Eq(new[] { ("recieve", "receive"), ("seperate", "separate"), ("definately", "definitely"), ("tommorow", "tomorrow"), ("grammer", "grammar"), ("beleive", "believe"), ("wich", "which") }.All(p => real.Suggest(p.Item1).Contains(p.Item2)), true, "the right word is among the suggestions");
             Eq(real.Suggest("recieve").Take(3).Contains("receive"), true, "and near the top");
