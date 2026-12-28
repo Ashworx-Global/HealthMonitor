@@ -92,7 +92,12 @@ public sealed partial class JournalView : UserControl
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 10) };
         header.Children.Add(new StackPanel { Children = { new TextBlock { Classes = { "hm-kicker" }, Text = "WRITE / JOURNAL" }, new TextBlock { Classes = { "hm-h2" }, Text = "Your journal", Margin = new Thickness(0, 7, 0, 0) } } });
         var date = new TextBlock { Text = Day.ToString("dddd d MMMM yyyy"), FontSize = 12, Foreground = ChartKit.Muted, VerticalAlignment = VerticalAlignment.Bottom, [Grid.ColumnProperty] = 1 };
-        header.Children.Add(date);
+        var refresh = new Button { Classes = { "hm-secondary" }, Content = "⟳ Refresh", Padding = new Thickness(12, 6), FontSize = 12, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 14, 0) };
+        ToolTip.SetTip(refresh, "Saves, then redraws the preview, the spelling list, the stats and the layout. Use it if anything looks stale.");
+        refresh.Click += async (_, _) => { try { await RefreshAsync(); } catch (Exception ex) { _status.Text = $"Could not refresh: {ex.Message}"; } };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, [Grid.ColumnProperty] = 1, Children = { refresh, date } };
+        date.ClearValue(Grid.ColumnProperty);
+        header.Children.Add(right);
 
         var intro = new TextBlock { Classes = { "hm-subtle" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10),
             Text = "A few minutes of writing is a simple way to unwind. Each day you write is tracked on the health timeline, and you can rate how you felt before and after to see whether it helps you." };
@@ -126,7 +131,7 @@ public sealed partial class JournalView : UserControl
         // The Fluent theme paints its own box behind a TextBox in each state; make them all see-through so the panel's sunken background shows.
         foreach (var key in new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused", "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "TextControlBorderBrushFocused" })
             _editor.Resources[key] = Brushes.Transparent;
-        var previewBox = new Border { Classes = { "hm-sunken" }, Margin = new Thickness(12, 0, 0, 0), Child = new ScrollViewer { MaxHeight = 420, MinHeight = 296, Content = _preview, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+        var previewBox = new Border { Classes = { "hm-sunken" }, VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(12, 0, 0, 0), Child = new ScrollViewer { MinHeight = 296, Content = _preview, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
         var split = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
         Grid.SetColumn(previewBox, 1);
         split.Children.Add(editorBox); split.Children.Add(previewBox);
@@ -152,7 +157,6 @@ public sealed partial class JournalView : UserControl
         Action("Export all journals", "Writes every day you have written into your export folder. Notes with the same name are replaced.", () => ExportAsync(all: true));
         Action("Export folder…", "Choose where exported notes go. The default is Documents/HealthMonitor Journal.", ChooseFolderAsync);
         Action("Copy text", "Copies the markdown to the clipboard.", CopyAsync);
-        Action("Refresh", "Saves, then redraws the preview, the spelling list, the stats and the layout. Use it if anything looks stale.", RefreshAsync);
 
         Content = new Border
         {
