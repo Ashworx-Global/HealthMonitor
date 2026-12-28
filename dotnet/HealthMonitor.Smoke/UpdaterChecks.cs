@@ -121,6 +121,7 @@ static class UpdaterChecks
             var info = InstallInfo.Load(install)!;
             Eq(info.Version, new Version(0, 2, 0), "reads release.json");
             Eq(UpdateService.CannotApply(info), null, "a writable release install can update");
+            Ok(UpdateService.CannotApply(info with { Managed = "apt" })?.Contains("apt upgrade") == true, "an apt-installed copy says apt keeps it up to date");
             Eq(InstallInfo.Load(Path.Combine(dir, "nowhere")), null, "no release.json means a development build");
 
             // ---- verified download ----

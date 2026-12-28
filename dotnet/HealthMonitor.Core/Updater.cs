@@ -38,7 +38,7 @@ public sealed record ReleaseInfo(Version Version, string Tag, string Notes, stri
 }
 
 /// <summary>What a release package says about itself (release.json, written by the release workflow). Without it, this is a developer build and never updates itself.</summary>
-public sealed record InstallInfo(string Directory, Version Version, string Rid, string Exe)
+public sealed record InstallInfo(string Directory, Version Version, string Rid, string Exe, string? Managed = null)
 {
     public static InstallInfo? Load(string directory)
     {
@@ -48,7 +48,7 @@ public sealed record InstallInfo(string Directory, Version Version, string Rid, 
             if (!File.Exists(file)) return null;
             using var doc = JsonDocument.Parse(File.ReadAllText(file));
             var r = doc.RootElement;
-            return AppVersion.Parse(r.GetProperty("version").GetString()) is { } v ? new InstallInfo(directory, v, r.GetProperty("rid").GetString()!, r.GetProperty("exe").GetString()!) : null;
+            return AppVersion.Parse(r.GetProperty("version").GetString()) is { } v ? new InstallInfo(directory, v, r.GetProperty("rid").GetString()!, r.GetProperty("exe").GetString()!, r.TryGetProperty("managed", out var m) ? m.GetString() : null) : null;
         }
         catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
     }
@@ -109,6 +109,7 @@ public sealed class UpdateService(HttpClient http, string repository = UpdateSer
     public static string? CannotApply(InstallInfo? install, ReleaseInfo? release = null)
     {
         if (install is null) return "This is a development build, which does not update itself. Release downloads do.";
+        if (install.Managed == "apt") return "Health Monitor was installed with apt, so apt keeps it up to date: run  sudo apt update && sudo apt upgrade";
         if (release is not null && release.PackageFor(install.Rid) is null) return $"The new version has no package for {install.Rid}.";
         try
         {

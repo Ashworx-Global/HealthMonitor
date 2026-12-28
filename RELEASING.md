@@ -30,6 +30,25 @@ and give the workflow a copy as repository secrets:
 Losing the key means phones must uninstall the app before a differently signed one installs.
 Builds on your own machine are signed with the local debug key unless you set the `ANDROID_KEYSTORE_*` variables.
 
+## Installing with apt (Debian, Ubuntu, Linux Mint)
+
+Each release also builds `.deb` packages (amd64, arm64), attaches them to the release, and publishes a signed apt
+repository at https://ashworx-global.github.io/HealthMonitor/ (the `gh-pages` branch, rebuilt on every release, newest version only).
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://ashworx-global.github.io/HealthMonitor/healthmonitor.asc | sudo tee /etc/apt/keyrings/healthmonitor.asc >/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/healthmonitor.asc] https://ashworx-global.github.io/HealthMonitor ./" | sudo tee /etc/apt/sources.list.d/healthmonitor.list
+sudo apt update && sudo apt install healthmonitor
+```
+
+Then `sudo apt update && sudo apt upgrade` updates it. An apt-installed copy does not replace itself; it tells you to use apt.
+A single file works too: `sudo apt install ./healthmonitor_<version>_amd64.deb`.
+
+The repository is signed with the key in the `APT_GPG_PRIVATE_KEY` secret (base64 of the exported secret key, no passphrase).
+If it is lost, make a new key, update the secret, and anyone using the repository re-downloads `healthmonitor.asc`.
+GitHub Pages must be set to serve the `gh-pages` branch (Settings, Pages).
+
 ## Notes
 
 - Builds are not code-signed for Windows or macOS. Updates the app downloads itself are not flagged by either system, but a
