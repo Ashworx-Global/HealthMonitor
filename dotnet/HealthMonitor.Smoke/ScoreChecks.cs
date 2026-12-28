@@ -65,6 +65,18 @@ static class ScoreChecks
         Eq(Item(sleepDay, "sleep").Detail.Contains("lowest heart rate 58 bpm") && Item(sleepDay, "sleep").Detail.Contains("1 awake marker") && Item(sleepDay, "sleep").Detail.EndsWith(DayScorecard.SleepNote), true, "overnight detail and the honest note");
         Eq(Item(DayScorecard.Build(empty, [empty], null, 8000, today, utc), "sleep").Status, ScoreStatus.NoData, "no overnight readings is no data");
 
+
+        // Sleep read by the phone is shown as real sleep, with its stages.
+        var slept = new DayData { Day = "2026-12-28", Sleep = [new SleepSession { Id = "s", Start = DateTimeOffset.Parse("2026-12-27T22:30:00Z"), End = DateTimeOffset.Parse("2026-12-28T06:30:00Z"), Stages = [
+            new SleepStage { Stage = "deep", Start = DateTimeOffset.Parse("2026-12-27T23:00:00Z"), End = DateTimeOffset.Parse("2026-12-28T00:30:00Z") },
+            new SleepStage { Stage = "awake", Start = DateTimeOffset.Parse("2026-12-28T00:30:00Z"), End = DateTimeOffset.Parse("2026-12-28T00:50:00Z") },
+            new SleepStage { Stage = "light", Start = DateTimeOffset.Parse("2026-12-28T00:50:00Z"), End = DateTimeOffset.Parse("2026-12-28T06:30:00Z") }] }] };
+        var sleepItem = Item(DayScorecard.Build(slept, [slept], null, 8000, today, utc), "sleep");
+        Eq(sleepItem.Label, "Sleep", "phone sleep is labelled Sleep");
+        Eq(sleepItem.Value, "7 h 10 min", "time asleep excludes awake time");
+        Eq(sleepItem.Status, ScoreStatus.Info, "and is shown, not scored");
+        Eq(sleepItem.Detail.Contains("22:30 to 06:30") && sleepItem.Detail.Contains("deep 1 h 30 min") && sleepItem.Detail.Contains("awake 20 min"), true, "with its times and stages");
+        Eq(Item(DayScorecard.Build(walked, [walked], null, 8000, today, utc), "sleep").Detail.Contains("Sync sleep from the phone"), true, "no sleep points at the phone app");
         Console.WriteLine($"score checks: {_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
     }

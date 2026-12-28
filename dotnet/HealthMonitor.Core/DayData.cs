@@ -96,6 +96,32 @@ public sealed class CompanionEntry
     public string? Device { get; init; }
 }
 
+/// <summary>One stretch of a night in a single stage: awake, light, deep, rem, or sleeping when the source does not say which.</summary>
+public sealed class SleepStage
+{
+    public required string Stage { get; init; }
+    public required DateTimeOffset Start { get; init; }
+    public required DateTimeOffset End { get; init; }
+}
+
+/// <summary>
+/// A night's sleep as the phone read it from Health Connect, where Garmin Connect writes it. Kept on the day the sleep
+/// ended. The watch's own files hold no sleep stages, so this is the only verified source of sleep.
+/// </summary>
+public sealed class SleepSession
+{
+    public required string Id { get; init; }
+    public required DateTimeOffset Start { get; init; }
+    public required DateTimeOffset End { get; init; }
+    public List<SleepStage> Stages { get; init; } = [];
+    public string? Device { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore] public TimeSpan InBed => End - Start;
+    /// <summary>Time asleep: every stage except awake. With no stages at all the whole session is taken as sleep, as the source recorded it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public TimeSpan Asleep => Stages.Count == 0 ? InBed : TimeSpan.FromTicks(Stages.Where(s => s.Stage != "awake").Sum(s => (s.End - s.Start).Ticks));
+    public TimeSpan In(string stage) => TimeSpan.FromTicks(Stages.Where(s => s.Stage == stage).Sum(s => (s.End - s.Start).Ticks));
+}
+
 /// <summary>Which FIT file a decoded activity or metric came from.</summary>
 public sealed class SourceRef
 {
@@ -113,5 +139,7 @@ public sealed class DayData
     public List<HealthMetric> Health { get; init; } = [];
     public List<Observation> Observations { get; init; } = [];
     public List<CompanionEntry> CompanionEntries { get; init; } = [];
+    /// <summary>Sleep that ended on this day, from the phone.</summary>
+    public List<SleepSession> Sleep { get; init; } = [];
     public List<SourceRef> Sources { get; init; } = [];
 }

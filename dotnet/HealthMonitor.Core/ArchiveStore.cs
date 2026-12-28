@@ -95,6 +95,40 @@ public sealed class ArchiveStore(string archiveRoot)
         return data;
     }
 
+    /// <summary>Adds or replaces a night's sleep by id. Returns "created", "updated" or "unchanged".</summary>
+    public async Task<string> UpsertSleepAsync(DateOnly day, SleepSession session, CancellationToken ct = default)
+    {
+        using var _ = await LockAsync(ct);
+        var data = await LoadOrCreateAsync(day, ct);
+        var existing = data.Sleep.FindIndex(s => s.Id == session.Id);
+        if (existing >= 0 && System.Text.Json.JsonSerializer.Serialize(data.Sleep[existing]) == System.Text.Json.JsonSerializer.Serialize(session)) return "unchanged";
+        if (existing >= 0) data.Sleep[existing] = session; else data.Sleep.Add(session);
+        await SaveAsync(day, data, ct);
+        return existing >= 0 ? "updated" : "created";
+    }
+
+    /// <summary>Adds a workout logged on the phone as an activity with its sets, once per workout id. Returns "created" or "unchanged".</summary>
+    public async Task<string> AddPhoneWorkoutAsync(DateOnly day, Activity activity, CancellationToken ct = default)
+    {
+        using var _ = await LockAsync(ct);
+        var data = await LoadOrCreateAsync(day, ct);
+        if (data.Activities.Any(a => a.Id == activity.Id)) return "unchanged";
+        data.Activities.Add(activity);
+        await SaveAsync(day, data, ct);
+        return "created";
+    }
+
+    /// <summary>Like <see cref="AddCompanionEntryAsync"/> but says whether anything was added.</summary>
+    public async Task<string> AddCompanionEntryIfNewAsync(DateOnly day, CompanionEntry entry, CancellationToken ct = default)
+    {
+        using var _ = await LockAsync(ct);
+        var data = await LoadOrCreateAsync(day, ct);
+        if (data.CompanionEntries.Any(e => e.Id == entry.Id)) return "unchanged";
+        data.CompanionEntries.Add(entry);
+        await SaveAsync(day, data, ct);
+        return "created";
+    }
+
     private readonly SemaphoreSlim _writing = new(1, 1);
 
     /// <summary>One load-change-save at a time, so a phone sync during a watch import cannot overwrite its changes.</summary>

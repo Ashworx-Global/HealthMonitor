@@ -84,6 +84,13 @@ object SyncClient {
         (0 until results.length()).associate { i -> results.getJSONObject(i).let { r -> r.getString("id") to (if (r.has("error")) r.getString("error") else null) } }
     }
 
+    /** Upload nights of sleep read from Health Connect; returns per-night error messages (null = archived). */
+    suspend fun uploadSleep(p: Pairing, nights: List<SleepNight>): Map<String, String?> = withContext(Dispatchers.IO) {
+        val reply = request("POST", p.host, p.port, "/v1/sleep", p.token, JSONObject().put("sessions", JSONArray(nights.map { it.toWireJson() })))
+        val results = reply.getJSONArray("results")
+        (0 until results.length()).associate { i -> results.getJSONObject(i).let { r -> r.getString("id") to (if (r.has("error")) r.getString("error") else null) } }
+    }
+
     /** Pull the quick-add presets and meal combos configured on the computer. */
     suspend fun fetchNutritionLibrary(p: Pairing): NutritionLibrary = withContext(Dispatchers.IO) {
         nutritionLibraryFromJson(request("GET", p.host, p.port, "/v1/nutrition-library", p.token, null))

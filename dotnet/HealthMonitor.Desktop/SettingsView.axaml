@@ -64,7 +64,7 @@
                             <StackPanel Name="DevicesList" Spacing="6" />
                             <TextBlock Name="PairedDevicesLabel" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
                             <TextBlock Classes="hm-subtle" FontSize="11" TextWrapping="Wrap"
-                                       Text="Pairing uses a one-time code and gives each phone its own private key, so only phones you pair can send anything here. Receiving sleep from the phone is the next step and is not built yet. Gym workouts and food logged on the phone are not received by this version either; the older Electron app still does that." />
+                                       Text="Pairing uses a one-time code and gives each phone its own private key, so only phones you pair can send anything here. The phone sends sleep (read from Garmin Connect through Health Connect), gym workouts and food and drink. They are saved into the matching day in your archive, and the phone can send the same thing twice safely. Updating the phone app wirelessly is not available in this version." />
                         </StackPanel>
                         </Panel>
                     </ScrollViewer>

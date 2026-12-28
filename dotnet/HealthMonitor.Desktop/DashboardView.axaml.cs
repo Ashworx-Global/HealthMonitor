@@ -98,6 +98,12 @@ public partial class DashboardView : UserControl
         try
         {
             _owner.Companion.Start();
+            // New sleep, workouts or food from the phone show up without a restart.
+            _owner.Companion.DataReceived += () => Dispatcher.UIThread.Post(async () =>
+            {
+                RefreshTrends();
+                if (_shownDay is { } shown) await ShowDayAsync(shown);
+            });
             var address = LocalIPv4() ?? "this computer";
             CompanionStatusLabel.Text = $"Phone sync: {address}:{_owner.Companion.Port}";
         }

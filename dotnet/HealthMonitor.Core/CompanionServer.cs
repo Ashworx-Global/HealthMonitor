@@ -32,7 +32,7 @@ public sealed record LanInterface(string Name, IPAddress Address, IPAddress Mask
 /// once with a six-digit code shown on this computer and is then given its own token. Every other request must carry
 /// that token. Only a hash of each token is stored, and the state lives next to the archive, not in it, so a mirrored
 /// archive folder never contains anything that could be used to impersonate a phone.
-/// Routes that only paired phones may call are added with <see cref="MapPost"/>.
+/// Routes that only paired phones may call are added with <see cref="MapPost"/> and <see cref="MapGet"/>; see <see cref="PhoneSync"/>.
 /// </summary>
 public sealed class CompanionServer : IDisposable
 {
@@ -40,13 +40,12 @@ public sealed class CompanionServer : IDisposable
     public const string DiscoveryMessage = "HEALTHMONITOR_DISCOVER_V1";
     private const int MaxAttempts = 5, MaxBody = 2 * 1024 * 1024;
     private static readonly TimeSpan PairingWindow = TimeSpan.FromMinutes(5);
-    /// <summary>Routes the Electron app serves that this app does not yet. Answered clearly, so the phone can say so.</summary>
-    private static readonly string[] NotYetSupported = ["/v1/workouts", "/v1/nutrition", "/v1/nutrition-library", "/v1/update/apk"];
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
     private sealed class StoredDevice { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string TokenHash { get; set; } = ""; public DateTimeOffset PairedAt { get; set; } public DateTimeOffset? LastSeen { get; set; } }
     private sealed class State { public string ServerId { get; set; } = Guid.NewGuid().ToString(); public List<StoredDevice> Devices { get; set; } = []; }
-    private sealed class HttpError(int status, string message) : Exception(message) { public int Status { get; } = status; }
+    /// <summary>Thrown by a route handler to answer the phone with this status and message.</summary>
+    public sealed class HttpError(int status, string message) : Exception(message) { public int Status { get; } = status; }
     private sealed class Pairing { public required string Code { get; init; } public required DateTimeOffset Expires { get; init; } public int Attempts; }
 
     private readonly ArchiveStore _archive;
@@ -55,6 +54,7 @@ public sealed class CompanionServer : IDisposable
     private readonly TimeProvider _time;
     private readonly object _gate = new();
     private readonly Dictionary<string, Func<PairedDevice, JsonElement, Task<object>>> _routes = [];
+    private readonly Dictionary<string, Func<PairedDevice, Task<object>>> _getRoutes = [];
     private HttpListener? _listener;
     private UdpClient? _udp;
     private CancellationTokenSource? _cts;
@@ -76,6 +76,13 @@ public sealed class CompanionServer : IDisposable
 
     /// <summary>Adds a route that only paired phones can POST to. The handler gets the phone and the JSON body, and returns the reply.</summary>
     public void MapPost(string path, Func<PairedDevice, JsonElement, Task<object>> handler) => _routes[path] = handler;
+
+    /// <summary>Adds a route that only paired phones can GET.</summary>
+    public void MapGet(string path, Func<PairedDevice, Task<object>> handler) => _getRoutes[path] = handler;
+
+    /// <summary>Raised when a paired phone has sent something that changed the archive, so open screens can refresh.</summary>
+    public event Action? DataReceived;
+    internal void NotifyDataReceived() => DataReceived?.Invoke();
 
     // ---- state ----
 
@@ -253,7 +260,7 @@ public sealed class CompanionServer : IDisposable
                 await WriteJsonAsync(ctx.Response, 200, await handler(device, body.RootElement));
                 return;
             }
-            if (NotYetSupported.Contains(path)) throw new HttpError(501, "This version of Health Monitor does not receive that yet.");
+            if (method == "GET" && _getRoutes.TryGetValue(path, out var getHandler)) { await WriteJsonAsync(ctx.Response, 200, await getHandler(device)); return; }
             throw new HttpError(404, "Not found");
         }
         catch (HttpError error) { await TryWriteAsync(ctx.Response, error.Status, new { error = error.Message }); }

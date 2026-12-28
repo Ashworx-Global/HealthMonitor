@@ -31,6 +31,7 @@ static class CompanionChecks
         var archive = new ArchiveStore(Path.Combine(folder, "archive"));
         const int port = 47392, discovery = 47393;
         var server = new CompanionServer(archive, port, state, discovery, clock);
+        PhoneSync.Register(server, archive, () => Task.FromResult(TimeZoneInfo.Utc), () => clock.Now);
         try
         {
             server.Start();
@@ -93,13 +94,62 @@ static class CompanionChecks
             Eq(status.Body.GetProperty("deviceName").GetString(), "Pixel 8", "status names the phone");
             Eq((await Send(HttpMethod.Get, "v1/status", token: token + "x")).Status, 401, "a changed token is refused");
             Eq((await Send(HttpMethod.Get, "v1/status", token: "short")).Status, 401, "a short token is refused");
-            Eq((await Send(HttpMethod.Post, "v1/workouts", "{}", token)).Status, 501, "workouts are not received yet, and the phone is told so");
-            Eq(Error((await Send(HttpMethod.Post, "v1/workouts", "{}", token)).Body).Contains("does not receive"), true, "with a clear message");
             Eq((await Send(HttpMethod.Get, "v1/nothing", token: token)).Status, 404, "unknown routes are 404");
             var sync = await Send(HttpMethod.Post, "v1/sync", """[{"id":"a1","kind":"workout","loggedAt":"2026-12-27T18:30:00Z","title":"Legs"}]""", token);
             Eq(sync.Status, 200, "sync works with the token");
             Eq((await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 27))).CompanionEntries.Single().Device, "Pixel 8", "an entry without a device is credited to the phone");
             Eq((await Send(HttpMethod.Post, "v1/sync", "not json", token)).Status, 400, "malformed JSON is a 400");
+
+            // Sleep from Health Connect
+            string Night(string id, string start, string end, string stages = "") => $$"""{"sessions":[{"id":"{{id}}","startedAt":"{{start}}","endedAt":"{{end}}","stages":[{{stages}}]}]}""";
+            const string stagesJson = """{"stage":"light","startedAt":"2026-12-27T22:30:00Z","endedAt":"2026-12-28T01:30:00Z"},{"stage":"deep","startedAt":"2026-12-28T01:30:00Z","endedAt":"2026-12-28T03:00:00Z"},{"stage":"rem","startedAt":"2026-12-28T03:00:00Z","endedAt":"2026-12-28T04:00:00Z"},{"stage":"awake","startedAt":"2026-12-28T04:00:00Z","endedAt":"2026-12-28T04:20:00Z"},{"stage":"light","startedAt":"2026-12-28T04:20:00Z","endedAt":"2026-12-28T06:30:00Z"}""";
+            var slept = await Send(HttpMethod.Post, "v1/sleep", Night("hc-1", "2026-12-27T22:30:00Z", "2026-12-28T06:30:00Z", stagesJson), token);
+            Eq(slept.Status, 200, "sleep is accepted");
+            Eq(slept.Body.GetProperty("results")[0].GetProperty("result").GetString(), "created", "and created");
+            var day = await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 28));
+            Eq(day.Sleep.Count, 1, "sleep is kept on the day it ended");
+            Eq(day.Sleep[0].Asleep, TimeSpan.FromHours(7) + TimeSpan.FromMinutes(40), "time asleep leaves out the awake stage");
+            Eq(day.Sleep[0].In("deep"), TimeSpan.FromMinutes(90), "deep sleep is totalled");
+            Eq(day.Sleep[0].Device, "Pixel 8", "and credited to the phone");
+            Eq((await Send(HttpMethod.Post, "v1/sleep", Night("hc-1", "2026-12-27T22:30:00Z", "2026-12-28T06:30:00Z", stagesJson), token)).Body.GetProperty("results")[0].GetProperty("result").GetString(), "unchanged", "sending it again changes nothing");
+            Eq((await Send(HttpMethod.Post, "v1/sleep", Night("hc-1", "2026-12-27T22:30:00Z", "2026-12-28T07:00:00Z"), token)).Body.GetProperty("results")[0].GetProperty("result").GetString(), "updated", "a corrected night replaces the old one");
+            Eq((await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 28))).Sleep.Count, 1, "without duplicating it");
+            var badSleep = await Send(HttpMethod.Post, "v1/sleep", Night("hc-2", "2026-12-28T06:30:00Z", "2026-12-27T22:30:00Z"), token);
+            Eq(badSleep.Status, 200, "a bad night does not fail the whole sync");
+            Eq(badSleep.Body.GetProperty("results")[0].TryGetProperty("error", out _), true, "it is reported against its own id");
+            Eq((await Send(HttpMethod.Post, "v1/sleep", Night("hc-3", "2026-12-27T22:00:00Z", "2026-12-28T06:00:00Z", """{"stage":"mystery","startedAt":"2026-12-27T22:00:00Z","endedAt":"2026-12-27T23:00:00Z"}"""), token)).Body.GetProperty("results")[0].TryGetProperty("error", out _), true, "an unknown stage is refused");
+            var wide = await Send(HttpMethod.Post, "v1/sleep", Night("hc-4", "2026-12-26T22:00:00Z", "2026-12-27T06:00:00Z", """{"stage":"deep","startedAt":"2026-12-26T20:00:00Z","endedAt":"2026-12-27T09:00:00Z"}"""), token);
+            Eq((await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 27))).Sleep.Single().Asleep, TimeSpan.FromHours(8), "a stage outside the night is clipped to it");
+            Eq((await Send(HttpMethod.Post, "v1/sleep", "{}", token)).Status, 400, "a missing list is a 400");
+            Eq((await Send(HttpMethod.Post, "v1/sleep", Night("hc-5", "2026-12-27T22:00:00Z", "2026-12-28T06:00:00Z"))).Status, 401, "sleep needs a token");
+
+            // Gym workouts
+            const string workoutId = "0a1b2c3d-1111-4222-8333-444455556666";
+            string Workout(string id, string extra = "") => $$"""{"workouts":[{"schemaVersion":1,"id":"{{id}}","name":"Push day","startedAt":"2026-12-27T17:00:00Z","endedAt":"2026-12-27T18:00:00Z","exercises":[{"name":"Bench press","muscle":"chest","sets":[{"kind":"warmup","weightKg":40,"reps":10},{"kind":"normal","weightKg":60,"reps":8},{"kind":"normal","weightKg":60,"reps":8}]}]{{extra}}}]}""";
+            var lifted = await Send(HttpMethod.Post, "v1/workouts", Workout(workoutId), token);
+            Eq(lifted.Body.GetProperty("results")[0].GetProperty("result").GetString(), "created", "a workout is created");
+            var lifts = (await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 27))).Activities.Single(a => a.Id == workoutId);
+            Eq(lifts.Workout!.Title, "Push day", "with its name");
+            Eq(lifts.Workout.TotalSets, 3, "its sets");
+            Eq(lifts.DurationSeconds, 3600.0, "and how long it lasted");
+            Eq((await Send(HttpMethod.Post, "v1/workouts", Workout(workoutId), token)).Body.GetProperty("results")[0].GetProperty("result").GetString(), "unchanged", "the same workout twice is kept once");
+            Eq((await Send(HttpMethod.Post, "v1/workouts", Workout("not-a-uuid"), token)).Body.GetProperty("results")[0].GetProperty("error").GetString()!.Contains("UUID"), true, "a bad id is refused with a reason");
+
+            // Food and drink
+            const string foodId = "9a1b2c3d-1111-4222-8333-444455556666";
+            string Food(string id, string volume = "250") => $$"""{"entries":[{"schemaVersion":1,"id":"{{id}}","name":"Water","category":"drink","loggedAt":"2026-12-28T08:00:00Z","volumeMl":{{volume}}}]}""";
+            Eq((await Send(HttpMethod.Post, "v1/nutrition", Food(foodId), token)).Body.GetProperty("results")[0].GetProperty("result").GetString(), "created", "a drink is created");
+            Eq((await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 28))).CompanionEntries.Single(e => e.Id == foodId).Title, "Water, 250 ml", "and titled with its amount");
+            Eq((await Send(HttpMethod.Post, "v1/nutrition", Food(foodId), token)).Body.GetProperty("results")[0].GetProperty("result").GetString(), "unchanged", "the same drink twice is kept once");
+            Eq((await Send(HttpMethod.Post, "v1/nutrition", Food("8a1b2c3d-1111-4222-8333-444455556666", "99999"), token)).Body.GetProperty("results")[0].TryGetProperty("error", out _), true, "an absurd volume is refused");
+
+            // The quick-add list
+            var library = await Send(HttpMethod.Get, "v1/nutrition-library", token: token);
+            Eq(library.Status, 200, "the food list is served");
+            Eq(library.Body.GetProperty("presets").GetArrayLength() >= 1 && library.Body.GetProperty("presets")[0].GetProperty("name").GetString() == "Water", true, "with the standard drinks");
+            await File.WriteAllTextAsync(Path.Combine(archive.ArchiveRoot, "nutrition-library.json"), """{"presets":[{"id":"tea","name":"Tea","category":"drink","servings":[{"label":"Cup","volumeMl":200}]}],"mealTemplates":[]}""");
+            Eq((await Send(HttpMethod.Get, "v1/nutrition-library", token: token)).Body.GetProperty("presets")[0].GetProperty("name").GetString(), "Tea", "a list saved in the archive folder replaces them");
+            Eq((await Send(HttpMethod.Get, "v1/nutrition-library")).Status, 401, "the list needs a token");
 
             // Routes added by other features are for paired phones only
             server.MapPost("/v1/echo", (device, body) => Task.FromResult<object>(new { from = device.Name, got = body.GetProperty("x").GetInt32() }));

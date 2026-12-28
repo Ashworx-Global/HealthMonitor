@@ -23,6 +23,8 @@ import app.healthmonitor.companion.model.ServingOption
 import app.healthmonitor.companion.model.SetKind
 import app.healthmonitor.companion.model.Workout
 import app.healthmonitor.companion.sync.FoundComputer
+import app.healthmonitor.companion.sync.HealthConnectSleep
+import app.healthmonitor.companion.sync.asleepMinutes
 import app.healthmonitor.companion.sync.Pairing
 import app.healthmonitor.companion.sync.PendingUpdate
 import app.healthmonitor.companion.sync.SyncClient
@@ -66,6 +68,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var nutritionHistory by mutableStateOf(store.nutritionHistory()); private set
     var nutritionLibrary by mutableStateOf(store.nutritionLibrary()); private set
     val nutritionPending get() = nutritionHistory.count { !it.synced }
+
+    // ---------- Sleep from Health Connect ----------
+    var sleepMessage by mutableStateOf<String?>(null); private set
+
+    /** The "Sync sleep" button: asks for read access first if it has not been given, then syncs everything. */
+    fun syncSleepClicked(askPermission: () -> Unit) {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            when (HealthConnectSleep.availability(context)) {
+                HealthConnectSleep.Availability.UNSUPPORTED -> sleepMessage = "This phone does not have Health Connect, so sleep cannot be read."
+                HealthConnectSleep.Availability.NEEDS_INSTALL_OR_UPDATE -> sleepMessage = "Install or update Health Connect from Google Play, then try again."
+                HealthConnectSleep.Availability.READY -> if (runCatching { HealthConnectSleep.hasPermission(context) }.getOrDefault(false)) sync() else askPermission()
+            }
+        }
+    }
+    fun sleepPermissionDenied() { sleepMessage = "Sleep was not shared. Allow \"Sleep\" for HM Gym in Health Connect to send it to your computer." }
 
     // ---------- Wireless app updates ----------
     var pendingUpdate by mutableStateOf<PendingUpdate?>(null); private set
@@ -294,6 +312,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val results = withReconnect { SyncClient.uploadNutrition(it, nutritionTodo) }
                     saveNutritionHistory(nutritionHistory.map { n -> if (results.containsKey(n.id)) { val error = results[n.id]; n.copy(synced = error == null, syncError = error) } else n })
                     sentNutrition = results.size; failedNutrition = results.values.count { it != null }
+                }
+                // Sleep goes along with every sync once it has been allowed. Nights are sent by their Health Connect id, so repeats are harmless.
+                var failedSleep = 0
+                val context = getApplication<Application>()
+                if (runCatching { HealthConnectSleep.hasPermission(context) }.getOrDefault(false)) {
+                    try {
+                        val nights = HealthConnectSleep.read(context)
+                        if (nights.isEmpty()) sleepMessage = "No sleep found in Health Connect yet. Open Garmin Connect to sync your watch, then try again."
+                        else {
+                            val results = withReconnect { SyncClient.uploadSleep(it, nights) }
+                            failedSleep = results.values.count { r -> r != null }
+                            val last = nights.last()
+                            sleepMessage = if (failedSleep > 0) "$failedSleep of ${nights.size} nights were not accepted: ${results.values.firstOrNull { r -> r != null }}"
+                            else "Sleep sent: ${nights.size} ${if (nights.size == 1) "night" else "nights"}, the latest ${last.asleepMinutes() / 60} h ${"%02d".format(last.asleepMinutes() % 60)} min asleep."
+                        }
+                    } catch (e: SyncException) { throw e
+                    } catch (e: Exception) { sleepMessage = "Could not read sleep: ${e.message}" }
                 }
                 runCatching { withReconnect { SyncClient.fetchNutritionLibrary(it) } }.onSuccess { nutritionLibrary = it; store.saveNutritionLibrary(it) }
                 val check = withReconnect { SyncClient.check(it) }

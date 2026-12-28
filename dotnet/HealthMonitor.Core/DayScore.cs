@@ -52,9 +52,25 @@ public static class DayScorecard
         else if (hasAnyData) items.Add(new("active", "Active time", "Rest day", ScoreStatus.Info, "No session recorded."));
         else items.Add(new("active", "Active time", "—", ScoreStatus.NoData, "Nothing recorded for this day."));
 
-        // Sleep: the night that ended this morning started the evening before.
+        // Sleep: a night the phone read from Health Connect is the verified source, so it comes first.
+        if (day.Sleep.Count > 0)
+        {
+            var tz = zone ?? TimeZoneInfo.Local;
+            var main = day.Sleep.OrderByDescending(s => s.Asleep).First();
+            var total = TimeSpan.FromTicks(day.Sleep.Sum(s => s.Asleep.Ticks));
+            string Span(TimeSpan t) => t.TotalMinutes < 1 ? "0 min" : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00} min" : $"{t.Minutes} min";
+            string Clock(DateTimeOffset t) => TimeZoneInfo.ConvertTime(t, tz).ToString("HH:mm", CultureInfo.InvariantCulture);
+            var parts = new List<string> { $"{Clock(main.Start)} to {Clock(main.End)}" };
+            foreach (var (stage, label) in new[] { ("deep", "deep"), ("light", "light"), ("rem", "REM"), ("awake", "awake") })
+                if (main.In(stage) is { TotalMinutes: >= 1 } t) parts.Add($"{label} {Span(t)}");
+            if (day.Sleep.Count > 1) parts.Add($"{day.Sleep.Count - 1} more sleep session{(day.Sleep.Count == 2 ? "" : "s")} counted");
+            items.Add(new("sleep", "Sleep", Span(total), ScoreStatus.Info, string.Join(", ", parts) + ". Read from Garmin Connect on your phone."));
+        }
+        else
+        {
+        // Without it: the night that ended this morning started the evening before.
         var night = Insights.OvernightNights(all.Count > 0 ? all : [day], zone).FirstOrDefault(n => n.Date == Insights.AddDays(day.Day, -1));
-        if (night is null) items.Add(new("sleep", "Sleep", "—", ScoreStatus.NoData, $"No overnight readings for the night before. {SleepNote}"));
+        if (night is null) items.Add(new("sleep", "Sleep", "—", ScoreStatus.NoData, $"No overnight readings for the night before. {SleepNote} Sync sleep from the phone app to fill this in."));
         else
         {
             var parts = new List<string>();
@@ -62,6 +78,7 @@ public static class DayScorecard
             if (night.AvgHr is { } avg) parts.Add($"average {N(avg)} bpm");
             if (night.AwakeEvents > 0) parts.Add($"{night.AwakeEvents} awake marker{(night.AwakeEvents == 1 ? "" : "s")}");
             items.Add(new("sleep", "Overnight", $"{night.Samples} readings", ScoreStatus.Info, (parts.Count > 0 ? string.Join(", ", parts) + ". " : "") + SleepNote));
+        }
         }
 
         // Journal

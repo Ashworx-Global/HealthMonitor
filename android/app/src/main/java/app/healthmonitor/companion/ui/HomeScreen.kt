@@ -1,5 +1,6 @@
 package app.healthmonitor.companion.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.health.connect.client.PermissionController
+import app.healthmonitor.companion.sync.HealthConnectSleep
 import androidx.compose.ui.unit.dp
 import app.healthmonitor.companion.model.Workout
 import app.healthmonitor.companion.model.formatDuration
@@ -36,6 +40,9 @@ private val dateFormat = DateTimeFormatter.ofPattern("EEE d MMM · HH:mm")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: AppViewModel) {
+    val askForSleep = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        if (granted.containsAll(HealthConnectSleep.permissions)) vm.sync() else vm.sleepPermissionDenied()
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -73,6 +80,12 @@ fun HomeScreen(vm: AppViewModel) {
                             if (vm.pending > 0) Text("${vm.pending} not backed up yet", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                         }
                         TextButton(onClick = { vm.sync() }, enabled = !vm.syncing) { Text(if (vm.syncing) "Syncing…" else "Sync now") }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(vm.sleepMessage ?: "Sleep from your Garmin watch comes through Health Connect.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { vm.syncSleepClicked { askForSleep.launch(HealthConnectSleep.permissions) } }, enabled = !vm.syncing) { Text("Sync sleep") }
                     }
                 }
             } else if (vm.syncMessage != null) {

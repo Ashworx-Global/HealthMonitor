@@ -27,6 +27,7 @@ public partial class MainWindow : Window
             "HealthMonitor.Desktop", "archive");
         Archive = new ArchiveStore(archiveRoot);
         Companion = new CompanionServer(Archive);
+        PhoneSync.Register(Companion, Archive);
 
         _sidebar = new SidebarView(this);
         _dashboard = new DashboardView(this);
