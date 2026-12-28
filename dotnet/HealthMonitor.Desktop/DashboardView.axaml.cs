@@ -107,16 +107,7 @@ public partial class DashboardView : UserControl
         }
     }
 
-    private static string? LocalIPv4()
-    {
-        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
-        {
-            if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
-            foreach (var addr in nic.GetIPProperties().UnicastAddresses)
-                if (addr.Address.AddressFamily == AddressFamily.InterNetwork) return addr.Address.ToString();
-        }
-        return null;
-    }
+    private static string? LocalIPv4() => CompanionServer.LanAddresses().FirstOrDefault();
 
     private async void OnImportSampleClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

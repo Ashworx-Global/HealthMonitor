@@ -1,9 +1,9 @@
-using System.Net.NetworkInformation;
-using System.Net.Sockets;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
+using HealthMonitor.Core;
 
 namespace HealthMonitor.Desktop;
 
@@ -13,15 +13,17 @@ namespace HealthMonitor.Desktop;
 /// (<c>ThemeSwitcher.tsx</c>) and the phone companion (<c>CompanionSettings.tsx</c>). The real
 /// dialog's AI/Google Drive/Hevy/Nutrition tabs aren't built — this PoC has no settings
 /// persistence (<c>ArchiveConfig</c>) at all, so those would be pure UI with nothing behind
-/// them. The phone companion tab shows the server's real live status rather than faking the
-/// real app's pairing-code flow, since <c>CompanionServer</c> has no pairing concept
-/// (see its own doc comment) — honest about the gap instead of pretending it's implemented.
+/// them. The phone companion tab pairs phones with a one-time code and lists the paired ones.
 /// </summary>
 public partial class SettingsView : UserControl
 {
+    private readonly CompanionServer _companion;
+    private readonly DispatcherTimer _countdown = new() { Interval = TimeSpan.FromSeconds(1) };
+
     public SettingsView(MainWindow owner)
     {
         InitializeComponent();
+        _companion = owner.Companion;
 
         CloseButton.Click += (_, _) => owner.CloseSettings();
         GeneralTabButton.Click += (_, _) => SelectTab(general: true);
@@ -30,22 +32,57 @@ public partial class SettingsView : UserControl
         ArchiveRootText.Text = owner.Archive.ArchiveRoot;
         BuildThemeOptions();
 
-        var address = LocalIPv4() ?? "this computer";
+        var addresses = CompanionServer.LanAddresses();
         CompanionDetailText.Text =
-            $"Listening on {address}:{owner.Companion.Port} (POST /v1/sync). " +
-            $"Over USB the phone would use 127.0.0.1:{owner.Companion.Port}.";
-        PairedDevicesLabel.Text = "Paired devices: not tracked in this PoC (no pairing).";
+            $"Computer \"{_companion.ComputerName}\" listens on {(addresses.Count > 0 ? string.Join(" or ", addresses.Select(a => $"{a}:{_companion.Port}")) : $"port {_companion.Port}")}. " +
+            $"The app finds it by itself on the same Wi-Fi. Over USB the phone would use 127.0.0.1:{_companion.Port}.";
+
+        PairButton.Click += (_, _) => { _companion.StartPairing(); ShowPairing(); };
+        CancelPairButton.Click += (_, _) => { _companion.CancelPairing(); ShowPairing(); };
+        _countdown.Tick += (_, _) => ShowPairing();
+        void OnChanged() => Dispatcher.UIThread.Post(() => { ShowPairing(); ShowDevices(); });
+        AttachedToVisualTree += (_, _) => { _companion.Changed += OnChanged; ShowPairing(); ShowDevices(); };
+        DetachedFromVisualTree += (_, _) => { _companion.Changed -= OnChanged; _countdown.Stop(); };
     }
 
-    private static string? LocalIPv4()
+    /// <summary>Shows the code on offer with a countdown, or hides the card when there is none.</summary>
+    private void ShowPairing()
     {
-        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+        var pairing = _companion.ActivePairing;
+        PairingCard.IsVisible = pairing is not null;
+        CancelPairButton.IsVisible = pairing is not null;
+        PairButton.Content = pairing is null ? "Pair a phone" : "New code";
+        if (pairing is null) { _countdown.Stop(); return; }
+        PairingCodeText.Text = $"{pairing.Code[..3]} {pairing.Code[3..]}";
+        var left = pairing.ExpiresAt - DateTimeOffset.UtcNow;
+        PairingExpiryText.Text = $"Works once, for {Math.Max(0, (int)left.TotalMinutes)}:{Math.Max(0, left.Seconds):00} more. In the phone app, choose your computer and type the code.";
+        _countdown.Start();
+    }
+
+    private void ShowDevices()
+    {
+        DevicesList.Children.Clear();
+        var devices = _companion.Devices;
+        PairedDevicesLabel.Text = devices.Count == 0 ? "No phones are paired yet." : "";
+        PairedDevicesLabel.IsVisible = devices.Count == 0;
+        foreach (var device in devices)
         {
-            if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
-            foreach (var addr in nic.GetIPProperties().UnicastAddresses)
-                if (addr.Address.AddressFamily == AddressFamily.InterNetwork) return addr.Address.ToString();
+            var remove = new Button { Classes = { "hm-secondary" }, Content = "Remove", Padding = new Thickness(10, 4), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
+            var id = device.Id;
+            remove.Click += (_, _) => _companion.RemoveDevice(id); // Changed redraws the list
+            var seen = device.LastSeen is { } at ? $"last seen {at.LocalDateTime:d MMM HH:mm}" : "not seen since pairing";
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            row.Children.Add(new StackPanel
+            {
+                Children =
+                {
+                    new TextBlock { Text = device.Name, FontWeight = FontWeight.SemiBold, FontSize = 13, Foreground = this.FindResource("HmText") as IBrush },
+                    new TextBlock { Text = $"paired {device.PairedAt.LocalDateTime:d MMM yyyy}, {seen}", FontSize = 11.5, Foreground = this.FindResource("HmMuted") as IBrush },
+                },
+            });
+            Grid.SetColumn(remove, 1); row.Children.Add(remove);
+            DevicesList.Children.Add(new Border { Classes = { "hm-sunken" }, Padding = new Thickness(12, 8), Child = row });
         }
-        return null;
     }
 
     private void SelectTab(bool general)

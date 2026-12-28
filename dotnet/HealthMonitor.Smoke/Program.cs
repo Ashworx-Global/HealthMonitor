@@ -11,6 +11,8 @@ if (args.Contains("journal")) Environment.Exit(JournalChecks.Run());
 if (args.Contains("spelling")) Environment.Exit(SpellingChecks.Run());
 // `-- score` runs only the day scorecard self-checks.
 if (args.Contains("score")) Environment.Exit(ScoreChecks.Run());
+// `-- companion` runs only the phone pairing self-checks.
+if (args.Contains("companion")) Environment.Exit(await CompanionChecks.RunAsync());
 
 var archiveRoot = Path.Combine(Path.GetTempPath(), "healthmonitor-smoke-" + Guid.NewGuid().ToString("N")[..8]);
 Console.WriteLine($"Archive root: {archiveRoot}");
@@ -27,16 +29,23 @@ var day = DateOnly.FromDateTime(decoded.Activities[0].StartedAt.UtcDateTime);
 await archive.MergeAsync(day, decoded.Activities, decoded.Health, decoded.Source);
 
 // 3. Start the companion server and post a workout entry from a "phone" (simulated here with HttpClient).
-var server = new CompanionServer(archive, port: 47391);
+var companionState = Path.Combine(Path.GetTempPath(), $"hm-companion-{Guid.NewGuid():N}.json");
+var server = new CompanionServer(archive, port: 47391, stateFile: companionState, discoveryPort: 0);
 server.Start();
 await Task.Delay(200);
 using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{server.Port}/") };
+// The phone must pair first: a one-time code from the computer, then a token for every other request.
+var code = server.StartPairing().Code;
+var paired = await http.PostAsync("v1/pair", new StringContent($$"""{"code":"{{code}}","deviceName":"Pixel 8"}""", System.Text.Encoding.UTF8, "application/json"));
+var token = System.Text.Json.JsonDocument.Parse(await paired.Content.ReadAsStringAsync()).RootElement.GetProperty("token").GetString();
+http.DefaultRequestHeaders.Authorization = new("Bearer", token);
 var syncPayload = $$"""
 [{"id":"w1","kind":"workout","loggedAt":"{{day.ToDateTime(new TimeOnly(18, 30)):yyyy-MM-ddTHH:mm:ssZ}}","title":"Evening lifting session","device":"Pixel 8"}]
 """;
 var resp = await http.PostAsync("v1/sync", new StringContent(syncPayload, System.Text.Encoding.UTF8, "application/json"));
 Console.WriteLine($"Companion sync POST -> {(int)resp.StatusCode} {await resp.Content.ReadAsStringAsync()}");
 server.Stop();
+File.Delete(companionState);
 
 // 4. Day list: prove the archive now lists this day.
 var days = archive.ListDays().ToList();

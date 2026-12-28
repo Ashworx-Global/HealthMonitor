@@ -44,14 +44,27 @@
                             <TextBlock Text="Android companion app" FontWeight="Bold" FontSize="14"
                                        Foreground="{StaticResource HmText}" />
                             <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap"
-                                       Text="Log gym sessions in the companion app on your Android phone; finished workouts are sent here and archived with your watch data." />
+                                       Text="Pair your Android phone with this computer so the companion app can send its data here, over your own network. Nothing leaves your home." />
                             <Border Classes="hm-sunken">
                                 <TextBlock Name="CompanionDetailText" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{StaticResource HmText2}" />
                             </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Name="PairButton" Classes="hm-vital" Content="Pair a phone" />
+                                <Button Name="CancelPairButton" Classes="hm-secondary" Content="Cancel" IsVisible="False" />
+                            </StackPanel>
+                            <Border Name="PairingCard" Classes="hm-sunken" IsVisible="False">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Enter this code in the companion app" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                    <TextBlock Name="PairingCodeText" FontSize="32" FontWeight="Bold" Foreground="{StaticResource HmText}" />
+                                    <TextBlock Name="PairingExpiryText" FontSize="11.5" TextWrapping="Wrap" Foreground="{StaticResource HmMuted}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="Paired phones" FontWeight="SemiBold" FontSize="13" Margin="0,6,0,0" Foreground="{StaticResource HmText}" />
+                            <StackPanel Name="DevicesList" Spacing="6" />
                             <TextBlock Name="PairedDevicesLabel" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
                             <TextBlock Classes="hm-subtle" FontSize="11" TextWrapping="Wrap"
-                                       Text="No pairing / per-device auth in this PoC — any phone on the LAN that knows this address can post a workout. The real app pairs phones with a one-time code and a bearer token per device; worth adding if this PoC becomes a real migration." />
+                                       Text="Pairing uses a one-time code and gives each phone its own private key, so only phones you pair can send anything here. Receiving sleep from the phone is the next step and is not built yet. Gym workouts and food logged on the phone are not received by this version either; the older Electron app still does that." />
                         </StackPanel>
                         </Panel>
                     </ScrollViewer>
