@@ -70,6 +70,8 @@ public sealed class CompanionServer : IDisposable
     }
 
     public int Port { get; }
+    /// <summary>The phone app to offer paired phones, if this install bundles one. Looked up on each request, so a new version appears without a restart.</summary>
+    public Func<BundledApk?>? ApkProvider { get; set; }
     public string ComputerName => Environment.MachineName;
     /// <summary>Raised (from a background thread) when a phone pairs or is removed, so a screen showing the list can refresh.</summary>
     public event Action? Changed;
@@ -239,7 +241,13 @@ public sealed class CompanionServer : IDisposable
                 return;
             }
             var device = Authenticate(ctx.Request);
-            if (method == "GET" && path == "/v1/status") { await WriteJsonAsync(ctx.Response, 200, new { ok = true, name = ComputerName, deviceName = device.Name, update = (object?)null }); return; }
+            if (method == "GET" && path == "/v1/status") { await WriteJsonAsync(ctx.Response, 200, new { ok = true, name = ComputerName, deviceName = device.Name, update = ApkProvider?.Invoke() is { } apk ? new { sha256 = apk.Sha256, size = apk.Size, pushedAt = apk.BuiltAt, versionCode = apk.VersionCode, versionName = apk.VersionName } : (object?)null }); return; }
+            if (method == "GET" && path == "/v1/update/apk")
+            {
+                var apk = ApkProvider?.Invoke() ?? throw new HttpError(404, "No update has been pushed");
+                await StreamFileAsync(ctx.Response, apk.Path, "application/vnd.android.package-archive");
+                return;
+            }
             if (method == "POST" && path == "/v1/sync")
             {
                 using var body = await ReadJsonAsync(ctx.Request);
@@ -266,6 +274,22 @@ public sealed class CompanionServer : IDisposable
         catch (HttpError error) { await TryWriteAsync(ctx.Response, error.Status, new { error = error.Message }); }
         catch (JsonException) { await TryWriteAsync(ctx.Response, 400, new { error = "Malformed JSON" }); }
         catch (Exception) { await TryWriteAsync(ctx.Response, 500, new { error = "Health Monitor could not process the request" }); }
+    }
+
+    private static async Task StreamFileAsync(HttpListenerResponse response, string path, string contentType)
+    {
+        FileStream file;
+        try { file = File.OpenRead(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new HttpError(404, "The phone app file is missing"); }
+        using (file)
+        {
+            response.StatusCode = 200;
+            response.ContentType = contentType;
+            response.ContentLength64 = file.Length;
+            response.Headers["Cache-Control"] = "no-store";
+            await file.CopyToAsync(response.OutputStream);
+            response.OutputStream.Close();
+        }
     }
 
     private static async Task<JsonDocument> ReadJsonAsync(HttpListenerRequest request)

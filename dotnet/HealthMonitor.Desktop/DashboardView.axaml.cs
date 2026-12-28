@@ -1,5 +1,6 @@
 ﻿using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -46,6 +47,8 @@ public partial class DashboardView : UserControl
         _journalTrendsTimer.Tick += (_, _) => { _journalTrendsTimer.Stop(); RefreshTrends(); };
         MedicalHost.Content = new MedicalRecordsView(_owner);
         StartCompanionServer();
+        _owner.Updates.Changed += ShowUpdateBanner;
+        ShowUpdateBanner();
         ShowEmpty();
         _watchTimer.Tick += async (_, _) => await LookForWatchAsync();
         _watchTimer.Start();
@@ -87,10 +90,58 @@ public partial class DashboardView : UserControl
         if (_shownDay is not { } day || _shownData is not { } data) return;
         var load = ++_scoreLoad;
         var (_, journal) = await _owner.Archive.LoadJournalAsync(day);
-        var goal = await _owner.Archive.LoadStepsGoalAsync();
+        var goals = await _owner.Archive.LoadGoalsAsync();
+        var journals = await _owner.Archive.LoadAllJournalMetaAsync();
         if (load != _scoreLoad || _shownDay != day) return;
-        var score = DayScorecard.Build(data, _allDays, journal, goal, DateOnly.FromDateTime(DateTime.Today), _zone);
-        ScoreHost.Content = new DayScoreView(score, goal, async newGoal => { await _owner.Archive.SaveStepsGoalAsync(newGoal); await UpdateScoreAsync(); });
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var score = DayScorecard.Build(data, _allDays, journal, goals, today, _zone);
+        var badge = Badges.ForDay(score);
+        // Every day's badge, for the collection. Overnight readings are worked out once, not once per day.
+        var (all, zone) = (_allDays, _zone);
+        var collection = await Task.Run(() =>
+        {
+            var nights = Insights.OvernightNights(all, zone);
+            return Badges.Collect(all.Select(d =>
+            {
+                var date = DateOnly.ParseExact(d.Day, "yyyy-MM-dd");
+                var s = DayScorecard.Build(d, all, journals.GetValueOrDefault(d.Day), goals, today, zone, nights);
+                return (date, Badges.ForDay(s));
+            }), today);
+        });
+        if (load != _scoreLoad || _shownDay != day) return;
+        ScoreHost.Content = new StackPanel { Spacing = 14, Children =
+        {
+            new DayScoreView(score, goals.StepsGoal, async newGoal => { await _owner.Archive.SaveStepsGoalAsync(newGoal); await UpdateScoreAsync(); }, badge),
+            new BadgesView(collection),
+        } };
+    }
+
+    /// <summary>The "new version" banner: offers the update, shows download progress, or says why it failed. Empty when there is nothing to say.</summary>
+    private void ShowUpdateBanner()
+    {
+        var u = _owner.Updates;
+        if (u.State is not (UpdateManager.Phase.Available or UpdateManager.Phase.Downloading or UpdateManager.Phase.Restarting or UpdateManager.Phase.Failed) || u.Release is null)
+        {
+            // A failed check with no release is shown in Settings; here only a real update matters.
+            UpdateHost.Content = null; return;
+        }
+        var title = new TextBlock { Text = $"Health Monitor {AppVersion.Display(u.Release.Version)} is available", FontWeight = FontWeight.SemiBold, FontSize = 14, Foreground = ChartKit.TextBrush };
+        var detail = new TextBlock { Text = u.Message ?? $"You have {AppVersion.Display(u.Version)}.", FontSize = 12, Foreground = u.State == UpdateManager.Phase.Failed ? ChartKit.Warn : ChartKit.Muted, TextWrapping = TextWrapping.Wrap };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        var busy = u.State is UpdateManager.Phase.Downloading or UpdateManager.Phase.Restarting;
+        var cannot = u.CannotInstall;
+        var install = new Button { Classes = { "hm-vital" }, Content = busy ? "Updating…" : "Update and restart", IsEnabled = !busy && cannot is null };
+        install.Click += async (_, _) => await u.InstallAsync();
+        var notes = new Button { Classes = { "hm-secondary" }, Content = "What's new" };
+        notes.Click += (_, _) => u.OpenReleasePage();
+        var skip = new Button { Classes = { "hm-secondary" }, Content = "Skip this version", IsEnabled = !busy };
+        skip.Click += (_, _) => u.Skip();
+        buttons.Children.Add(install); buttons.Children.Add(notes); buttons.Children.Add(skip);
+        var stack = new StackPanel { Spacing = 2, Children = { title, detail } };
+        if (cannot is not null && u.State != UpdateManager.Phase.Failed) stack.Children.Add(new TextBlock { Text = cannot, FontSize = 12, Foreground = ChartKit.Warn, TextWrapping = TextWrapping.Wrap });
+        if (u.State == UpdateManager.Phase.Downloading) stack.Children.Add(new ProgressBar { Minimum = 0, Maximum = 1, Value = u.Progress, Height = 6, Margin = new Thickness(0, 6, 0, 0) });
+        stack.Children.Add(buttons);
+        UpdateHost.Content = new Border { Classes = { "hm-row" }, Padding = new Thickness(16, 12), Child = stack };
     }
 
     private void StartCompanionServer()

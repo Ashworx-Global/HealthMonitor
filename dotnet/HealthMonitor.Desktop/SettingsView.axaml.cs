@@ -30,8 +30,34 @@ public partial class SettingsView : UserControl
         FoodDrinkToggle.IsCheckedChanged += (_, _) => FoodDrinkToggle.Content = FoodDrinkToggle.IsChecked == true ? "Drink" : "Food";
 
         CloseButton.Click += (_, _) => owner.CloseSettings();
-        GeneralTabButton.Click += (_, _) => SelectTab(general: true);
-        PhoneTabButton.Click += (_, _) => SelectTab(general: false);
+        GeneralTabButton.Click += (_, _) => SelectTab("general");
+        GoalsTabButton.Click += (_, _) => SelectTab("goals");
+        PhoneTabButton.Click += (_, _) => SelectTab("phone");
+        GoalsSaveButton.Click += async (_, _) => await SaveGoalsAsync();
+        _ = LoadGoalsAsync();
+
+        var updates = owner.Updates;
+        AboutVersionText.Text = $"Health Monitor {updates.VersionText}";
+        AutoInstallCheck.IsChecked = updates.Prefs.AutoInstall;
+        AutoInstallCheck.IsCheckedChanged += (_, _) => { updates.Prefs.AutoInstall = AutoInstallCheck.IsChecked == true; updates.SavePrefs(); };
+        CheckUpdatesButton.Click += async (_, _) => await updates.CheckAsync(userInitiated: true);
+        InstallUpdateButton.Click += async (_, _) => await updates.InstallAsync();
+        void ShowUpdate()
+        {
+            var busy = updates.State is UpdateManager.Phase.Checking or UpdateManager.Phase.Downloading or UpdateManager.Phase.Restarting;
+            CheckUpdatesButton.IsEnabled = !busy;
+            InstallUpdateButton.IsVisible = updates.State == UpdateManager.Phase.Available && updates.CannotInstall is null;
+            UpdateStatusText.Text = updates.State == UpdateManager.Phase.Available && updates.CannotInstall is { } why ? $"{updates.Message} {why}"
+                : updates.Install is null && updates.State is UpdateManager.Phase.Idle or UpdateManager.Phase.UpToDate ? "This is a development build, so it does not update itself. Release downloads do."
+                : updates.Message ?? (updates.Prefs.LastChecked is { } at ? $"Last checked {at.LocalDateTime:d MMM HH:mm}." : "Not checked yet.");
+        }
+        void OnUpdateChanged() => Dispatcher.UIThread.Post(ShowUpdate);
+        AttachedToVisualTree += (_, _) => { updates.Changed += OnUpdateChanged; ShowUpdate(); };
+        DetachedFromVisualTree += (_, _) => updates.Changed -= OnUpdateChanged;
+
+        PhoneAppText.Text = BundledApk.Find(AppContext.BaseDirectory) is { } apk
+            ? $"Phone app bundled with this version: {apk.VersionName} (build {apk.VersionCode}). Paired phones are offered it when they sync, and install it with one tap. Nothing goes through an app store."
+            : "This build has no phone app bundled (development build). Release downloads include it, and push it to paired phones.";
 
         ArchiveRootText.Text = owner.Archive.ArchiveRoot;
         BuildThemeOptions();
@@ -73,7 +99,7 @@ public partial class SettingsView : UserControl
                 Children =
                 {
                     new TextBlock { Text = $"{preset.Name} ({preset.Category})", FontWeight = FontWeight.SemiBold, FontSize = 13, Foreground = this.FindResource("HmText") as IBrush },
-                    new TextBlock { Text = string.Join(", ", preset.Servings.Select(s => s.VolumeMl is { } ml ? $"{s.Label} {ml} ml" : s.Label)), FontSize = 11.5, Foreground = this.FindResource("HmMuted") as IBrush },
+                    new TextBlock { Text = string.Join(", ", preset.Servings.Select(s => (s.VolumeMl is { } ml ? $"{s.Label} {ml} ml" : s.Label) + (s.Calories is { } kc ? $" · {kc} kcal" : ""))), FontSize = 11.5, Foreground = this.FindResource("HmMuted") as IBrush },
                 },
             });
             Grid.SetColumn(remove, 1); row.Children.Add(remove);
@@ -95,16 +121,25 @@ public partial class SettingsView : UserControl
             ml = parsed;
         }
         if (serving.Length == 0) serving = "Serving";
+        int? kcal = null;
+        if (FoodKcalBox.Text?.Trim() is { Length: > 0 } kc) { if (!int.TryParse(kc, out var parsedKcal) || parsedKcal is < 0 or > 10000) { FoodMessage.Text = "Calories should be a number from 0 to 10,000, or empty if you do not know."; return; } kcal = parsedKcal; }
         var library = PhoneSync.LoadLibrary(_archive);
-        if (library.Presets.Count >= 60) { FoodMessage.Text = "The list is full (60 items). Remove one first."; return; }
-        if (library.Presets.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) { FoodMessage.Text = $"{name} is already on the list."; return; }
-        library.Presets.Add(new PhoneSync.Preset
+        var label = serving.Length > 20 ? serving[..20] : serving;
+        var newServing = new PhoneSync.Serving { Label = label, VolumeMl = ml, Calories = kcal };
+        var existing = library.Presets.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
         {
-            Id = PhoneSync.NewPresetId(name, library.Presets), Name = name, Category = isDrink ? "drink" : "food",
-            Servings = [new PhoneSync.Serving { Label = serving.Length > 20 ? serving[..20] : serving, VolumeMl = ml }],
-        });
+            // Same name: replace the serving with the same label, or add this one as another size.
+            var at = existing.Servings.FindIndex(x => x.Label.Equals(label, StringComparison.OrdinalIgnoreCase));
+            if (at >= 0) existing.Servings[at] = newServing; else if (existing.Servings.Count < 6) existing.Servings.Add(newServing); else { FoodMessage.Text = $"{name} already has 6 servings."; return; }
+        }
+        else
+        {
+            if (library.Presets.Count >= 60) { FoodMessage.Text = "The list is full (60 items). Remove one first."; return; }
+            library.Presets.Add(new PhoneSync.Preset { Id = PhoneSync.NewPresetId(name, library.Presets), Name = name, Category = isDrink ? "drink" : "food", Servings = [newServing] });
+        }
         PhoneSync.SaveLibrary(_archive, library);
-        FoodNameBox.Text = ""; FoodMessage.Text = $"Added {name}. It will appear on the phone after its next sync.";
+        FoodNameBox.Text = ""; FoodKcalBox.Text = ""; FoodMessage.Text = $"Saved {name}{(kcal is null ? ", with no calories" : $", {kcal} kcal")}. It will appear on the phone after its next sync.";
         ShowFoods();
     }
 
@@ -129,12 +164,20 @@ public partial class SettingsView : UserControl
                 Children =
                 {
                     new TextBlock { Text = meal.Name, FontWeight = FontWeight.SemiBold, FontSize = 13, Foreground = this.FindResource("HmText") as IBrush },
-                    new TextBlock { Text = string.Join(", ", meal.Items.Select(i => i.Name)), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Foreground = this.FindResource("HmMuted") as IBrush },
+                    new TextBlock { Text = string.Join(", ", meal.Items.Select(i => i.Calories is { } k ? $"{i.Name} {k} kcal" : i.Name)), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Foreground = this.FindResource("HmMuted") as IBrush },
                 },
             });
             Grid.SetColumn(remove, 1); row.Children.Add(remove);
             MealList.Children.Add(new Border { Classes = { "hm-sunken" }, Padding = new Thickness(12, 8), Child = row });
         }
+    }
+
+    /// <summary>"apple=95" is Apple with 95 calories; "lettuce" is Lettuce with none known.</summary>
+    private static PhoneSync.MealItem MealItemOf(string text)
+    {
+        var parts = text.Split('=', 2, StringSplitOptions.TrimEntries);
+        var name = parts[0].Length == 0 ? "Item" : char.ToUpper(parts[0][0]) + parts[0][1..];
+        return new PhoneSync.MealItem { Name = name, Calories = parts.Length == 2 && int.TryParse(parts[1], out var k) && k is >= 0 and <= 10000 ? k : null };
     }
 
     private void AddMeal()
@@ -147,7 +190,7 @@ public partial class SettingsView : UserControl
         var library = PhoneSync.LoadLibrary(_archive);
         if (library.MealTemplates.Count >= 60) { MealMessage.Text = "The list is full (60 meals). Remove one first."; return; }
         if (library.MealTemplates.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) { MealMessage.Text = $"{name} is already on the list."; return; }
-        library.MealTemplates.Add(new PhoneSync.MealCombo { Id = PhoneSync.NewId(name, library.MealTemplates.Select(m => m.Id)), Name = name, Items = items.Select(i => new PhoneSync.MealItem { Name = char.ToUpper(i[0]) + i[1..] }).ToList() });
+        library.MealTemplates.Add(new PhoneSync.MealCombo { Id = PhoneSync.NewId(name, library.MealTemplates.Select(m => m.Id)), Name = name, Items = items.Select(MealItemOf).ToList() });
         PhoneSync.SaveLibrary(_archive, library);
         MealNameBox.Text = ""; MealItemsBox.Text = ""; MealMessage.Text = $"Added {name}. It will appear on the phone after its next sync.";
         ShowMeals();
@@ -193,12 +236,33 @@ public partial class SettingsView : UserControl
         }
     }
 
-    private void SelectTab(bool general)
+    private void SelectTab(string tab)
     {
-        GeneralTabButton.Classes.Set("active", general);
-        PhoneTabButton.Classes.Set("active", !general);
-        GeneralPanel.IsVisible = general;
-        PhonePanel.IsVisible = !general;
+        GeneralTabButton.Classes.Set("active", tab == "general");
+        GoalsTabButton.Classes.Set("active", tab == "goals");
+        PhoneTabButton.Classes.Set("active", tab == "phone");
+        GeneralPanel.IsVisible = tab == "general";
+        GoalsPanel.IsVisible = tab == "goals";
+        PhonePanel.IsVisible = tab == "phone";
+    }
+
+    private async Task LoadGoalsAsync()
+    {
+        var g = await _archive.LoadGoalsAsync();
+        GoalStepsBox.Text = g.StepsGoal.ToString(); GoalActiveBox.Text = g.ActiveMinutes.ToString(); GoalWaterBox.Text = g.WaterMl.ToString();
+        GoalSleepBox.Text = g.SleepHours.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture); GoalCaloriesBox.Text = g.CaloriesBudget.ToString();
+    }
+
+    private async Task SaveGoalsAsync()
+    {
+        static bool Whole(string? text, int min, int max, out int value) => int.TryParse((text ?? "").Replace(",", "").Trim(), out value) && value >= min && value <= max;
+        if (!Whole(GoalStepsBox.Text, 500, 100000, out var steps)) { GoalsMessage.Text = "Steps should be between 500 and 100,000."; return; }
+        if (!Whole(GoalActiveBox.Text, 0, 1440, out var active)) { GoalsMessage.Text = "Active time should be 0 to 1,440 minutes."; return; }
+        if (!Whole(GoalWaterBox.Text, 0, 10000, out var water)) { GoalsMessage.Text = "Water should be 0 to 10,000 ml."; return; }
+        if (!double.TryParse((GoalSleepBox.Text ?? "").Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sleep) || sleep is < 0 or > 16) { GoalsMessage.Text = "Sleep should be 0 to 16 hours."; return; }
+        if (!Whole(GoalCaloriesBox.Text, 0, 20000, out var kcal)) { GoalsMessage.Text = "Calories should be 0 to 20,000."; return; }
+        await _archive.SaveGoalsAsync(new Goals { StepsGoal = steps, ActiveMinutes = active, WaterMl = water, SleepHours = Math.Round(sleep, 1), CaloriesBudget = kcal });
+        GoalsMessage.Text = "Saved. Open a day to see it scored against these.";
     }
 
     private void BuildThemeOptions()

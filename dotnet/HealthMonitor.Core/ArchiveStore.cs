@@ -371,21 +371,35 @@ public sealed class ArchiveStore(string archiveRoot)
 
     private string GoalsFile => Path.Combine(ArchiveRoot, "goals.json");
 
-    /// <summary>The daily step goal you chose, or the default when none was saved.</summary>
-    public async Task<int> LoadStepsGoalAsync(CancellationToken ct = default)
+    /// <summary>Your daily goals, or the defaults for any that were never saved.</summary>
+    public async Task<Goals> LoadGoalsAsync(CancellationToken ct = default)
     {
-        if (!File.Exists(GoalsFile)) return DayScorecard.DefaultStepsGoal;
-        try { return JsonSerializer.Deserialize<GoalSettings>(await File.ReadAllTextAsync(GoalsFile, ct), JsonOptions)?.StepsGoal is > 0 and var goal ? goal : DayScorecard.DefaultStepsGoal; }
-        catch (JsonException) { return DayScorecard.DefaultStepsGoal; }
+        if (!File.Exists(GoalsFile)) return Goals.Default;
+        try
+        {
+            var g = JsonSerializer.Deserialize<Goals>(await File.ReadAllTextAsync(GoalsFile, ct), JsonOptions) ?? Goals.Default;
+            // goals.json used to hold only the steps goal; a missing or nonsense value falls back to the default.
+            return new Goals { StepsGoal = g.StepsGoal > 0 ? g.StepsGoal : DayScorecard.DefaultStepsGoal, ActiveMinutes = Math.Max(0, g.ActiveMinutes), WaterMl = Math.Max(0, g.WaterMl), SleepHours = Math.Max(0, g.SleepHours), CaloriesBudget = Math.Max(0, g.CaloriesBudget) };
+        }
+        catch (JsonException) { return Goals.Default; }
     }
+
+    public async Task SaveGoalsAsync(Goals goals, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(ArchiveRoot);
+        var temp = GoalsFile + ".tmp";
+        await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(goals, JsonOptions), ct);
+        File.Move(temp, GoalsFile, overwrite: true);
+    }
+
+    /// <summary>The daily step goal you chose, or the default when none was saved.</summary>
+    public async Task<int> LoadStepsGoalAsync(CancellationToken ct = default) => (await LoadGoalsAsync(ct)).StepsGoal;
 
     public async Task SaveStepsGoalAsync(int goal, CancellationToken ct = default)
     {
-        Directory.CreateDirectory(ArchiveRoot);
-        await File.WriteAllTextAsync(GoalsFile, JsonSerializer.Serialize(new GoalSettings { StepsGoal = goal }, JsonOptions), ct);
+        var g = await LoadGoalsAsync(ct);
+        await SaveGoalsAsync(new Goals { StepsGoal = goal, ActiveMinutes = g.ActiveMinutes, WaterMl = g.WaterMl, SleepHours = g.SleepHours, CaloriesBudget = g.CaloriesBudget }, ct);
     }
-
-    private sealed class GoalSettings { public int StepsGoal { get; init; } }
 
     private string PersonalDictionaryFile => Path.Combine(ArchiveRoot, "journal-dictionary.txt");
 

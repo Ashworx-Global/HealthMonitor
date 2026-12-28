@@ -348,8 +348,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Food & drink logging ----------
     private fun saveNutritionHistory(list: List<NutritionEntry>) { nutritionHistory = list; store.saveNutritionHistory(list) }
-    private fun logEntry(name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?, templateId: String?) {
-        val entry = NutritionEntry(UUID.randomUUID().toString(), name, category, OffsetDateTime.now().withNano(0).toString(), volumeMl, quantity, templateId)
+    private fun logEntry(name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?, templateId: String?, calories: Int? = null) {
+        val entry = NutritionEntry(UUID.randomUUID().toString(), name, category, OffsetDateTime.now().withNano(0).toString(), volumeMl, quantity, templateId, calories)
         saveNutritionHistory(listOf(entry) + nutritionHistory)
         sync()
     }
@@ -357,17 +357,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var foodMessage by mutableStateOf<String?>(null); private set
     fun logPreset(preset: NutritionPreset, serving: ServingOption) {
         // A serving with no volume (a food) is recorded by its label, e.g. "1 breast".
-        logEntry(preset.name, preset.category, serving.volumeMl, if (serving.volumeMl == null) serving.label else null, preset.id)
+        logEntry(preset.name, preset.category, serving.volumeMl, if (serving.volumeMl == null) serving.label else null, preset.id, serving.calories)
         foodMessage = "Added ${preset.name}${serving.volumeMl?.let { " · $it ml" } ?: " · ${serving.label}"}"
     }
-    fun logCustom(name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?) {
+    fun logCustom(name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?, calories: Int? = null) {
         if (name.isBlank()) return
-        logEntry(name.trim().take(80), category, volumeMl, quantity?.trim()?.takeIf { it.isNotBlank() }, null)
+        logEntry(name.trim().take(80), category, volumeMl, quantity?.trim()?.takeIf { it.isNotBlank() }, null, calories)
         foodMessage = "Added ${name.trim().take(80)}"
     }
     fun logMealTemplate(template: MealTemplate) {
         val now = OffsetDateTime.now().withNano(0).toString()
-        val entries = template.items.map { NutritionEntry(UUID.randomUUID().toString(), it.name, NutritionCategory.FOOD, now, it.volumeMl, it.quantity, template.id) }
+        val entries = template.items.map { NutritionEntry(UUID.randomUUID().toString(), it.name, NutritionCategory.FOOD, now, it.volumeMl, it.quantity, template.id, it.calories) }
         saveNutritionHistory(entries + nutritionHistory)
         foodMessage = "Added ${template.name}: ${template.items.joinToString(", ") { it.name }}"
         sync()

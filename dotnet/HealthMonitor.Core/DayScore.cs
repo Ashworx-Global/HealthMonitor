@@ -28,8 +28,14 @@ public static class DayScorecard
 
     private static string N(double value, string format = "#,0") => value.ToString(format, CultureInfo.InvariantCulture);
 
+    /// <summary>The scorecard with only the steps goal, as before the other goals existed.</summary>
     public static DayScore Build(DayData day, IReadOnlyList<DayData> all, JournalMeta? journal, int stepsGoal, DateOnly today, TimeZoneInfo? zone = null)
+        => Build(day, all, journal, Goals.StepsOnly(stepsGoal), today, zone);
+
+    /// <param name="nights">Overnight readings for every day, if the caller has worked them out already (scoring many days at once).</param>
+    public static DayScore Build(DayData day, IReadOnlyList<DayData> all, JournalMeta? journal, Goals goals, DateOnly today, TimeZoneInfo? zone = null, IReadOnlyList<Night>? nights = null)
     {
+        var stepsGoal = goals.StepsGoal;
         var isToday = day.Day == today.ToString("yyyy-MM-dd");
         var health = DailyHealth.From(day);
         var items = new List<ScoreItem>();
@@ -47,8 +53,10 @@ public static class DayScorecard
         var minutes = sessions.Sum(a => a.DurationSeconds) / 60;
         var names = string.Join(", ", sessions.Select(a => a.Workout?.Title ?? a.Sport).Distinct());
         var hasAnyData = day.Health.Count > 0 || day.Activities.Count > 0 || day.Observations.Count > 0;
-        if (minutes >= ActiveMinutesTarget) items.Add(new("active", "Active time", $"{N(minutes)} min", ScoreStatus.Met, $"{sessions.Count} session{(sessions.Count == 1 ? "" : "s")}: {names}.", 1));
-        else if (minutes > 0) items.Add(new("active", "Active time", $"{N(minutes)} min", ScoreStatus.Partial, $"Under the {ActiveMinutesTarget} minute mark ({names}).", minutes / ActiveMinutesTarget));
+        var activeGoal = goals.ActiveMinutes;
+        if (activeGoal > 0 && minutes >= activeGoal) items.Add(new("active", "Active time", $"{N(minutes)} min", ScoreStatus.Met, $"{sessions.Count} session{(sessions.Count == 1 ? "" : "s")}: {names}.", 1));
+        else if (activeGoal > 0 && minutes > 0) items.Add(new("active", "Active time", $"{N(minutes)} min", ScoreStatus.Partial, $"Under the {activeGoal} minute mark ({names}).", minutes / activeGoal));
+        else if (minutes > 0) items.Add(new("active", "Active time", $"{N(minutes)} min", ScoreStatus.Info, $"{sessions.Count} session{(sessions.Count == 1 ? "" : "s")}: {names}."));
         else if (hasAnyData) items.Add(new("active", "Active time", "Rest day", ScoreStatus.Info, "No session recorded."));
         else items.Add(new("active", "Active time", "—", ScoreStatus.NoData, "Nothing recorded for this day."));
 
@@ -64,12 +72,20 @@ public static class DayScorecard
             foreach (var (stage, label) in new[] { ("deep", "deep"), ("light", "light"), ("rem", "REM"), ("awake", "awake") })
                 if (main.In(stage) is { TotalMinutes: >= 1 } t) parts.Add($"{label} {Span(t)}");
             if (day.Sleep.Count > 1) parts.Add($"{day.Sleep.Count - 1} more sleep session{(day.Sleep.Count == 2 ? "" : "s")} counted");
-            items.Add(new("sleep", "Sleep", Span(total), ScoreStatus.Info, string.Join(", ", parts) + ". Read from Garmin Connect on your phone."));
+            var detail = string.Join(", ", parts) + ". Read from Garmin Connect on your phone.";
+            if (goals.SleepHours > 0)
+            {
+                var target = TimeSpan.FromHours(goals.SleepHours);
+                items.Add(total >= target
+                    ? new("sleep", "Sleep", Span(total), ScoreStatus.Met, $"Goal of {N(goals.SleepHours, "0.#")} h reached. {detail}", 1)
+                    : new("sleep", "Sleep", Span(total), ScoreStatus.Partial, $"{Math.Floor(total.TotalHours / goals.SleepHours * 100)}% of your {N(goals.SleepHours, "0.#")} h goal. {detail}", total.TotalHours / goals.SleepHours));
+            }
+            else items.Add(new("sleep", "Sleep", Span(total), ScoreStatus.Info, detail));
         }
         else
         {
         // Without it: the night that ended this morning started the evening before.
-        var night = Insights.OvernightNights(all.Count > 0 ? all : [day], zone).FirstOrDefault(n => n.Date == Insights.AddDays(day.Day, -1));
+        var night = (nights ?? Insights.OvernightNights(all.Count > 0 ? all : [day], zone)).FirstOrDefault(n => n.Date == Insights.AddDays(day.Day, -1));
         if (night is null) items.Add(new("sleep", "Sleep", "—", ScoreStatus.NoData, $"No overnight readings for the night before. {SleepNote} Sync sleep from the phone app to fill this in."));
         else
         {
@@ -80,6 +96,29 @@ public static class DayScorecard
             items.Add(new("sleep", "Overnight", $"{night.Samples} readings", ScoreStatus.Info, (parts.Count > 0 ? string.Join(", ", parts) + ". " : "") + SleepNote));
         }
         }
+
+        // Water and calories come from what was logged on the phone. Nothing logged is "no data", never a failure.
+        var entries = day.CompanionEntries.Where(e => e.Kind == "nutrition").ToList();
+        var waterMl = entries.Where(e => e.Category == "drink" && e.VolumeMl is > 0 && e.Title.Contains("water", StringComparison.OrdinalIgnoreCase)).Sum(e => e.VolumeMl!.Value);
+        if (waterMl > 0 && goals.WaterMl > 0)
+            items.Add(waterMl >= goals.WaterMl
+                ? new("water", "Water", $"{N(waterMl)} ml", ScoreStatus.Met, $"Goal of {N(goals.WaterMl)} ml reached.", 1)
+                : new("water", "Water", $"{N(waterMl)} ml", ScoreStatus.Partial, $"{Math.Floor(waterMl / (double)goals.WaterMl * 100)}% of your {N(goals.WaterMl)} ml goal{(isToday ? " so far" : "")}.", waterMl / (double)goals.WaterMl));
+        else if (waterMl > 0) items.Add(new("water", "Water", $"{N(waterMl)} ml", ScoreStatus.Info, "Logged on the phone."));
+        else if (goals.WaterMl > 0) items.Add(new("water", "Water", "—", ScoreStatus.NoData, "No water logged. Tap Water on the phone's Food screen to track it."));
+
+        var counted = entries.Where(e => e.Calories is not null).ToList();
+        var unknown = entries.Count - counted.Count;
+        var kcal = counted.Sum(e => e.Calories!.Value);
+        var unknownNote = unknown > 0 ? $" {unknown} logged item{(unknown == 1 ? " has" : "s have")} no calories set, so the total may be low." : "";
+        if (counted.Count > 0 && goals.CaloriesBudget > 0)
+            items.Add(kcal <= goals.CaloriesBudget
+                ? new("calories", "Calories in", $"{N(kcal)} kcal", ScoreStatus.Met, $"Within your {N(goals.CaloriesBudget)} kcal budget{(isToday ? " so far" : "")}.{unknownNote}", kcal / goals.CaloriesBudget)
+                : new("calories", "Calories in", $"{N(kcal)} kcal", ScoreStatus.Partial, $"{N(kcal - goals.CaloriesBudget)} kcal over your {N(goals.CaloriesBudget)} kcal budget.{unknownNote}", 1));
+        else if (counted.Count > 0) items.Add(new("calories", "Calories in", $"{N(kcal)} kcal", ScoreStatus.Info, $"Set a daily budget in Settings to score it.{unknownNote}"));
+        else if (goals.CaloriesBudget > 0) items.Add(new("calories", "Calories in", "—", ScoreStatus.NoData, entries.Count > 0 ? "Food was logged but none of it has calories. Add calories to your quick-add items in Settings." : "Nothing logged. Log food on the phone to track calories."));
+        var burned = sessions.Sum(a => a.Calories ?? 0);
+        if (burned > 0) items.Add(new("burned", "Activity calories", $"{N(burned)} kcal", ScoreStatus.Info, "Burned in recorded activities, as the watch estimates it. This is not your whole day's burn."));
 
         // Journal
         if (journal is { Words: > 0 })

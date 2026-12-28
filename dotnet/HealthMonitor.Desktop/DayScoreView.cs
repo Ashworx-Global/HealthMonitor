@@ -16,7 +16,7 @@ public sealed class DayScoreView : UserControl
     private readonly Func<int, Task> _setGoal;
     private readonly int _stepsGoal;
 
-    public DayScoreView(DayScore score, int stepsGoal, Func<int, Task> setGoal)
+    public DayScoreView(DayScore score, int stepsGoal, Func<int, Task> setGoal, DayBadge? badge = null)
     {
         _stepsGoal = stepsGoal; _setGoal = setGoal;
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 0, 0, 10) };
@@ -24,9 +24,26 @@ public sealed class DayScoreView : UserControl
         var headline = new TextBlock { Text = score.Headline, FontWeight = FontWeight.SemiBold, FontSize = 13, Foreground = score.Scored > 0 && score.Met == score.Scored ? ChartKit.Good : ChartKit.TextBrush, [Grid.ColumnProperty] = 1 };
         header.Children.Add(headline);
 
+        StackPanel? badgeRow = null;
+        if (badge is { } b)
+        {
+            badgeRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 0, 10), Children =
+            {
+                BadgeArt.Medal(b.Tier, 30, dim: b.Tier == BadgeTier.None),
+                new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children =
+                {
+                    new TextBlock { Text = b.Name, FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = b.Tier == BadgeTier.None ? ChartKit.Muted : ChartKit.TextBrush },
+                    new TextBlock { Text = b.Next, FontSize = 11.5, Foreground = ChartKit.Muted, TextWrapping = TextWrapping.Wrap },
+                } },
+            } };
+        }
+
         var cards = new WrapPanel { ItemSpacing = 10, LineSpacing = 10 };
         foreach (var item in score.Items) cards.Children.Add(Card(item));
-        Content = new StackPanel { Children = { header, cards } };
+        var panel = new StackPanel { Children = { header } };
+        if (badgeRow is not null) panel.Children.Add(badgeRow);
+        panel.Children.Add(cards);
+        Content = panel;
     }
 
     private static (string Glyph, IBrush Brush) Mark(ScoreStatus status) => status switch

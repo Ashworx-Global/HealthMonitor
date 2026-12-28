@@ -143,6 +143,15 @@ static class CompanionChecks
             Eq((await Send(HttpMethod.Post, "v1/nutrition", Food(foodId), token)).Body.GetProperty("results")[0].GetProperty("result").GetString(), "unchanged", "the same drink twice is kept once");
             Eq((await Send(HttpMethod.Post, "v1/nutrition", Food("8a1b2c3d-1111-4222-8333-444455556666", "99999"), token)).Body.GetProperty("results")[0].TryGetProperty("error", out _), true, "an absurd volume is refused");
 
+            const string calId = "7a1b2c3d-1111-4222-8333-444455556666";
+            var withKcal = await Send(HttpMethod.Post, "v1/nutrition", $$"""{"entries":[{"schemaVersion":1,"id":"{{calId}}","name":"Chicken breast","category":"food","loggedAt":"2026-12-28T12:00:00Z","quantity":"1 breast","calories":165}]}""", token);
+            Eq(withKcal.Body.GetProperty("results")[0].GetProperty("result").GetString(), "created", "food with calories is accepted");
+            var kcalEntry = (await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 28))).CompanionEntries.Single(e => e.Id == calId);
+            Eq(kcalEntry.Calories, 165.0, "its calories are kept");
+            Eq(kcalEntry.Category, "food", "with its category");
+            Eq((await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 28))).CompanionEntries.Single(e => e.Id == foodId).Calories, null, "an entry with no calories stays unknown, not zero");
+            Eq((await Send(HttpMethod.Post, "v1/nutrition", $$"""{"entries":[{"schemaVersion":1,"id":"6a1b2c3d-1111-4222-8333-444455556666","name":"Cake","category":"food","loggedAt":"2026-12-28T12:00:00Z","calories":-5}]}""", token)).Body.GetProperty("results")[0].TryGetProperty("error", out _), true, "negative calories are refused");
+
             // The quick-add list
             var library = await Send(HttpMethod.Get, "v1/nutrition-library", token: token);
             Eq(library.Status, 200, "the food list is served");

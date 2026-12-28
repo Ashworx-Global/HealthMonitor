@@ -43,6 +43,21 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 /** Local calendar day (yyyy-MM-dd) of an ISO instant, for "today's log" grouping. */
 private fun localDay(instant: String): String = runCatching { OffsetDateTime.parse(instant).toLocalDate().toString() }.getOrDefault("")
 
+/**
+ * "1,250 kcal · water 1,500 ml": calories from the items that have them (never counting an unknown as zero) and the water drunk.
+ * Says so when some entries have no calories, so a low total is not mistaken for a low day.
+ */
+internal fun dayTotals(log: List<NutritionEntry>): String {
+    val known = log.mapNotNull { it.calories }
+    val water = log.filter { it.name.contains("water", ignoreCase = true) }.sumOf { it.volumeMl ?: 0 }
+    val parts = mutableListOf<String>()
+    if (known.isNotEmpty()) parts += "%,d kcal".format(known.sum())
+    if (water > 0) parts += "water %,d ml".format(water)
+    val unknown = log.count { it.calories == null }
+    val text = parts.joinToString(" · ").ifEmpty { "No calories set on these items" }
+    return if (unknown > 0 && known.isNotEmpty()) "$text (${unknown} without calories)" else text
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FoodScreen(vm: AppViewModel) {
@@ -80,6 +95,7 @@ fun FoodScreen(vm: AppViewModel) {
             // What was just logged comes first: with a long quick-add list it used to sit off-screen, so a tap looked like it did nothing.
             vm.foodMessage?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) } }
             item { Text("Today", style = MaterialTheme.typography.titleMedium) }
+            if (todaysLog.isNotEmpty()) item { Text(dayTotals(todaysLog), style = MaterialTheme.typography.bodyMedium) }
             if (todaysLog.isEmpty()) item { Text("Nothing logged yet today.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(todaysLog, key = { it.id }) { entry -> LogRow(entry) { vm.deleteNutritionEntry(entry.id) } }
 
@@ -92,7 +108,7 @@ fun FoodScreen(vm: AppViewModel) {
             }
 
             item { Text("Add something else", style = MaterialTheme.typography.titleMedium) }
-            item { CustomAddRow { name, category, volumeMl, quantity -> vm.logCustom(name, category, volumeMl, quantity) } }
+            item { CustomAddRow { name, category, volumeMl, quantity, calories -> vm.logCustom(name, category, volumeMl, quantity, calories) } }
 
             item { Spacer(Modifier.height(16.dp)) }
         }
@@ -108,7 +124,7 @@ private fun PresetRow(preset: NutritionPreset, onLog: (ServingOption) -> Unit) {
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 preset.servings.forEach { serving ->
-                    TextButton(onClick = { onLog(serving) }) { Text(serving.volumeMl?.let { "${serving.label} · $it ml" } ?: serving.label) }
+                    TextButton(onClick = { onLog(serving) }) { Text(listOfNotNull(serving.label, serving.volumeMl?.let { "$it ml" }, serving.calories?.let { "$it kcal" }).joinToString(" · ")) }
                 }
             }
         }
@@ -126,11 +142,12 @@ private fun MealTemplateRow(template: MealTemplate, onLog: () -> Unit) {
 }
 
 @Composable
-private fun CustomAddRow(onAdd: (name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?) -> Unit) {
+private fun CustomAddRow(onAdd: (name: String, category: NutritionCategory, volumeMl: Int?, quantity: String?, calories: Int?) -> Unit) {
     var name by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(NutritionCategory.FOOD) }
     var amount by remember { mutableStateOf("") }
     var useMl by remember { mutableStateOf(false) }
+    var kcal by remember { mutableStateOf("") }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = name, onValueChange = { name = it.take(80) }, label = { Text("What did you have?") }, modifier = Modifier.fillMaxWidth())
@@ -140,11 +157,12 @@ private fun CustomAddRow(onAdd: (name: String, category: NutritionCategory, volu
                 FilterChip(selected = useMl, onClick = { useMl = !useMl }, label = { Text("ml") })
             }
             OutlinedTextField(value = amount, onValueChange = { amount = it.take(20) }, label = { Text(if (useMl) "Amount (ml)" else "Quantity (e.g. 2 slices)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = kcal, onValueChange = { kcal = it.filter(Char::isDigit).take(5) }, label = { Text("Calories (optional)") }, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = {
                 val volumeMl = amount.toIntOrNull()?.takeIf { useMl }
                 val quantity = amount.takeIf { !useMl }
-                onAdd(name, category, volumeMl, quantity)
-                name = ""; amount = ""
+                onAdd(name, category, volumeMl, quantity, kcal.toIntOrNull())
+                name = ""; amount = ""; kcal = ""
             }, enabled = name.isNotBlank()) { Text("Add") }
         }
     }

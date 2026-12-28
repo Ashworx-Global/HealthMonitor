@@ -12,6 +12,9 @@ if (args.Contains("spelling")) Environment.Exit(SpellingChecks.Run());
 // `-- score` runs only the day scorecard self-checks.
 if (args.Contains("score")) Environment.Exit(ScoreChecks.Run());
 // `-- companion` runs only the phone pairing self-checks.
+// `-- goals` runs only the goals, calories and badges checks.
+if (args.Contains("updater")) Environment.Exit(await UpdaterChecks.RunAsync());
+if (args.Contains("goals")) Environment.Exit(await GoalChecks.RunAsync());
 if (args.Contains("companion")) Environment.Exit(await CompanionChecks.RunAsync());
 
 var archiveRoot = Path.Combine(Path.GetTempPath(), "healthmonitor-smoke-" + Guid.NewGuid().ToString("N")[..8]);

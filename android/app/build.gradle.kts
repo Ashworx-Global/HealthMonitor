@@ -16,6 +16,9 @@ val gitShortSha: String = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim().ifBlank { "dev" } }.getOrElse("dev")
 
+// The product version lives in ../VERSION so the desktop app and this app are numbered together.
+val appVersion: String = rootProject.file("../VERSION").takeIf { it.exists() }?.readText()?.trim() ?: "0.0.0"
+
 android {
     namespace = "app.healthmonitor.companion"
     compileSdk = 36
@@ -24,12 +27,22 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = gitCommitCount
-        versionName = "0.1.0+$gitCommitCount.$gitShortSha"
+        versionName = "$appVersion+$gitCommitCount.$gitShortSha"
+    }
+    // A phone only accepts an update signed with the same key as the installed app. Release builds on GitHub use the key
+    // stored in the repository secrets (see RELEASING.md); a build on your own machine uses the local debug key.
+    val releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore != null) create("shared") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
     }
     buildTypes {
-        // Signed with the debug key so the release build can be installed directly (USB or the Wi-Fi push)
-        // without a Play Store listing or a separate release keystore to manage.
-        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("debug") }
+        // No Play Store: the build is installed directly (USB, or pushed from the desktop app).
+        release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "shared" else "debug") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -190,6 +190,12 @@ public static class PhoneSync
             if (vol.ValueKind != JsonValueKind.Number || vol.GetDouble() is <= 0 or > 5000) throw new InvalidDataException("volumeMl must be a number between 0 and 5000");
             volume = Math.Round(vol.GetDouble());
         }
+        double? calories = null;
+        if (raw.TryGetProperty("calories", out var kc) && kc.ValueKind != JsonValueKind.Null)
+        {
+            if (kc.ValueKind != JsonValueKind.Number || kc.GetDouble() is < 0 or > 10000) throw new InvalidDataException("calories must be a number between 0 and 10000");
+            calories = Math.Round(kc.GetDouble());
+        }
         var name = Text(raw, "name", 80, required: true)!;
         var quantity = Text(raw, "quantity", 40, required: false);
         var amount = volume is { } ml ? $"{ml:0} ml" : quantity;
@@ -199,6 +205,7 @@ public static class PhoneSync
             Title = amount is null ? name : $"{name}, {amount}",
             Notes = Text(raw, "notes", 500, required: false),
             Device = Text(raw, "device", 80, required: false) ?? device.Name,
+            Category = category, VolumeMl = volume is { } v2 ? (int)v2 : null, Calories = calories,
         };
     }
 
@@ -213,8 +220,8 @@ public static class PhoneSync
         public List<Serving> Servings { get; set; } = [];
     }
     /// <summary>One serving size. Drinks have a volume; foods may have none, and the phone then logs the label itself ("1 breast").</summary>
-    public sealed class Serving { public string Label { get; set; } = ""; public int? VolumeMl { get; set; } }
-    public sealed class MealItem { public string Name { get; set; } = ""; public int? VolumeMl { get; set; } public string? Quantity { get; set; } }
+    public sealed class Serving { public string Label { get; set; } = ""; public int? VolumeMl { get; set; } public int? Calories { get; set; } }
+    public sealed class MealItem { public string Name { get; set; } = ""; public int? VolumeMl { get; set; } public string? Quantity { get; set; } public int? Calories { get; set; } }
     /// <summary>A meal logged in one tap: each item becomes its own entry on the phone.</summary>
     public sealed class MealCombo { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public List<MealItem> Items { get; set; } = []; }
     /// <summary>The quick-add list: single items with serving sizes, and meal combos.</summary>

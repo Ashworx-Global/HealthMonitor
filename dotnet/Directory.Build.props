@@ -1,5 +1,12 @@
 <Project>
   <!--
+    One version number for the whole product, in the VERSION file at the repository root. The desktop app reads it to
+    know what it is, the release workflow checks the tag against it, and the Android build uses it as its version name.
+  -->
+  <PropertyGroup>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../VERSION').Trim())</Version>
+  </PropertyGroup>
+  <!--
     Fixes XA5300 ("The Android SDK directory could not be found") on dev machines that have an
     Android SDK and JDK installed but not on the paths dotnet-android's tooling checks by default
     (ANDROID_HOME, a system-wide sdkmanager install, etc.). Only applies when nothing else has

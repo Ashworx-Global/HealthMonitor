@@ -14,6 +14,7 @@ public partial class MainWindow : Window
 {
     public ArchiveStore Archive { get; }
     public CompanionServer Companion { get; }
+    public UpdateManager Updates { get; }
     public DateOnly? SelectedDay { get; private set; }
 
     private readonly SidebarView _sidebar;
@@ -28,12 +29,17 @@ public partial class MainWindow : Window
         Archive = new ArchiveStore(archiveRoot);
         Companion = new CompanionServer(Archive);
         PhoneSync.Register(Companion, Archive);
+        // The phone app bundled with this install is offered to paired phones when they sync.
+        Companion.ApkProvider = () => BundledApk.Find(AppContext.BaseDirectory);
+        // Update settings sit beside the archive, not in it, so they are not mirrored to cloud storage.
+        Updates = new UpdateManager(Path.Combine(Path.GetDirectoryName(archiveRoot)!, "update-settings.json"));
 
         _sidebar = new SidebarView(this);
         _dashboard = new DashboardView(this);
         SidebarHost.Content = _sidebar;
         ContentHost.Content = _dashboard;
         Closing += (_, _) => _dashboard.FlushJournalBlocking();
+        Opened += async (_, _) => { Updates.StartPeriodicChecks(); await Updates.StartupAsync(); };
         RefreshAll();
     }
 

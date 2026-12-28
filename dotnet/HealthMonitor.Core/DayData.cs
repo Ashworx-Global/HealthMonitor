@@ -94,6 +94,11 @@ public sealed class CompanionEntry
     public required string Title { get; init; }
     public string? Notes { get; init; }
     public string? Device { get; init; }
+    /// <summary>"drink" or "food" for nutrition entries.</summary>
+    public string? Category { get; init; }
+    public int? VolumeMl { get; init; }
+    /// <summary>Calories for this entry when the quick-add item had them. Unknown is null, never zero.</summary>
+    public double? Calories { get; init; }
 }
 
 /// <summary>One stretch of a night in a single stage: awake, light, deep, rem, or sleeping when the source does not say which.</summary>

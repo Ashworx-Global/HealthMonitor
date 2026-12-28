@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="HealthMonitor.Desktop.DashboardView">
     <StackPanel Spacing="0">
+        <ContentControl Name="UpdateHost" Margin="0,0,0,18" />
         <!-- .topbar -->
         <StackPanel Spacing="22">
             <StackPanel>

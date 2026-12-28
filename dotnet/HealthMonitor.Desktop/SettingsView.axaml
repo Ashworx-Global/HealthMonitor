@@ -11,6 +11,7 @@
                     <!-- .settings-tabs -->
                     <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0">
                         <Button Name="GeneralTabButton" Classes="hm-settings-tab active" Content="General" />
+                        <Button Name="GoalsTabButton" Classes="hm-settings-tab" Content="Goals and badges" />
                         <Button Name="PhoneTabButton" Classes="hm-settings-tab" Content="Phone companion" />
                     </StackPanel>
 
@@ -38,6 +39,54 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
+                            <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,20,0,0">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="About and updates" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                                    <TextBlock Name="AboutVersionText" FontSize="12.5" Foreground="{StaticResource HmText2}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Name="CheckUpdatesButton" Classes="hm-secondary" Content="Check for updates" />
+                                        <Button Name="InstallUpdateButton" Classes="hm-vital" Content="Update and restart" IsVisible="False" />
+                                    </StackPanel>
+                                    <TextBlock Name="UpdateStatusText" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
+                                    <CheckBox Name="AutoInstallCheck" Content="Install new versions automatically when Health Monitor starts" FontSize="12.5" />
+                                    <TextBlock Classes="hm-subtle" FontSize="11" TextWrapping="Wrap"
+                                               Text="Updates come from this project's GitHub releases. Each download is checked against its published checksum before anything is replaced, and your archive is never touched." />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Name="GoalsPanel" Spacing="10" IsVisible="False">
+                            <TextBlock Text="Your daily goals" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap"
+                                       Text="These are your own targets for a habit check, not medical advice. Each one is scored on the day summary. Set a goal to 0 to switch it off: it is still shown, just not counted." />
+                            <Grid ColumnDefinitions="*,130,70" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,0">
+                                <TextBlock Grid.Row="0" Text="Steps per day" VerticalAlignment="Center" Margin="0,0,0,8" Foreground="{StaticResource HmText2}" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Name="GoalStepsBox" Classes="hm-input" Margin="0,0,0,8" />
+                                <TextBlock Grid.Row="0" Grid.Column="2" Text="steps" Margin="8,0,0,8" VerticalAlignment="Center" Classes="hm-subtle" />
+                                <TextBlock Grid.Row="1" Text="Active time per day" VerticalAlignment="Center" Margin="0,0,0,8" Foreground="{StaticResource HmText2}" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Name="GoalActiveBox" Classes="hm-input" Margin="0,0,0,8" />
+                                <TextBlock Grid.Row="1" Grid.Column="2" Text="minutes" Margin="8,0,0,8" VerticalAlignment="Center" Classes="hm-subtle" />
+                                <TextBlock Grid.Row="2" Text="Water per day" VerticalAlignment="Center" Margin="0,0,0,8" Foreground="{StaticResource HmText2}" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Name="GoalWaterBox" Classes="hm-input" Margin="0,0,0,8" />
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="ml" Margin="8,0,0,8" VerticalAlignment="Center" Classes="hm-subtle" />
+                                <TextBlock Grid.Row="3" Text="Sleep per night" VerticalAlignment="Center" Margin="0,0,0,8" Foreground="{StaticResource HmText2}" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Name="GoalSleepBox" Classes="hm-input" Margin="0,0,0,8" />
+                                <TextBlock Grid.Row="3" Grid.Column="2" Text="hours" Margin="8,0,0,8" VerticalAlignment="Center" Classes="hm-subtle" />
+                                <TextBlock Grid.Row="4" Text="Calories to stay within" VerticalAlignment="Center" Foreground="{StaticResource HmText2}" />
+                                <TextBox Grid.Row="4" Grid.Column="1" Name="GoalCaloriesBox" Classes="hm-input" />
+                                <TextBlock Grid.Row="4" Grid.Column="2" Text="kcal" Margin="8,0,0,0" VerticalAlignment="Center" Classes="hm-subtle" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Name="GoalsSaveButton" Classes="hm-vital" Content="Save goals" />
+                                <TextBlock Name="GoalsMessage" Classes="hm-subtle" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,6,0,0">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="How badges work" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                                    <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap"
+                                               Text="A day earns a badge from how many of its goals you met. Bronze is two goals, Silver three, Gold four, and Platinum is every goal that was measured, with at least five measured. A goal with no reading cannot be met, so logging more of your day (water, food, sleep, a journal entry) is what unlocks the higher badges. Your badges and streak are shown on every day summary." />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
 
                         <StackPanel Name="PhonePanel" Spacing="10" IsVisible="False">
@@ -46,9 +95,10 @@
                             <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap"
                                        Text="Pair your Android phone with this computer so the companion app can send its data here, over your own network. Nothing leaves your home." />
                             <Border Classes="hm-sunken">
-                                <TextBlock Name="CompanionDetailText" FontSize="12" TextWrapping="Wrap"
+                            <TextBlock Name="CompanionDetailText" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{StaticResource HmText2}" />
                             </Border>
+                            <TextBlock Name="PhoneAppText" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Name="PairButton" Classes="hm-vital" Content="Pair a phone" />
                                 <Button Name="CancelPairButton" Classes="hm-secondary" Content="Cancel" IsVisible="False" />
@@ -64,7 +114,7 @@
                             <StackPanel Name="DevicesList" Spacing="6" />
                             <TextBlock Name="PairedDevicesLabel" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
                             <TextBlock Text="Quick add on the phone" FontWeight="SemiBold" FontSize="13" Margin="0,10,0,0" Foreground="{StaticResource HmText}" />
-                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="The drinks and foods the phone offers as one-tap buttons. The phone picks up changes the next time it syncs." />
+                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="The drinks and foods the phone offers as one-tap buttons. Give each its calories (for one serving) to track calories in; with none, it is logged but cannot be counted. Adding a name that is already on the list adds the serving to it or updates the one with the same label. The phone picks up changes the next time it syncs." />
                             <StackPanel Name="FoodList" Spacing="6" />
                             <Border Classes="hm-sunken">
                                 <StackPanel Spacing="8">
@@ -73,6 +123,7 @@
                                         <ToggleButton Name="FoodDrinkToggle" Classes="hm-secondary" Content="Drink" IsChecked="True" />
                                         <TextBox Name="FoodServingBox" Classes="hm-input" Width="120" PlaceholderText="Serving, e.g. Cup" Text="Cup" />
                                         <TextBox Name="FoodMlBox" Classes="hm-input" Width="90" PlaceholderText="ml (drinks)" Text="250" />
+                                        <TextBox Name="FoodKcalBox" Classes="hm-input" Width="80" PlaceholderText="kcal" />
                                         <Button Name="FoodAddButton" Classes="hm-vital" Content="Add to quick add" />
                                     </StackPanel>
                                     <TextBlock Name="FoodMessage" Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" />
@@ -84,7 +135,7 @@
                             <Border Classes="hm-sunken">
                                 <StackPanel Spacing="8">
                                     <TextBox Name="MealNameBox" Classes="hm-input" PlaceholderText="Meal name, for example Mixed salad" />
-                                    <TextBox Name="MealItemsBox" Classes="hm-input" PlaceholderText="Items separated by commas: mushrooms, lettuce, apple" />
+                                    <TextBox Name="MealItemsBox" Classes="hm-input" PlaceholderText="Items, commas between. Calories optional: apple=95, tomato=22, lettuce" />
                                     <Button Name="MealAddButton" Classes="hm-vital" Content="Add meal combo" HorizontalAlignment="Left" />
                                     <TextBlock Name="MealMessage" Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" />
                                 </StackPanel>
