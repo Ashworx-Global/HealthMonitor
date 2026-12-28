@@ -335,6 +335,24 @@ public sealed class ArchiveStore(string archiveRoot)
 
     private sealed class JournalSettings { public string? ExportFolder { get; init; } }
 
+    private string GoalsFile => Path.Combine(ArchiveRoot, "goals.json");
+
+    /// <summary>The daily step goal you chose, or the default when none was saved.</summary>
+    public async Task<int> LoadStepsGoalAsync(CancellationToken ct = default)
+    {
+        if (!File.Exists(GoalsFile)) return DayScorecard.DefaultStepsGoal;
+        try { return JsonSerializer.Deserialize<GoalSettings>(await File.ReadAllTextAsync(GoalsFile, ct), JsonOptions)?.StepsGoal is > 0 and var goal ? goal : DayScorecard.DefaultStepsGoal; }
+        catch (JsonException) { return DayScorecard.DefaultStepsGoal; }
+    }
+
+    public async Task SaveStepsGoalAsync(int goal, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(ArchiveRoot);
+        await File.WriteAllTextAsync(GoalsFile, JsonSerializer.Serialize(new GoalSettings { StepsGoal = goal }, JsonOptions), ct);
+    }
+
+    private sealed class GoalSettings { public int StepsGoal { get; init; } }
+
     private string PersonalDictionaryFile => Path.Combine(ArchiveRoot, "journal-dictionary.txt");
 
     /// <summary>Words you told the spelling helper to accept (names, places, terms of your own), one per line.</summary>

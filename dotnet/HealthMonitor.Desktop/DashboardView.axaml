@@ -64,7 +64,10 @@
 
                     <!-- Summary tab -->
                     <Border Name="SummaryTabPanel" Classes="hm-sunken" IsVisible="True">
-                        <TextBlock Name="SummaryText" Classes="hm-subtle" TextWrapping="Wrap" FontSize="13" />
+                        <StackPanel Spacing="14">
+                            <ContentControl Name="ScoreHost" />
+                            <TextBlock Name="SummaryText" Classes="hm-subtle" TextWrapping="Wrap" FontSize="13" />
+                        </StackPanel>
                     </Border>
 
                     <!-- Activities &amp; data tab -->

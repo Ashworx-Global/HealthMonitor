@@ -9,6 +9,8 @@ if (args.Contains("insights")) Environment.Exit(InsightChecks.Run());
 if (args.Contains("journal")) Environment.Exit(JournalChecks.Run());
 // `-- spelling` runs only the spelling and grammar self-checks.
 if (args.Contains("spelling")) Environment.Exit(SpellingChecks.Run());
+// `-- score` runs only the day scorecard self-checks.
+if (args.Contains("score")) Environment.Exit(ScoreChecks.Run());
 
 var archiveRoot = Path.Combine(Path.GetTempPath(), "healthmonitor-smoke-" + Guid.NewGuid().ToString("N")[..8]);
 Console.WriteLine($"Archive root: {archiveRoot}");

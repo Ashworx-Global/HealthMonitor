@@ -1,0 +1,82 @@
+using System.Globalization;
+
+namespace HealthMonitor.Core;
+
+public enum ScoreStatus { Met, Partial, Missed, Info, NoData }
+
+/// <summary>One line of the day's scorecard. Progress (0 to 1) is set when there is a target to fill towards.</summary>
+public sealed record ScoreItem(string Key, string Label, string Value, ScoreStatus Status, string Detail, double? Progress = null);
+
+public sealed record DayScore(string Day, IReadOnlyList<ScoreItem> Items)
+{
+    /// <summary>Items that can be on track or not. Sleep, resting heart rate and stress are shown for information and never scored.</summary>
+    public int Scored => Items.Count(i => i.Status is ScoreStatus.Met or ScoreStatus.Partial or ScoreStatus.Missed);
+    public int Met => Items.Count(i => i.Status == ScoreStatus.Met);
+    public string Headline => Scored == 0 ? "Nothing to score yet" : Met == Scored ? $"All {Scored} on track" : $"{Met} of {Scored} on track";
+}
+
+/// <summary>
+/// "What did I get right today": steps against a goal, time active, sleep and journaling, side by side.
+/// Only things that were measured are scored. A missing reading is "no data", never a failure, and sleep is
+/// reported as what the watch recorded overnight, because the Forerunner's files carry no verified sleep duration.
+/// This is a habit check, not a medical assessment.
+/// </summary>
+public static class DayScorecard
+{
+    public const int DefaultStepsGoal = 8000, ActiveMinutesTarget = 30;
+    public const string SleepNote = "Total sleep can't be shown: the watch's sleep file holds awake markers, not sleep stages.";
+
+    private static string N(double value, string format = "#,0") => value.ToString(format, CultureInfo.InvariantCulture);
+
+    public static DayScore Build(DayData day, IReadOnlyList<DayData> all, JournalMeta? journal, int stepsGoal, DateOnly today, TimeZoneInfo? zone = null)
+    {
+        var isToday = day.Day == today.ToString("yyyy-MM-dd");
+        var health = DailyHealth.From(day);
+        var items = new List<ScoreItem>();
+
+        // Steps
+        if (health.Steps is not { } steps || steps <= 0)
+            items.Add(new("steps", "Steps", "—", ScoreStatus.NoData, "No step count for this day. The watch keeps steps in its Monitor file, so plug it in to import them."));
+        else if (steps >= stepsGoal)
+            items.Add(new("steps", "Steps", N(steps), ScoreStatus.Met, $"Goal of {N(stepsGoal)} reached.", 1));
+        else
+            items.Add(new("steps", "Steps", N(steps), ScoreStatus.Partial, $"{Math.Floor(steps / stepsGoal * 100)}% of your {N(stepsGoal)} goal{(isToday ? " so far" : "")}.", steps / stepsGoal));
+
+        // Time active (each session once, even if two imports saw it)
+        var sessions = day.Activities.GroupBy(a => (a.Sport, a.StartedAt.UtcTicks)).Select(g => g.First()).ToList();
+        var minutes = sessions.Sum(a => a.DurationSeconds) / 60;
+        var names = string.Join(", ", sessions.Select(a => a.Workout?.Title ?? a.Sport).Distinct());
+        var hasAnyData = day.Health.Count > 0 || day.Activities.Count > 0 || day.Observations.Count > 0;
+        if (minutes >= ActiveMinutesTarget) items.Add(new("active", "Active time", $"{N(minutes)} min", ScoreStatus.Met, $"{sessions.Count} session{(sessions.Count == 1 ? "" : "s")}: {names}.", 1));
+        else if (minutes > 0) items.Add(new("active", "Active time", $"{N(minutes)} min", ScoreStatus.Partial, $"Under the {ActiveMinutesTarget} minute mark ({names}).", minutes / ActiveMinutesTarget));
+        else if (hasAnyData) items.Add(new("active", "Active time", "Rest day", ScoreStatus.Info, "No session recorded."));
+        else items.Add(new("active", "Active time", "—", ScoreStatus.NoData, "Nothing recorded for this day."));
+
+        // Sleep: the night that ended this morning started the evening before.
+        var night = Insights.OvernightNights(all.Count > 0 ? all : [day], zone).FirstOrDefault(n => n.Date == Insights.AddDays(day.Day, -1));
+        if (night is null) items.Add(new("sleep", "Sleep", "—", ScoreStatus.NoData, $"No overnight readings for the night before. {SleepNote}"));
+        else
+        {
+            var parts = new List<string>();
+            if (night.LowestHr is { } low) parts.Add($"lowest heart rate {N(low)} bpm");
+            if (night.AvgHr is { } avg) parts.Add($"average {N(avg)} bpm");
+            if (night.AwakeEvents > 0) parts.Add($"{night.AwakeEvents} awake marker{(night.AwakeEvents == 1 ? "" : "s")}");
+            items.Add(new("sleep", "Overnight", $"{night.Samples} readings", ScoreStatus.Info, (parts.Count > 0 ? string.Join(", ", parts) + ". " : "") + SleepNote));
+        }
+
+        // Journal
+        if (journal is { Words: > 0 })
+        {
+            var detail = new List<string> { journal.WritingMinutes >= 1 ? $"{N(Math.Round(journal.WritingMinutes))} min of writing" : "a short entry" };
+            if (journal is { FeelingBefore: { } b, FeelingAfter: { } a }) detail.Add(a > b ? $"felt calmer after ({b} to {a})" : a < b ? $"felt less calm after ({b} to {a})" : $"calm unchanged ({b})");
+            items.Add(new("journal", "Journal", $"{N(journal.Words)} words", ScoreStatus.Met, string.Join(", ", detail) + ".", 1));
+        }
+        else if (journal is { FeelingBefore: not null } or { FeelingAfter: not null }) items.Add(new("journal", "Journal", "Rated", ScoreStatus.Partial, "You rated how you felt but wrote nothing."));
+        else items.Add(new("journal", "Journal", isToday ? "Not yet" : "Not written", ScoreStatus.Missed, "A few minutes of writing counts towards your timeline."));
+
+        // For information only
+        if (health.RestingHeartRate is { } resting) items.Add(new("resting", "Resting heart rate", $"{N(resting)} bpm", ScoreStatus.Info, "Lower is generally better, but it varies from day to day."));
+        if (health.StressAverage is { } stress) items.Add(new("stress", "Stress", N(stress, "0.#"), ScoreStatus.Info, "Average of the watch's stress readings."));
+        return new DayScore(day.Day, items);
+    }
+}

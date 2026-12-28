@@ -54,6 +54,11 @@ public partial class DashboardView : UserControl
 
     private readonly DashboardState _state = new();
     private int _trendsLoad;
+    private List<DayData> _allDays = [];
+    private TimeZoneInfo _zone = TimeZoneInfo.Local;
+    private DateOnly? _shownDay;
+    private DayData? _shownData;
+    private int _scoreLoad;
 
     /// <summary>
     /// Reads the archive once and builds the timeline, sleep and trends views from it. Their UI choices live in
@@ -69,9 +74,23 @@ public partial class DashboardView : UserControl
         _owner.ShowInCalendar(data);
         var zone = (await MainAppArchive.LoadSettingsAsync()).TimeZone ?? TimeZoneInfo.Local;
         if (load != _trendsLoad) return;
+        _allDays = data; _zone = zone;
+        _ = UpdateScoreAsync(); // sleep needs the neighbouring days, which are only known now
         TimelineHost.Content = new TimelineView(_owner, data, _state, journals);
         SleepHost.Content = new SleepView(data, zone);
         TrendsHost.Content = new TrendsView(_owner, data, _state);
+    }
+
+    /// <summary>Redraws "At a glance" for the day on screen from its readings, the neighbouring days (for the night before) and its journal.</summary>
+    private async Task UpdateScoreAsync()
+    {
+        if (_shownDay is not { } day || _shownData is not { } data) return;
+        var load = ++_scoreLoad;
+        var (_, journal) = await _owner.Archive.LoadJournalAsync(day);
+        var goal = await _owner.Archive.LoadStepsGoalAsync();
+        if (load != _scoreLoad || _shownDay != day) return;
+        var score = DayScorecard.Build(data, _allDays, journal, goal, DateOnly.FromDateTime(DateTime.Today), _zone);
+        ScoreHost.Content = new DayScoreView(score, goal, async newGoal => { await _owner.Archive.SaveStepsGoalAsync(newGoal); await UpdateScoreAsync(); });
     }
 
     private void StartCompanionServer()
@@ -241,7 +260,7 @@ public partial class DashboardView : UserControl
         {
             await FlushJournalAsync();
             _journal = new JournalView(_owner, day);
-            _journal.Saved += () => { _journalTrendsTimer.Stop(); _journalTrendsTimer.Start(); };
+            _journal.Saved += () => { _journalTrendsTimer.Stop(); _journalTrendsTimer.Start(); _ = UpdateScoreAsync(); };
             JournalHost.Content = _journal;
         }
         RefreshTrends();
@@ -252,6 +271,8 @@ public partial class DashboardView : UserControl
         var summary = await _owner.Archive.LoadSummaryAsync(day);
         if (showing != _showing) return;
 
+        _shownDay = day; _shownData = data;
+        await UpdateScoreAsync();
         DayHeading.Text = day.ToLongDateString();
         DayBadges.ItemsSource = data.Activities.Select(a => a.Sport).Distinct()
             .Select(MakeBadge).ToList();

@@ -9,8 +9,8 @@ namespace HealthMonitor.Desktop;
 /// <summary>
 /// Month calendar of the archive — the Avalonia equivalent of the real app's
 /// <c>CalendarNav.tsx</c>: a 7-column grid, days with archived data highlighted, selected day
-/// picked out, month navigation. Activity days show their sport's icon, days with only readings
-/// a dot, and days with a journal entry a pencil (see <see cref="CalendarIcons"/>).
+/// picked out, month navigation. Activity days show their sport's icon, days with steps footprints, days with only
+/// other readings a dot, and days with a journal entry a pencil (see <see cref="CalendarIcons"/>).
 /// </summary>
 public partial class SidebarView : UserControl
 {
@@ -19,6 +19,7 @@ public partial class SidebarView : UserControl
     private readonly MainWindow _owner;
     private DateOnly _month;
     private Dictionary<DateOnly, List<Activity>> _activities = [];
+    private Dictionary<DateOnly, double> _steps = [];
 
     public SidebarView(MainWindow owner)
     {
@@ -34,6 +35,7 @@ public partial class SidebarView : UserControl
 
         AddLegend(CalendarIcons.Make(DayIcon.Cycling, 11, Brush("HmVital")), "activity");
         AddLegend(CalendarIcons.Make(DayIcon.Strength, 11, Brush("HmVital")), "gym");
+        AddLegend(CalendarIcons.Make(DayIcon.Steps, 11, StepsBrush), "steps");
         AddLegend(CalendarIcons.Make(DayIcon.Journal, 11, JournalBrush), "journal");
         AddLegend(MakeDot(Brush("HmSubtle")), "health");
 
@@ -51,10 +53,13 @@ public partial class SidebarView : UserControl
     /// <summary>The activities to draw icons for, passed on whenever the dashboard has read the archive.</summary>
     public void ShowActivities(IEnumerable<DayData> days)
     {
-        _activities = days.Where(d => d.Activities.Count > 0).ToDictionary(d => DateOnly.ParseExact(d.Day, "yyyy-MM-dd"), d => d.Activities);
+        var list = days.ToList();
+        _activities = list.Where(d => d.Activities.Count > 0).ToDictionary(d => DateOnly.ParseExact(d.Day, "yyyy-MM-dd"), d => d.Activities);
+        _steps = list.Select(d => (Day: DateOnly.ParseExact(d.Day, "yyyy-MM-dd"), Steps: DailyHealth.From(d).Steps)).Where(x => x.Steps is > 0).ToDictionary(x => x.Day, x => x.Steps!.Value);
         Draw(); // not Refresh: keep the month being looked at
     }
 
+    private static readonly IBrush StepsBrush = Avalonia.Media.Brush.Parse("#7FC8FF");
     private static readonly IBrush JournalBrush = Avalonia.Media.Brush.Parse("#B79CFF");
     private static IBrush? Brush(string key) => Avalonia.Application.Current!.FindResource(key) as IBrush;
     private static Ellipse MakeDot(IBrush? fill) => new() { Width = 4, Height = 4, Fill = fill, VerticalAlignment = VerticalAlignment.Center };
@@ -76,7 +81,8 @@ public partial class SidebarView : UserControl
             if (activities.Count > 1)
                 icons.Children.Add(new TextBlock { Text = $"{activities.Count}", FontSize = 8, FontWeight = FontWeight.ExtraBold, Foreground = onSelected ?? Brush("HmBorderline"), VerticalAlignment = VerticalAlignment.Center });
         }
-        else if (hasData) icons.Children.Add(MakeDot(onSelected ?? Brush("HmSubtle")));
+        else if (hasData && !_steps.ContainsKey(date)) icons.Children.Add(MakeDot(onSelected ?? Brush("HmSubtle")));
+        if (_steps.ContainsKey(date)) icons.Children.Add(CalendarIcons.Make(DayIcon.Steps, 11, onSelected ?? StepsBrush));
         if (hasJournal) icons.Children.Add(CalendarIcons.Make(DayIcon.Journal, 11, onSelected ?? JournalBrush));
         return new StackPanel
         {
@@ -93,7 +99,8 @@ public partial class SidebarView : UserControl
     private string DescribeDay(DateOnly date, bool hasData, bool hasJournal)
     {
         var parts = _activities.GetValueOrDefault(date) is { } activities ? activities.Select(a => a.Workout is { } w ? w.Title : a.Sport).ToList()
-            : hasData ? ["health data"] : [];
+            : hasData && !_steps.ContainsKey(date) ? ["health data"] : [];
+        if (_steps.TryGetValue(date, out var steps)) parts.Add($"{steps:#,0} steps");
         if (hasJournal) parts.Add("journal entry");
         return $"{date:d MMMM}: {(parts.Count > 0 ? string.Join(", ", parts) : "no data")}";
     }
