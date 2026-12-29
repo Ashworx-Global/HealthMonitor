@@ -117,7 +117,7 @@ The companion app has two tabs. **Training** records gym workouts (exercises and
 
 ![Pairing in settings](images/settings-phone-pairing.png)
 
-**Pairing** uses a one-time six-digit code that expires after five minutes or five wrong guesses, and gives each phone its own private key, so only phones you pair can send anything. The computer announces itself on the local network, so there is usually nothing to type. Over a USB cable the phone can use `127.0.0.1` through `adb reverse`. Syncing the same thing twice is safe: workouts, meals and nights are stored by id. (This screenshot was taken on a copy built from source, so the bundled-phone-app line says development build; a release copy names the phone app it carries.)
+**Pairing** uses a one-time six-digit code that expires after five minutes or five wrong guesses, and gives each phone its own private key, so only phones you pair can send anything. The computer announces itself on the local network, so there is usually nothing to type. Over a USB cable the phone can use `127.0.0.1` through `adb reverse`. Syncing the same thing twice is safe: workouts, meals and nights are stored by id. The screenshot is from a packaged release build, so it names the phone app bundled with it.
 
 ### Quick add and meal combos
 
@@ -135,7 +135,7 @@ A **meal combo** logs every item in a meal with one tap. Type the items separate
 
 Download links, the apt repository for Debian, Ubuntu and Mint, and the zips for Windows, macOS and Linux are in the [README](../README.md#install). Release copies look for a new version on GitHub when they start and every six hours, check the download against its published checksum, replace their own files and restart. Your archive is stored elsewhere and is never touched, and a bad download leaves the working version in place. You can turn automatic installs off and get a banner instead, or check by hand from here. The release also carries the Android app, and the desktop app offers it to paired phones, so no app store is involved.
 
-The screenshot is a copy built from source, which is why it says "development build". A downloaded release shows its version and platform instead, and a copy installed with apt leaves updating to `sudo apt upgrade`.
+The screenshot is from a packaged release build, which shows its version and platform. A copy installed with apt leaves updating to `sudo apt upgrade`.
 
 ## Principles
 
