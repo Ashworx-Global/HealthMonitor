@@ -2,6 +2,8 @@
 
 Cross-platform desktop archive for a connected Forerunner 55 (Windows, macOS, Linux). The app reads the watch, stages original FIT files, converts them into daily JSON, writes a Markdown summary, and copies everything into your archive folder. An optional Google Drive mirror copies the whole archive to your mounted Drive folder or via the official Drive API. An Android companion app lets you log gym workouts and food/drink on your phone and sync them back into the same archive — see [Phone companion](#phone-companion-android) below.
 
+**New to Health Monitor? Take the [feature tour](docs/FEATURES.md)**, with screenshots of every screen, or jump to [Install](#install).
+
 ![HealthMonitor dashboard — calendar, the day's recorded activity and health coverage, and recent-activity comparison](docs/screenshot-dashboard.jpg)
 
 ## Install

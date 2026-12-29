@@ -119,13 +119,13 @@
                             <Border Classes="hm-sunken">
                                 <StackPanel Spacing="8">
                                     <TextBox Name="FoodNameBox" Classes="hm-input" PlaceholderText="Name, for example Rooibos tea" />
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <WrapPanel ItemSpacing="8" LineSpacing="8">
                                         <ToggleButton Name="FoodDrinkToggle" Classes="hm-secondary" Content="Drink" IsChecked="True" />
                                         <TextBox Name="FoodServingBox" Classes="hm-input" Width="120" PlaceholderText="Serving, e.g. Cup" Text="Cup" />
                                         <TextBox Name="FoodMlBox" Classes="hm-input" Width="90" PlaceholderText="ml (drinks)" Text="250" />
                                         <TextBox Name="FoodKcalBox" Classes="hm-input" Width="80" PlaceholderText="kcal" />
                                         <Button Name="FoodAddButton" Classes="hm-vital" Content="Add to quick add" />
-                                    </StackPanel>
+                                    </WrapPanel>
                                     <TextBlock Name="FoodMessage" Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
@@ -141,7 +141,7 @@
                                 </StackPanel>
                             </Border>
                             <TextBlock Classes="hm-subtle" FontSize="11" TextWrapping="Wrap"
-                                       Text="Pairing uses a one-time code and gives each phone its own private key, so only phones you pair can send anything here. The phone sends sleep (read from Garmin Connect through Health Connect), gym workouts and food and drink. They are saved into the matching day in your archive, and the phone can send the same thing twice safely. Updating the phone app wirelessly is not available in this version." />
+                                       Text="Pairing uses a one-time code and gives each phone its own private key, so only phones you pair can send anything here. The phone sends sleep (read from Garmin Connect through Health Connect), gym workouts and food and drink. They are saved into the matching day in your archive, and the phone can send the same thing twice safely. The desktop app also offers paired phones the newest phone app, which they install with one tap." />
                         </StackPanel>
                         </Panel>
                     </ScrollViewer>
