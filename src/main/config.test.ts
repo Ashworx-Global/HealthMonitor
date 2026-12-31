@@ -1,8 +1,8 @@
 import { afterEach, expect, it } from 'vitest'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { defaultAndroidApkPath, loadConfig } from './config'
+import { defaultAndroidApkPath, detectGoogleDriveMounts, loadConfig } from './config'
 
 const dirs: string[] = []
 afterEach(async () => { for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true }) })
@@ -39,6 +39,14 @@ it('loads overrides without accepting a raw API secret in settings', async () =>
   expect(config.archiveRoot).toBe('X:\\Archive')
   expect(config.timeZone).toBe('Africa/Johannesburg')
   expect(JSON.stringify(config)).not.toContain('secret')
+})
+
+it('finds every Google Drive for Mac account under CloudStorage, and no other cloud service', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'garmin-home-')); dirs.push(home)
+  const cloud = join(home, 'Library', 'CloudStorage')
+  const drives = ['a', 'b'].map(name => join(cloud, `GoogleDrive-${name}@example.com`, 'My Drive'))
+  for (const dir of [...drives, join(cloud, 'Dropbox', 'My Drive')]) await mkdir(dir, { recursive: true })
+  expect((await detectGoogleDriveMounts(home)).filter(mount => mount.startsWith(home))).toEqual(drives)
 })
 
 it('accepts googleBackup settings', async () => {

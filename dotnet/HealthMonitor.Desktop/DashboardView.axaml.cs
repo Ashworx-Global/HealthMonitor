@@ -241,8 +241,8 @@ public partial class DashboardView : UserControl
     /// <summary>Import every activity the main HealthMonitor app has archived on this computer.</summary>
     private async void OnImportMainClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await RunImportAsync("Import failed", async progress =>
     {
-        if ((await MainAppArchive.LoadSettingsAsync()).ArchiveRoot is not { } root || !Directory.Exists(root))
-            return "The main HealthMonitor archive was not found. Use Import FIT files instead.";
+        if (MainAppArchive.FindRoot((await MainAppArchive.LoadSettingsAsync()).ArchiveRoot) is not { } root)
+            return "No HealthMonitor archive was found on this computer or in Google Drive (a GarminData folder in My Drive). Use Import FIT files instead.";
         var days = new Progress<(int Done, int Total)>(p => progress.Report($"Importing your archive… {p.Done} of {p.Total} days"));
         var result = await Task.Run(() => MainAppArchive.ImportAsync(root, _owner.Archive, days));
         _owner.RefreshAll();

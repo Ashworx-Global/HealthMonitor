@@ -35,6 +35,9 @@
       "preLaunchTask": "dotnet: build desktop",
       "program": "${workspaceFolder}/dotnet/HealthMonitor.Desktop/bin/Debug/net10.0/HealthMonitor.Desktop.dll",
       "cwd": "${workspaceFolder}/dotnet/HealthMonitor.Desktop",
+      "env": {
+        "DOTNET_ROLL_FORWARD": "Major"
+      },
       "console": "internalConsole"
     }
   ],

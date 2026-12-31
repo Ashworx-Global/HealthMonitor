@@ -4,6 +4,7 @@
 using HealthMonitor.Core;
 
 // `-- insights` runs only the Insights self-checks.
+if (args.Contains("drive")) Environment.Exit(DriveChecks.Run());
 if (args.Contains("insights")) Environment.Exit(InsightChecks.Run());
 // `-- journal` runs only the journal self-checks.
 if (args.Contains("journal")) Environment.Exit(JournalChecks.Run());

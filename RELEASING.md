@@ -15,6 +15,13 @@ Paired phones are then offered the bundled phone app the next time they sync.
 
 The tag must equal `v` plus the contents of `VERSION`; the workflow refuses to run otherwise.
 
+## Try a phone app change without a release
+
+Push a change under `android/` to any branch. The **Android test build** workflow runs the phone app's tests and builds it with the
+release key. Download the zip from the run's page on GitHub (Actions, *Android test build*, Artifacts; kept for 14 days), unzip it and
+open `app-release.apk` on the phone. It installs over the current app and keeps its data, as long as its build number (the number of
+commits) is not lower than the installed one's. Once the workflow is on `main`, **Run workflow** starts it by hand.
+
 ## One-time setup: the phone signing key
 
 Android only installs an update that is signed with the same key as the installed app. Create a key once, keep it safe,

@@ -23,6 +23,10 @@ public static class MainAppArchive
         return new Settings(Text("archiveRoot"), zone, ai is { Endpoint.Length: > 0, Model: not null, KeyRef: not null } ? ai : null);
     }
 
+    /// <summary>The archive to import from: the folder in the main app's settings, else a GarminData folder in Google Drive, else null.</summary>
+    public static string? FindRoot(string? configured, string? home = null) =>
+        Directory.Exists(configured) ? configured : GoogleDrive.FindArchive(home);
+
     /// <summary>Safe to repeat: what is already in <paramref name="target"/> is left alone. Progress reports days done out of the total.</summary>
     public static async Task<Result> ImportAsync(string mainRoot, ArchiveStore target, IProgress<(int Done, int Total)>? progress = null)
     {

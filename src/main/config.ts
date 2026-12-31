@@ -1,4 +1,4 @@
-import { readFile, writeFile, stat } from 'node:fs/promises'
+import { readFile, readdir, writeFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { homedir, userInfo } from 'node:os'
 import type { ArchiveConfig } from '../shared/archive'
@@ -18,8 +18,7 @@ export async function defaultAndroidApkPath(): Promise<string | undefined> {
   return undefined
 }
 
-function googleDriveCandidates(): string[] {
-  const home = homedir()
+function googleDriveCandidates(home: string): string[] {
   if (process.platform === 'win32') {
     const user = userInfo().username
     return [
@@ -54,10 +53,17 @@ function googleDriveCandidates(): string[] {
   return candidates
 }
 
+/** Drive for Mac keeps each signed-in account at ~/Library/CloudStorage/GoogleDrive-<account>/My Drive. */
+async function macCloudStorageMounts(home: string): Promise<string[]> {
+  const root = join(home, 'Library', 'CloudStorage')
+  const names = await readdir(root).catch(() => [] as string[])
+  return names.filter(name => name.startsWith('GoogleDrive-')).sort().map(name => join(root, name, 'My Drive'))
+}
+
 /** Return the Google Drive mount points that currently exist on this machine. */
-export async function detectGoogleDriveMounts(): Promise<string[]> {
+export async function detectGoogleDriveMounts(home = homedir()): Promise<string[]> {
   const seen = new Set<string>()
-  for (const candidate of googleDriveCandidates()) {
+  for (const candidate of [...await macCloudStorageMounts(home), ...googleDriveCandidates(home)]) {
     if (seen.has(candidate)) continue
     if (await stat(candidate).then(s => s.isDirectory()).catch(() => false)) seen.add(candidate)
   }
