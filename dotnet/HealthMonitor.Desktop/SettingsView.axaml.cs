@@ -55,7 +55,7 @@ public partial class SettingsView : UserControl
         AttachedToVisualTree += (_, _) => { updates.Changed += OnUpdateChanged; ShowUpdate(); };
         DetachedFromVisualTree += (_, _) => updates.Changed -= OnUpdateChanged;
 
-        PhoneAppText.Text = BundledApk.Find(AppContext.BaseDirectory) is { } apk
+        PhoneAppText.Text = BundledApk.Find(InstallInfo.SharedFolder(AppContext.BaseDirectory)) is { } apk
             ? $"Phone app bundled with this version: {apk.VersionName} (build {apk.VersionCode}). Paired phones are offered it when they sync, and install it with one tap. Nothing goes through an app store."
             : "This build has no phone app bundled (development build). Release downloads include it, and push it to paired phones.";
 

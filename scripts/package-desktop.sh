@@ -4,7 +4,7 @@
 #
 #   scripts/package-desktop.sh <rid> <output-folder> [companion.apk]
 #
-# rid: linux-x64, linux-arm64, win-x64, win-arm64, osx-x64 or osx-arm64. Run by the release workflow; also fine to run by hand.
+# rid: linux-x64, linux-arm64, win-x64 or win-arm64 (the Mac app is made by package-mac.sh). Run by the release workflow; also fine to run by hand.
 set -euo pipefail
 
 RID="${1:?usage: package-desktop.sh <rid> <output-folder> [companion.apk]}"

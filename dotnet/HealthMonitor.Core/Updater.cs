@@ -40,11 +40,31 @@ public sealed record ReleaseInfo(Version Version, string Tag, string Notes, stri
 /// <summary>What a release package says about itself (release.json, written by the release workflow). Without it, this is a developer build and never updates itself.</summary>
 public sealed record InstallInfo(string Directory, Version Version, string Rid, string Exe, string? Managed = null)
 {
+    /// <summary>Is this the Mac app (HealthMonitor.app)? It is replaced as a whole; other installs are a plain folder of files.</summary>
+    public bool IsAppBundle => IsBundle(Directory);
+
+    private static bool IsBundle(string path) => path.EndsWith(".app", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The Mac app a program folder sits in (X.app for X.app/Contents/Resources/&lt;processor&gt;), or null.</summary>
+    private static string? BundleOf(string programFolder)
+    {
+        var resources = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(programFolder));
+        var contents = Path.GetDirectoryName(resources);
+        return Path.GetFileName(resources) == "Resources" && Path.GetFileName(contents) == "Contents" && Path.GetDirectoryName(contents) is { } app && IsBundle(app) ? app : null;
+    }
+
+    private static string Resources(string app) => Path.Combine(app, "Contents", "Resources");
+
+    /// <summary>Where release.json and the phone app are: beside the program, or in the Mac app's Resources, which both processors' copies share.</summary>
+    public static string SharedFolder(string programFolder) => BundleOf(programFolder) is { } app ? Resources(app) : programFolder;
+
+    /// <summary>Reads release.json for a program folder, or for a Mac app given as its .app folder.</summary>
     public static InstallInfo? Load(string directory)
     {
+        directory = BundleOf(directory) ?? directory;
         try
         {
-            var file = Path.Combine(directory, "release.json");
+            var file = Path.Combine(IsBundle(directory) ? Resources(directory) : directory, "release.json");
             if (!File.Exists(file)) return null;
             using var doc = JsonDocument.Parse(File.ReadAllText(file));
             var r = doc.RootElement;
@@ -111,13 +131,17 @@ public sealed class UpdateService(HttpClient http, string repository = UpdateSer
         if (install is null) return "This is a development build, which does not update itself. Release downloads do.";
         if (install.Managed == "apt") return "Health Monitor was installed with apt, so apt keeps it up to date: run  sudo apt update && sudo apt upgrade";
         if (release is not null && release.PackageFor(install.Rid) is null) return $"The new version has no package for {install.Rid}.";
+        if (install.IsAppBundle && (install.Directory.StartsWith("/Volumes/", StringComparison.Ordinal) || install.Directory.Contains("/AppTranslocation/", StringComparison.Ordinal)))
+            return "Drag Health Monitor into your Applications folder and open it from there. It cannot update itself from where it is now.";
+        // A Mac app is swapped by renaming it, so it is the folder around it that must be writable.
+        var folder = install.IsAppBundle ? Path.GetDirectoryName(install.Directory)! : install.Directory;
         try
         {
-            var probe = Path.Combine(install.Directory, $".write-test-{Guid.NewGuid():N}");
+            var probe = Path.Combine(folder, $".write-test-{Guid.NewGuid():N}");
             File.WriteAllText(probe, "");
             File.Delete(probe);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return $"Health Monitor cannot write to its own folder ({install.Directory}), so it cannot update itself there. Download the new version from the releases page."; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return $"Health Monitor cannot write to its own folder ({folder}), so it cannot update itself there. Download the new version from the releases page."; }
         return null;
     }
 
@@ -164,6 +188,7 @@ public sealed class UpdateService(HttpClient http, string repository = UpdateSer
         var staged = Path.Combine(workFolder, "staged");
         ZipFile.ExtractToDirectory(zip, staged);
         File.Delete(zip);
+        if (install.IsAppBundle) staged = Directory.GetDirectories(staged, "*.app").FirstOrDefault() ?? throw new InvalidDataException("The package does not contain the Mac app.");
         if (!File.Exists(Path.Combine(staged, install.Exe))) throw new InvalidDataException($"The package does not contain {install.Exe}.");
         if (InstallInfo.Load(staged) is not { } inside || inside.Version != release.Version) throw new InvalidDataException("The package is not the version it claims to be.");
         return staged;
@@ -199,6 +224,32 @@ public sealed class UpdateService(HttpClient http, string repository = UpdateSer
           mv "$BACKUP" "$INSTALL"
         fi
         cd "$INSTALL" && nohup "./$EXE" >/dev/null 2>&1 &
+        """;
+
+    public const string MacAppScript = """
+        #!/bin/sh
+        # Waits for Health Monitor to exit, swaps the whole app for the new one and opens it. A signed app must not be changed
+        # file by file, so the new copy is made beside the old one and renamed into place. Puts the old app back if that fails.
+        PID="$1"; STAGED="$2"; INSTALL="$3"; EXE="$4"
+        n=0
+        while kill -0 "$PID" 2>/dev/null; do
+          [ "$n" -ge 240 ] && exit 1
+          sleep 0.5; n=$((n+1))
+        done
+        start() {
+          if [ "$(uname)" = Darwin ]; then
+            # Just after the old copy quits, macOS can briefly refuse to open the app again.
+            i=0; until /usr/bin/open "$INSTALL" || [ "$i" -ge 10 ]; do sleep 1; i=$((i+1)); done
+          else
+            nohup "$INSTALL/$EXE" >/dev/null 2>&1 &
+          fi
+        }
+        NEW="$(dirname "$INSTALL")/.healthmonitor-new.$$"; OLD="$(dirname "$INSTALL")/.healthmonitor-old.$$"
+        if [ -f "$STAGED/$EXE" ] && cp -R "$STAGED" "$NEW" && mv "$INSTALL" "$OLD"; then
+          if mv "$NEW" "$INSTALL"; then rm -rf "$OLD" "$STAGED"; else mv "$OLD" "$INSTALL"; fi
+        fi
+        rm -rf "$NEW"
+        start
         """;
 
     public const string WindowsScript = """
@@ -246,7 +297,7 @@ public sealed class UpdateService(HttpClient http, string repository = UpdateSer
         else
         {
             var script = Path.Combine(folder, "hm-update.sh");
-            File.WriteAllText(script, UnixScript.Replace("\r\n", "\n"), new UTF8Encoding(false));
+            File.WriteAllText(script, (install.IsAppBundle ? MacAppScript : UnixScript).Replace("\r\n", "\n"), new UTF8Encoding(false));
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             var info = new ProcessStartInfo("/bin/sh") { UseShellExecute = false, CreateNoWindow = true };
             foreach (var arg in new[] { "-c", "if command -v setsid >/dev/null 2>&1; then setsid sh \"$0\" \"$@\" >/dev/null 2>&1 & else nohup sh \"$0\" \"$@\" >/dev/null 2>&1 & fi", script, processId.ToString(), stagedFolder, install.Directory, install.Exe }) info.ArgumentList.Add(arg);
@@ -263,6 +314,9 @@ public sealed class UpdatePrefs
     public DateTimeOffset? LastChecked { get; set; }
     /// <summary>A version you chose to skip; it is not offered again, a newer one is.</summary>
     public string? SkippedVersion { get; set; }
+
+    /// <summary>The last version this copy tried to install. If it is still on offer at start-up, the install failed, so it is not tried again unasked.</summary>
+    public string? AttemptedVersion { get; set; }
 
     public static UpdatePrefs Load(string file)
     {

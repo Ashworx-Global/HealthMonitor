@@ -24,18 +24,27 @@ sudo apt update && sudo apt install healthmonitor
 Start it from your application menu or with `healthmonitor`. To update: `sudo apt update && sudo apt upgrade`. For amd64 and arm64.
 To install one file instead: `sudo apt install ./healthmonitor_<version>_amd64.deb` (from the release page).
 
-### Linux, Windows and macOS: zip
+### macOS
 
-1. Download `HealthMonitor-<version>-<platform>.zip` for your system from the release page: `linux-x64`, `linux-arm64`, `win-x64`, `win-arm64`, `osx-x64` (Intel Mac) or `osx-arm64` (Apple silicon).
+1. Download `HealthMonitor-<version>-osx-universal.dmg` from the release page. It is for both Intel and Apple silicon Macs, macOS 12 or later.
+2. Open it and drag **HealthMonitor** onto **Applications**.
+3. Open it from Applications. The app is not signed with an Apple developer certificate, so macOS blocks it the first time: open **System Settings, Privacy & Security**, scroll down and click **Open Anyway**. This is only needed once; updates the app installs itself are not blocked.
+
+Open it from Applications, not from the disk image: it cannot update itself there.
+
+If you have an older `osx-x64` or `osx-arm64` zip copy, install from the disk image once and delete the old folder. Your data is kept; it is stored separately.
+
+### Linux and Windows: zip
+
+1. Download `HealthMonitor-<version>-<platform>.zip` for your system from the release page: `linux-x64`, `linux-arm64`, `win-x64` or `win-arm64`.
 2. Unzip it into a folder **you can write to** (not `C:\Program Files`), for example `~/Apps/HealthMonitor` or `C:\Users\you\HealthMonitor`. The app updates itself by replacing the files in its own folder.
 3. Run `HealthMonitor.Desktop` (`HealthMonitor.Desktop.exe` on Windows).
    - **Windows:** if SmartScreen warns, choose *More info* then *Run anyway*. The app is not code-signed.
-   - **macOS:** run `xattr -dr com.apple.quarantine <folder>` once, then open it. The app is not code-signed.
    - **Linux:** needs `libx11`, `libice6`, `libsm6` and `libfontconfig1`, which a desktop install already has. Make sure the file is executable (`chmod +x HealthMonitor.Desktop`).
 
 ### Updates
 
-Release copies check GitHub when they start and every six hours. A new version is downloaded, checked against its published checksum, swapped in and the app restarts. Your data is stored separately (`~/.local/share/HealthMonitor.Desktop` on Linux) and is never touched. Turn automatic installs off, check by hand, or see the version in **Settings, About and updates**; with automatic installs off, a banner offers the update instead. Copies installed with apt are updated by apt, and a copy run from source never updates itself.
+Release copies check GitHub when they start and every six hours. A new version is downloaded, checked against its published checksum, swapped in and the app restarts. Your data is stored separately (`~/.local/share/HealthMonitor.Desktop` on Linux, `~/Library/Application Support/HealthMonitor.Desktop` on macOS) and is never touched. Turn automatic installs off, check by hand, or see the version in **Settings, About and updates**; with automatic installs off, a banner offers the update instead. Copies installed with apt are updated by apt, and a copy run from source never updates itself.
 
 ### Android companion app
 

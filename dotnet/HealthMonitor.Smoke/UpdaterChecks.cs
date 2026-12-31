@@ -164,6 +164,54 @@ static class UpdaterChecks
                 Eq(File.ReadAllText(Path.Combine(install, "data.txt")), "files of 0.3.0", "a bad package is rolled back, leaving the working version");
             }
 
+            // ---- the Mac app: found from its program folder, and swapped as a whole (the real script, on Linux too) ----
+            if (!OperatingSystem.IsWindows())
+            {
+                const string exe = "Contents/MacOS/run.sh";
+                string App(string at, string version)
+                {
+                    foreach (var f in new[] { "MacOS", "Resources/x64" }) Directory.CreateDirectory(Path.Combine(at, "Contents", f));
+                    File.WriteAllText(Path.Combine(at, exe), $"#!/bin/sh\necho {version} > '{dir}/app-started.txt'\n");
+                    File.SetUnixFileMode(Path.Combine(at, exe), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                    File.WriteAllText(Path.Combine(at, "Contents", "Info.plist"), $"""<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>run.sh</string><key>CFBundleIdentifier</key><string>test.hm{Guid.NewGuid():N}</string><key>CFBundlePackageType</key><string>APPL</string><key>LSUIElement</key><true/></dict></plist>""");
+                    File.WriteAllText(Path.Combine(at, "Contents", "Resources", "release.json"), $"{{\"version\":\"{version}\",\"rid\":\"osx-universal\",\"exe\":\"{exe}\"}}");
+                    return at;
+                }
+                async Task<string> StartedAsync()
+                {
+                    var file = Path.Combine(dir, "app-started.txt");
+                    for (var i = 0; i < 150 && !(File.Exists(file) && new FileInfo(file).Length > 0); i++) await Task.Delay(100);
+                    var text = File.Exists(file) ? File.ReadAllText(file).Trim() : "never"; File.Delete(file); return text;
+                }
+                var apps = Path.Combine(dir, "Applications");
+                var app = App(Path.Combine(apps, "My Health.app"), "0.2.0");   // renamed, and with a space
+                File.WriteAllText(Path.Combine(app, "Contents", "Resources", "gone-in-new.txt"), "old");
+                var program = Path.Combine(app, "Contents", "Resources", "x64") + Path.DirectorySeparatorChar;
+                var mac = InstallInfo.Load(program)!;
+                Eq(mac.Directory, app, "the Mac app is found from its program folder");
+                Eq(InstallInfo.SharedFolder(program), Path.Combine(app, "Contents", "Resources"), "and its shared files");
+                Eq(InstallInfo.SharedFolder(install), install, "other installs keep shared files beside the program");
+                Eq(UpdateService.CannotApply(mac), null, "a Mac app in a writable folder can update");
+                Ok(UpdateService.CannotApply(mac with { Directory = "/Volumes/Health Monitor/HealthMonitor.app" })?.Contains("Applications") == true, "run from the disk image, it says to drag it to Applications");
+
+                App(Path.Combine(dir, "pack", "HealthMonitor.app"), "0.3.0");
+                ZipFile.CreateFromDirectory(Path.Combine(dir, "pack"), Path.Combine(dir, "mac.zip"));
+                var macZip = File.ReadAllBytes(Path.Combine(dir, "mac.zip"));
+                assets["/dl/mac.zip"] = macZip;
+                assets["/mac-sums"] = Encoding.UTF8.GetBytes($"{Sha(macZip)}  HealthMonitor-0.3.0-osx-universal.zip\n");
+                var macRelease = new ReleaseInfo(new Version(0, 3, 0), "v0.3.0", "", "", null, [new("HealthMonitor-0.3.0-osx-universal.zip", $"http://127.0.0.1:{port}/dl/mac.zip", macZip.Length), new("SHA256SUMS.txt", $"http://127.0.0.1:{port}/mac-sums", 1)]);
+                var macStaged = await service.DownloadAsync(macRelease, mac, Path.Combine(dir, "work5"));
+                UpdateService.LaunchSwap(mac, macStaged, int.MaxValue);
+                Eq(await StartedAsync(), "0.3.0", "the new Mac app is opened after the swap");
+                Eq(InstallInfo.Load(app)!.Version, new Version(0, 3, 0), "under the name it had");
+                Ok(!File.Exists(Path.Combine(app, "Contents", "Resources", "gone-in-new.txt")), "nothing of the old app is mixed into the new one");
+                Eq(Directory.GetFileSystemEntries(apps).Length, 1, "no leftovers beside it");
+
+                var empty = Path.Combine(dir, "work6", "HealthMonitor.app"); Directory.CreateDirectory(empty);
+                UpdateService.LaunchSwap(mac, empty, int.MaxValue);
+                Eq(await StartedAsync(), "0.3.0", "a bad package leaves the working app, which is opened again");
+            }
+
             // ---- the phone app bundled for paired phones ----
             var apkDir = Path.Combine(dir, "bundle", "companion"); Directory.CreateDirectory(apkDir);
             Eq(BundledApk.Find(Path.Combine(dir, "bundle")), null, "no phone app bundled means nothing is offered");

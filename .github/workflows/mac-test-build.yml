@@ -1,0 +1,40 @@
+# Builds the Mac app and checks that it updates itself, on Apple silicon, without publishing a release.
+# Download the disk image from the run's page, under Artifacts. Its phone app is left out.
+name: Mac test build
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'scripts/*-mac*.sh'
+      - 'dotnet/HealthMonitor.Core/Updater.cs'
+      - 'dotnet/HealthMonitor.Desktop/UpdateManager.cs'
+      - 'dotnet/HealthMonitor.Desktop/Program.cs'
+      - '.github/workflows/mac-test-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Package
+        run: scripts/package-mac.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HealthMonitor-mac-test-${{ github.run_number }}
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+      - name: Update check, installed in Applications
+        run: scripts/test-mac-update.sh /Applications

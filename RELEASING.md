@@ -6,8 +6,8 @@ One version number, in the `VERSION` file. The desktop app, the phone app and th
 
 1. Change `VERSION` (for example `0.3.0`) and commit it.
 2. Tag and push: `git tag v0.3.0 && git push origin main v0.3.0`.
-3. The **Release** workflow runs the checks, builds the phone app, builds the desktop app for Linux, Windows and macOS
-   (x64 and arm64), bundles the phone app into each, and publishes a GitHub release with `SHA256SUMS.txt`.
+3. The **Release** workflow runs the checks, builds the phone app, builds the desktop app for Linux and Windows
+   (x64 and arm64) and macOS (one app for both), bundles the phone app into each, and publishes a GitHub release with `SHA256SUMS.txt`.
 
 Running desktop apps look for a newer release at start-up and every six hours, download their own platform's package,
 verify it against `SHA256SUMS.txt`, replace their files and restart. Their data (the archive) lives elsewhere and is never touched.
@@ -21,6 +21,15 @@ Push a change under `android/` to any branch. The **Android test build** workflo
 release key. Download the zip from the run's page on GitHub (Actions, *Android test build*, Artifacts; kept for 14 days), unzip it and
 open `app-release.apk` on the phone. It installs over the current app and keeps its data, as long as its build number (the number of
 commits) is not lower than the installed one's. Once the workflow is on `main`, **Run workflow** starts it by hand.
+
+## The Mac app
+
+`scripts/package-mac.sh <output-folder>` (on a Mac) makes two files: `HealthMonitor-<version>-osx-universal.dmg`, which people install
+from, and `HealthMonitor-<version>-osx-universal.zip`, which installed copies download to update themselves. A release needs both.
+
+`scripts/test-mac-update.sh` installs an old copy, lets it update itself from a local test server and checks the result, without using
+your own data. The **Mac test build** workflow runs it on Apple silicon when the packaging or updater changes, and keeps a disk image
+to try for 14 days. Releases do not run it, so check that workflow passed before tagging.
 
 ## One-time setup: the phone signing key
 
@@ -59,6 +68,8 @@ GitHub Pages must be set to serve the `gh-pages` branch (Settings, Pages).
 ## Notes
 
 - Builds are not code-signed for Windows or macOS. Updates the app downloads itself are not flagged by either system, but a
-  zip downloaded through a browser may show a SmartScreen or Gatekeeper warning the first time.
+  copy downloaded through a browser is warned about or blocked the first time.
+- The Mac app is signed "ad hoc", which Apple silicon requires but Gatekeeper does not trust. With an Apple Developer ID, set
+  `MACOS_SIGN_IDENTITY` for `package-mac.sh`; notarisation (and the hardened runtime it needs) is not set up.
 - A copy run from source (no `release.json` beside it) never updates itself.
 - The app needs write access to its own folder to update. Install it somewhere your user can write (not `C:\Program Files`).

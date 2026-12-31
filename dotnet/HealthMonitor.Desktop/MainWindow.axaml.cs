@@ -30,7 +30,7 @@ public partial class MainWindow : Window
         Companion = new CompanionServer(Archive);
         PhoneSync.Register(Companion, Archive);
         // The phone app bundled with this install is offered to paired phones when they sync.
-        Companion.ApkProvider = () => BundledApk.Find(AppContext.BaseDirectory);
+        Companion.ApkProvider = () => BundledApk.Find(InstallInfo.SharedFolder(AppContext.BaseDirectory));
         // Update settings sit beside the archive, not in it, so they are not mirrored to cloud storage.
         Updates = new UpdateManager(Path.Combine(Path.GetDirectoryName(archiveRoot)!, "update-settings.json"));
 
