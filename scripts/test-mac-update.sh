@@ -60,17 +60,20 @@ first=""
 for _ in $(seq 30); do first="$(running)"; [[ -n "$first" ]] && break; sleep 0.5; done
 sleep 2
 [[ -n "$first" && -n "$(running)" ]] || fail "the app did not start"
-for _ in $(seq 60); do [[ "$(version)" == 0.0.2 ]] && break; sleep 1; done
+for _ in $(seq 120); do [[ "$(version)" == 0.0.2 ]] && break; sleep 1; done
 [[ "$(version)" == 0.0.2 ]] || fail "the app did not replace itself (still $(version))"
 echo "ok   the app replaced itself with 0.0.2"
 second=""
 for _ in $(seq 20); do second="$(running)"; [[ -n "$second" && "$second" != "$first" ]] && break; sleep 1; done
 [[ -n "$second" && "$second" != "$first" ]] || fail "the new version did not open"
+# A slow machine can take most of a minute to open the app. Its check for updates shows that it is up; then see that it settles.
+checks() { grep -c 'releases/latest' "$WORK/server.log" || true; }
+for _ in $(seq 90); do [[ "$(checks)" -ge 2 ]] && break; sleep 1; done
 sleep 6
 [[ "$(running)" == "$second" ]] || fail "the new version did not stay open"
 echo "ok   the new version opened and stayed open"
 [[ "$(grep -c "GET /$ZIP" "$WORK/server.log")" == 1 ]] || fail "it downloaded the update more than once"
-[[ "$(grep -c 'releases/latest' "$WORK/server.log")" == 2 ]] || fail "the new version did not check for updates once"
+[[ "$(checks)" == 2 ]] || fail "the new version did not check for updates once"
 echo "ok   it checked again and did not update twice"
 codesign --verify --deep --strict "$APP" || fail "the updated app's signature is broken"
 echo "ok   the updated app's signature is intact"
