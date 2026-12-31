@@ -15,7 +15,12 @@ public sealed class UpdateManager
     public enum Phase { Idle, Checking, UpToDate, Available, Downloading, Restarting, Failed }
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(10) };
+#if UPDATE_TEST
+    // Only in builds made by scripts/test-mac-update.sh: look for releases on a local test server.
+    private readonly UpdateService _service = new(Http, apiBase: Environment.GetEnvironmentVariable("HM_UPDATE_API")!);
+#else
     private readonly UpdateService _service = new(Http);
+#endif
     private readonly string _prefsFile;
     private readonly string _workFolder = Path.Combine(Path.GetTempPath(), "healthmonitor-update");
     private DispatcherTimer? _timer;
@@ -91,6 +96,7 @@ public sealed class UpdateManager
             Set(Phase.Downloading, $"Downloading {AppVersion.Display(release.Version)}…");
             var progress = new Progress<double>(p => { Progress = p; Dispatcher.UIThread.Post(() => Changed?.Invoke()); });
             var staged = await _service.DownloadAsync(release, install, _workFolder, progress);
+            Prefs.AttemptedVersion = AppVersion.Display(release.Version); SavePrefs();
             Set(Phase.Restarting, $"Installing {AppVersion.Display(release.Version)} and restarting…");
             UpdateService.LaunchSwap(install, staged, Environment.ProcessId);
             await Task.Delay(400);
@@ -106,7 +112,10 @@ public sealed class UpdateManager
     public async Task StartupAsync()
     {
         await CheckAsync(userInitiated: false);
-        if (State == Phase.Available && Prefs.AutoInstall && CannotInstall is null) await InstallAsync();
+        if (State != Phase.Available || !Prefs.AutoInstall || CannotInstall is not null) return;
+        // Trying again by itself could download and restart for ever.
+        if (Release is { } r && Prefs.AttemptedVersion == AppVersion.Display(r.Version)) Set(Phase.Available, $"Version {AppVersion.Display(r.Version)} is available, but did not install last time.");
+        else await InstallAsync();
     }
 
     public void Skip()
