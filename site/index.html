@@ -1,0 +1,70 @@
+<div class="hero wrap">
+<h1>Your watch’s data, in a folder you own</h1>
+<div>
+<div class="intro">{{INTRO}}</div>
+<p class="actions"><a class="button" id="download" href="#downloads">Download</a> <a class="quiet" href="features.html">Take the tour</a></p>
+<p class="release">Version {{VERSION}}, {{DATE}}. Free, for Windows, macOS, Linux and Android.</p>
+</div>
+</div>
+
+<figure class="day" aria-labelledby="day-title">
+<div class="wrap">
+<figcaption id="day-title">One day, as Health Monitor sees it <span>Example data</span></figcaption>
+<div class="trace">
+<svg viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true"><path d="{{TRACE}}"/></svg>
+<span class="mark" style="left:9%;top:58%">Asleep, <b>7 h 20 min</b></span>
+<span class="mark" style="left:31.5%;top:6%">Ride, <b>17 km</b></span>
+<span class="mark wide" style="left:51%;top:32%">Lunch, <b>460 kcal</b></span>
+<span class="mark wide" style="left:83%;top:42%">Journal, <b>43 words</b></span>
+</div>
+<div class="stages" aria-hidden="true"><i style="width:6%"></i><i class="deep" style="width:4%"></i><i style="width:4%"></i><i class="rem" style="width:2.5%"></i><i style="width:3.5%"></i><i class="rem" style="width:4%"></i></div>
+<div class="hours" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<dl class="folder">
+<div class="root"><dt>2026/12/30/</dt><dd>The same day on your disk</dd></div>
+<div><dt>raw/</dt><dd>The watch’s original files, never changed</dd></div>
+<div><dt>data/day.json</dt><dd>Every reading, activity, meal and night</dd></div>
+<div><dt>summary.md</dt><dd>The day in words, with room for your own</dd></div>
+<div><dt>journal.md</dt><dd>What you wrote</dd></div>
+</dl>
+</div>
+</figure>
+
+<section class="wrap screen">
+<h2>Everything about a day in one place</h2>
+<p>Pick a day in the calendar to see its goals, sleep, activities and journal. A missing reading is shown as missing, never as zero.</p>
+<a href="features.html"><picture><source media="(prefers-color-scheme: light)" srcset="images/dashboard-light.png">{{image dashboard.png "The Health Monitor window: a calendar on the left and a day's scorecard on the right"}}</picture></a>
+</section>
+
+<section class="wrap pair">
+<div><h2>See where a ride got hard</h2>
+<p>Routes are coloured by heart rate, and stretches that stand out from the rest of the ride are marked. It is worked out on your computer.</p>
+<p><a href="features.html#route-maps">Route maps</a></p></div>
+{{image route-map.png "A route coloured by heart rate, with four stretches marked"}}
+</section>
+
+<section class="wrap pair flip">
+<div><h2>Notice patterns over months</h2>
+<p>Activity, heart rate, stress, steps and journaling share one time axis, with dots on the days worth a second look.</p>
+<p><a href="features.html#health-timeline">Health timeline</a></p></div>
+<div class="crop">{{image health-timeline.png "The health timeline with several readings on one time axis"}}</div>
+</section>
+
+<section class="wrap pair">
+<div><h2>Log the gym and lunch from your phone</h2>
+<p>The Android app records sets, food and drink, and passes on your sleep. It talks straight to your computer over your own network, with no account.</p>
+<p><a href="phone.html">The phone app</a></p></div>
+<div class="crop">{{image phone-app.png "The phone app's training and food screens"}}</div>
+</section>
+
+<section class="private"><div class="wrap">
+<h2>What leaves your computer</h2>
+<p>Your archive stays on your disk. This is the full list of what can go elsewhere, and when.</p>
+{{PRIVACY}}
+</div></section>
+
+<section class="wrap downloads" id="downloads">
+<h2>Download version {{VERSION}}</h2>
+<p>Installed copies keep themselves up to date. On Debian, Ubuntu and Mint you can also <a href="install.html#linux-apt-debian-ubuntu-linux-mint">install with apt</a>.</p>
+<ul>{{DOWNLOADS}}</ul>
+<p>The app is not signed with an Apple or Microsoft certificate, so your computer warns you the first time. <a href="install.html">How to install it</a></p>
+</section>

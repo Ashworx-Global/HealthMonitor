@@ -143,7 +143,7 @@ jobs:
           tag="v${{ needs.check.outputs.version }}"
           gh release create "$tag" release/* --title "Health Monitor ${{ needs.check.outputs.version }}" --generate-notes --verify-tag
 
-  # Publishes the apt repository (GitHub Pages, branch gh-pages): sudo apt install healthmonitor
+  # Publishes the apt repository and the website, which share one address (GitHub Pages, branch gh-pages).
   apt:
     needs: [check, publish]
     runs-on: ubuntu-24.04
@@ -158,13 +158,16 @@ jobs:
           if [ -z "$APT_GPG_PRIVATE_KEY" ]; then echo "::error::APT_GPG_PRIVATE_KEY is not set. See RELEASING.md."; exit 1; fi
           echo "$APT_GPG_PRIVATE_KEY" | base64 -d | gpg --batch --import
           mkdir debs; cp parts/desktop-linux-*/*.deb debs/
-          GPG_KEY_ID="Health Monitor Releases" scripts/build-apt-repo.sh debs site
-      - name: Publish to GitHub Pages
+          GPG_KEY_ID="Health Monitor Releases" scripts/build-apt-repo.sh debs apt-repo
+      - name: Build the website
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd site
-          git init -q -b gh-pages
-          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
-          git add -A; git commit -q -m "apt repository for v${{ needs.check.outputs.version }}"
-          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" gh-pages
+          pip install -q --break-system-packages -r site/requirements.txt
+          gh api "repos/${{ github.repository }}/releases?per_page=100" > releases.json
+          python3 site/build.py releases.json website
+      - name: Publish to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: website and apt repository for v${{ needs.check.outputs.version }}
+        run: scripts/publish-pages.sh "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" website apt-repo

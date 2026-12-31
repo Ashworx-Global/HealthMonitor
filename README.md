@@ -2,6 +2,8 @@
 
 A desktop archive for a Garmin Forerunner 55, on Windows, macOS and Linux. It reads the watch, keeps the original FIT files, turns them into one JSON file and one Markdown summary per day, and shows them as a calendar, a daily scorecard, maps and trends. Everything stays in a folder on your computer, with an optional backup to Google Drive. An Android companion app logs gym workouts, food and drink on your phone and adds them to the same archive.
 
+**[Visit the website](https://ashworx-global.github.io/HealthMonitor/)** for downloads and these guides:
+
 | Guide | What is in it |
 |---|---|
 | [Feature tour](docs/FEATURES.md) | Every part of the app, with pictures. Start here if you are new |
