@@ -42,7 +42,7 @@ public partial class DashboardView : UserControl
         MapTabButton.Click += (_, _) => SelectTab(2);
 
         _journalTrendsTimer.Tick += (_, _) => { _journalTrendsTimer.Stop(); RefreshTrends(); };
-        MedicalHost.Content = new MedicalRecordsView(_owner);
+        MedicalHost.Content = new MedicalRecordsView(_owner.Archive);
         StartCompanionServer();
         _owner.Updates.Changed += ShowUpdateBanner;
         ShowUpdateBanner();

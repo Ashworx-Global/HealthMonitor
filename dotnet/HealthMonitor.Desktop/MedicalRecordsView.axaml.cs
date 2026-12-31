@@ -10,13 +10,13 @@ namespace HealthMonitor.Desktop;
 /// </summary>
 public partial class MedicalRecordsView : UserControl
 {
-    private readonly MainWindow _owner;
+    private readonly ArchiveStore _archive;
     private bool _busy;
 
-    public MedicalRecordsView(MainWindow owner)
+    public MedicalRecordsView(ArchiveStore archive)
     {
         InitializeComponent();
-        _owner = owner;
+        _archive = archive;
         UploadButton.Click += OnUploadClicked;
         _ = RefreshAsync();
     }
@@ -43,7 +43,7 @@ public partial class MedicalRecordsView : UserControl
         ErrorBanner.IsVisible = false;
         try
         {
-            await _owner.Archive.ImportMedicalReportAsync(path);
+            await _archive.ImportMedicalReportAsync(path);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -56,7 +56,7 @@ public partial class MedicalRecordsView : UserControl
 
     private async System.Threading.Tasks.Task RefreshAsync()
     {
-        var reports = await _owner.Archive.ListMedicalReportsAsync();
+        var reports = await _archive.ListMedicalReportsAsync();
         ReportsList.ItemsSource = reports.Select(MakeReportRow).ToList();
         EmptyBorder.IsVisible = reports.Count == 0;
     }
@@ -69,6 +69,7 @@ public partial class MedicalRecordsView : UserControl
         _ => status.ToString(),
     };
 
+    // The reports are usually read before this view is in the window, when FindResource finds nothing, so use Palette directly.
     private Border MakeReportRow(MedicalReport report)
     {
         var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
@@ -76,10 +77,10 @@ public partial class MedicalRecordsView : UserControl
         {
             Children =
             {
-                new TextBlock { Text = report.OriginalName, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = this.FindResource("HmText") as IBrush },
+                new TextBlock { Text = report.OriginalName, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Palette.Text },
                 new TextBlock
                 {
-                    FontSize = 11, Foreground = this.FindResource("HmMuted") as IBrush, Margin = new Avalonia.Thickness(0, 2, 0, 0),
+                    FontSize = 11, Foreground = Palette.Muted, Margin = new Avalonia.Thickness(0, 2, 0, 0),
                     Text = $"Uploaded {report.UploadedAt.LocalDateTime:d}" + (report.ReportDate is { } rd ? $" · dated {rd:yyyy-MM-dd}" : ""),
                 },
             },
@@ -90,12 +91,12 @@ public partial class MedicalRecordsView : UserControl
         actions.Children.Add(new Border
         {
             Classes = { "hm-pill", "muted" },
-            Child = new TextBlock { Text = ParseLabel(report.Parse), FontSize = 11, Foreground = this.FindResource(report.Parse == MedicalParseStatus.Ok ? "HmText2" : "HmOutOfRange") as IBrush },
+            Child = new TextBlock { Text = ParseLabel(report.Parse), FontSize = 11, Foreground = report.Parse == MedicalParseStatus.Ok ? Palette.Text2 : Palette.OutOfRange },
         });
         var removeButton = new Button { Classes = { "hm-secondary" }, Content = "Remove", FontSize = 12 };
         removeButton.Click += async (_, _) =>
         {
-            await _owner.Archive.RemoveMedicalReportAsync(report.Id);
+            await _archive.RemoveMedicalReportAsync(report.Id);
             await RefreshAsync();
         };
         actions.Children.Add(removeButton);
@@ -119,14 +120,21 @@ public partial class MedicalRecordsView : UserControl
         };
     }
 
+    private static string WithUnit(MedicalDataPoint p) => p.Unit switch
+    {
+        null or "" => $"{p.Value}",
+        "%" => $"{p.Value}%",
+        var unit => $"{p.Value} {unit}",
+    };
+
     private Grid MakeDataPointsTable(List<MedicalDataPoint> points)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions(string.Join(",", Enumerable.Repeat("Auto", points.Count))) };
         for (var row = 0; row < points.Count; row++)
         {
             var p = points[row];
-            var name = new TextBlock { Text = p.Metric, FontSize = 12, Foreground = this.FindResource("HmText2") as IBrush, Margin = new Avalonia.Thickness(0, 0, 10, 4) };
-            var value = new TextBlock { Text = $"{p.Value}{p.Unit ?? ""}", FontSize = 12, FontWeight = FontWeight.Medium, Foreground = this.FindResource("HmText") as IBrush, Margin = new Avalonia.Thickness(0, 0, 0, 4) };
+            var name = new TextBlock { Text = p.Metric, FontSize = 12, Foreground = Palette.Text2, Margin = new Avalonia.Thickness(0, 0, 10, 4) };
+            var value = new TextBlock { Text = WithUnit(p), FontSize = 12, FontWeight = FontWeight.Medium, Foreground = Palette.Text, Margin = new Avalonia.Thickness(0, 0, 0, 4) };
             Grid.SetColumn(name, 0); Grid.SetRow(name, row);
             Grid.SetColumn(value, 1); Grid.SetRow(value, row);
             grid.Children.Add(name); grid.Children.Add(value);
