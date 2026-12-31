@@ -2,28 +2,14 @@ using System.Text.Json;
 
 namespace HealthMonitor.Core;
 
-/// <summary>Copies activities, gym workouts, health readings and day summaries out of the main (Electron) app's archive. That archive is only ever read.</summary>
+/// <summary>Copies activities, gym workouts, health readings and day summaries out of the archive of the earlier version of this app, which was made with Electron. That archive is only ever read.</summary>
 public static class MainAppArchive
 {
     public sealed record Result(int Imported, int AlreadyHere, int Readings, List<string> Problems, DateOnly? Latest);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    /// <summary>What the main app's settings say. Every value is null when that app has not been set up here.</summary>
-    public sealed record Settings(string? ArchiveRoot, TimeZoneInfo? TimeZone, AiSettings? Ai);
-
-    public static async Task<Settings> LoadSettingsAsync()
-    {
-        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "garmin-data", "settings.json");
-        if (!File.Exists(file)) return new Settings(null, null, null);
-        using var json = JsonDocument.Parse(await File.ReadAllTextAsync(file));
-        string? Text(string name) => json.RootElement.TryGetProperty(name, out var value) ? value.GetString() : null;
-        var zone = Text("timeZone") is { } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found) ? found : null;
-        var ai = json.RootElement.TryGetProperty("ai", out var item) ? item.Deserialize<AiSettings>(JsonOptions) : null;
-        return new Settings(Text("archiveRoot"), zone, ai is { Endpoint.Length: > 0, Model: not null, KeyRef: not null } ? ai : null);
-    }
-
-    /// <summary>The archive to import from: the folder in the main app's settings, else a GarminData folder in Google Drive, else null.</summary>
+    /// <summary>The archive to import from: the folder in that version's settings, else a GarminData folder in Google Drive, else null.</summary>
     public static string? FindRoot(string? configured, string? home = null) =>
         Directory.Exists(configured) ? configured : GoogleDrive.FindArchive(home);
 
@@ -65,7 +51,7 @@ public static class MainAppArchive
         {
             var main = item.Deserialize<Activity>(JsonOptions)!;
             main.Workout ??= CompanionWorkout(item);
-            if (data.Activities.Find(a => a.Id == main.Id) is { } existing)
+            if ((data.Activities.Find(a => a.Id == main.Id) ?? data.Activities.Find(a => a.Workout is { } w && w.WorkoutId == main.Workout?.WorkoutId)) is { } existing)
             {
                 known++;
                 if (existing.Workout is null && main.Workout is not null) { existing.Workout = main.Workout; changed = true; }
@@ -109,7 +95,7 @@ public static class MainAppArchive
         static (string, DateTimeOffset, double, string?) Key(HealthMetric h) => (h.Kind, h.Timestamp, h.Value, h.SourceHash);
     }
 
-    /// <summary>Sets logged in the phone companion, which the main app stores under "strength" with its own field names.</summary>
+    /// <summary>Sets logged in the phone companion, which that version stores under "strength" with its own field names.</summary>
     private static StrengthWorkout? CompanionWorkout(JsonElement activity)
     {
         if (!activity.TryGetProperty("strength", out var strength)) return null;

@@ -22,7 +22,7 @@ static class DriveChecks
 
             var archive = Path.Combine(Drive("b@example.com"), "GarminData");
             Check("the account that holds the archive is chosen", GoogleDrive.FindArchive(home) == archive);
-            Check("the folder in the main app's settings wins", MainAppArchive.FindRoot(cloud, home) == cloud);
+            Check("the folder in the earlier version's settings wins", MainAppArchive.FindRoot(cloud, home) == cloud);
             Check("a settings folder that is missing falls back to Drive", MainAppArchive.FindRoot(Path.Combine(home, "gone"), home) == archive);
             Check("no settings falls back to Drive", MainAppArchive.FindRoot(null, home) == archive);
         }

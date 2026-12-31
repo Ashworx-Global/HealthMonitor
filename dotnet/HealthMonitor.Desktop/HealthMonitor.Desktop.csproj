@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="..\..\build\icon.png" Link="icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\HealthMonitor.Core\HealthMonitor.Core.csproj" />
   </ItemGroup>
 </Project>

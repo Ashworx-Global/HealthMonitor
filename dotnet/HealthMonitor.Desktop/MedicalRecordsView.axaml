@@ -12,7 +12,7 @@
             </Grid>
 
             <TextBlock Classes="hm-subtle" TextWrapping="Wrap" Margin="0,0,0,14"
-                       Text="PDF, text or Markdown reports are copied into your archive and parsed on this computer only — nothing is sent anywhere. PDFs with a real text layer are parsed automatically; a scanned or photographed report with no text layer is still stored, but comes back as &quot;no extractable text&quot; (same honest fallback the real app uses)." />
+                       Text="PDF, text or Markdown reports are copied into your archive and read on this computer. A scanned or photographed report is stored, but its values cannot be read. Nothing is sent anywhere, unless you ask AI for a monthly summary: that sends the values found in up to five related reports." />
 
             <Border Name="ErrorBanner" Classes="hm-pill" Background="{StaticResource HmOutOfRangeBg}" IsVisible="False" Margin="0,0,0,14" HorizontalAlignment="Left">
                 <TextBlock Name="ErrorText" Foreground="{StaticResource HmOutOfRange}" />

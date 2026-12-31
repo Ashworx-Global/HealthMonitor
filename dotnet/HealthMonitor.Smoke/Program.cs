@@ -1,8 +1,10 @@
-﻿// End-to-end smoke test for the PoC: synthesize a minimal FIT file (so this runs without a real
+﻿// End-to-end smoke test: synthesize a minimal FIT file (so this runs without a real
 // Garmin device), decode it, import a companion-app entry over HTTP, then prove the
 // import -> day-list -> day-detail flow by reading back what the archive store sees.
 using HealthMonitor.Core;
 
+// `-- features` checks settings, AI, backup, Hevy, Claude, USB install, login start and rebuilding.
+if (args.Contains("features")) Environment.Exit(await FeatureChecks.RunAsync());
 // `-- insights` runs only the Insights self-checks.
 if (args.Contains("drive")) Environment.Exit(DriveChecks.Run());
 if (args.Contains("insights")) Environment.Exit(InsightChecks.Run());

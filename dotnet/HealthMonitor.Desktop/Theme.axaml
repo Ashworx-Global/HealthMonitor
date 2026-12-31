@@ -1,32 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!--
-    Color tokens lifted from the real Electron app's src/renderer/theme.css (dark palette only —
-    this PoC doesn't implement the light/system theme switcher yet). Keeping the same names
-    (minus the hm- prefix, PascalCased) makes it easy to cross-reference against styles.css.
-  -->
-  <SolidColorBrush x:Key="HmGround">#0B1416</SolidColorBrush>
-  <SolidColorBrush x:Key="HmSurface">#111E21</SolidColorBrush>
-  <SolidColorBrush x:Key="HmRaised">#172729</SolidColorBrush>
-  <SolidColorBrush x:Key="HmSunken">#081012</SolidColorBrush>
-  <SolidColorBrush x:Key="HmHover">#1D3134</SolidColorBrush>
-  <SolidColorBrush x:Key="HmLine">#24383A</SolidColorBrush>
-  <SolidColorBrush x:Key="HmLineStrong">#2C4447</SolidColorBrush>
-  <SolidColorBrush x:Key="HmText">#E8F0EE</SolidColorBrush>
-  <SolidColorBrush x:Key="HmText2">#C9D6D3</SolidColorBrush>
-  <SolidColorBrush x:Key="HmMuted">#9DB1AE</SolidColorBrush>
-  <SolidColorBrush x:Key="HmSubtle">#7F9592</SolidColorBrush>
-  <SolidColorBrush x:Key="HmVital">#5ED3B5</SolidColorBrush>
-  <SolidColorBrush x:Key="HmVitalHover">#8FE6CF</SolidColorBrush>
-  <SolidColorBrush x:Key="HmOnVital">#06201A</SolidColorBrush>
-  <SolidColorBrush x:Key="HmVitalSoft">#12322C</SolidColorBrush>
-  <SolidColorBrush x:Key="HmVitalText">#A6E9D6</SolidColorBrush>
-  <SolidColorBrush x:Key="HmBorderline">#F2B861</SolidColorBrush>
-  <SolidColorBrush x:Key="HmOutOfRange">#FF8A73</SolidColorBrush>
-  <SolidColorBrush x:Key="HmOutOfRangeBg">#3D1F1A</SolidColorBrush>
-
-  <!-- font-display is 'Manrope', font-ui is 'Inter' in the real app; neither is bundled for
-       Avalonia yet (see README), so this PoC falls back to the platform default sans-serif. -->
+  <!-- The colour brushes (HmGround, HmText, HmVital and so on) are made in Palette.cs, which recolours them when the theme changes. -->
   <FontFamily x:Key="FontDisplay">Sans Serif</FontFamily>
   <FontFamily x:Key="FontUi">Sans Serif</FontFamily>
   <FontFamily x:Key="FontData">Monospace</FontFamily>

@@ -17,7 +17,7 @@ public sealed class Activity
     public List<TrackPoint>? Track { get; init; }
     /// <summary>'hevy' for a workout logged only in Hevy; null for watch-recorded activities.</summary>
     public string? Source { get; init; }
-    /// <summary>Sets and reps from Hevy, attached to this activity — from a real Hevy API import (<see cref="HevyImporter"/>) or, for offline demo purposes, the synthetic sample-data generator.</summary>
+    /// <summary>Sets and reps from Hevy, attached to this activity — from a real Hevy API import (<see cref="HevySync"/>) or, for offline demo purposes, the synthetic sample-data generator.</summary>
     public StrengthWorkout? Workout { get; set; }
 }
 
@@ -41,12 +41,16 @@ public sealed class StrengthExercise
     public List<StrengthSet> Sets { get; init; } = [];
 }
 
-/// <summary>A gym workout logged in Hevy, normalized from the API or a CSV export (equivalent of the TS app's StrengthWorkout).</summary>
+/// <summary>A gym workout logged in Hevy, normalized from the API or a CSV export.</summary>
 public sealed class StrengthWorkout
 {
     public required string WorkoutId { get; init; }
     public required string Title { get; init; }
     public string? Description { get; init; }
+    /// <summary>"api" or "csv" for a workout from Hevy; null for one logged on the phone.</summary>
+    public string? Origin { get; init; }
+    public DateTimeOffset? StartedAt { get; init; }
+    public DateTimeOffset? EndedAt { get; init; }
     public List<StrengthExercise> Exercises { get; init; } = [];
     public int TotalSets => Exercises.Sum(e => e.Sets.Count);
     public int TotalReps => Exercises.Sum(e => e.Sets.Sum(s => s.Reps ?? 0));
@@ -54,7 +58,7 @@ public sealed class StrengthWorkout
     public double VolumeKg => Exercises.Sum(e => e.Sets.Sum(s => s.WeightKg is { } w && s.Reps is { } r ? w * r : 0));
 }
 
-/// <summary>One GPS reading along an activity's route (equivalent of the TS app's TrackPoint tuple).</summary>
+/// <summary>One GPS reading along an activity's route.</summary>
 public sealed class TrackPoint
 {
     public required double Lat { get; init; }

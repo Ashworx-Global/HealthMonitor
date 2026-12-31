@@ -11,7 +11,7 @@ namespace HealthMonitor.Desktop;
 public static class MarkdownPreview
 {
     private static readonly double[] HeadingSizes = [26, 22, 18, 16, 14.5, 13.5];
-    private static readonly IBrush CodeBackground = Brush.Parse("#0F2A2E");
+    private static readonly IBrush CodeBackground = Palette.Code;
 
     public static Control Render(string markdown)
     {

@@ -9,8 +9,7 @@ public sealed record DecodedFit(SourceRef Source, List<Activity> Activities, Lis
 /// <summary>
 /// Decodes a Garmin .fit file using Garmin's own FIT SDK (NuGet: Garmin.FIT.Sdk) and maps the
 /// messages we care about — sessions, GPS records, daily monitoring, stress, breathing, resting heart
-/// rate and sleep levels — onto the archive's domain model. Mirrors src/main/fit/decode.ts in the
-/// original TypeScript app.
+/// rate and sleep levels — onto the archive's domain model.
 /// </summary>
 public static class FitImporter
 {
@@ -23,7 +22,7 @@ public static class FitImporter
         var source = new SourceRef { Sha256 = sha256, OriginalName = name, Kind = kind };
 
         // Session messages summarize an activity, but GPS record messages for it are usually
-        // decoded earlier in the file (or, for this PoC's own sample generator, could be either
+        // decoded earlier in the file (or, for this app's own sample generator, could be either
         // order) — so sessions are buffered as plain data and only turned into Activity objects
         // (with their matching track points, by timestamp range) once decoding has finished.
         var sessions = new List<SessionMesg>();

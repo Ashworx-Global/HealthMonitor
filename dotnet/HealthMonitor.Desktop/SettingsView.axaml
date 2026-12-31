@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="HealthMonitor.Desktop.SettingsView">
     <Border Classes="hm-backdrop">
-        <Border Classes="hm-dialog" Width="720" MaxHeight="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border Classes="hm-dialog" Width="780" MaxHeight="640" HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="0">
                 <TextBlock Text="Settings" FontFamily="{StaticResource FontDisplay}" FontSize="21" FontWeight="Bold"
                            Foreground="{StaticResource HmText}" Margin="0,0,0,8" />
@@ -11,32 +11,64 @@
                     <!-- .settings-tabs -->
                     <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,16,0">
                         <Button Name="GeneralTabButton" Classes="hm-settings-tab active" Content="General" />
+                        <Button Name="AiTabButton" Classes="hm-settings-tab" Content="AI" />
+                        <Button Name="BackupTabButton" Classes="hm-settings-tab" Content="Google Drive backup" />
+                        <Button Name="HevyTabButton" Classes="hm-settings-tab" Content="Hevy" />
                         <Button Name="GoalsTabButton" Classes="hm-settings-tab" Content="Goals and badges" />
                         <Button Name="PhoneTabButton" Classes="hm-settings-tab" Content="Phone companion" />
                     </StackPanel>
 
                     <!-- .settings-panel -->
-                    <ScrollViewer Grid.Column="1" MaxHeight="380">
+                    <ScrollViewer Grid.Column="1" Height="460" Padding="0,0,14,0">
                         <Panel>
                         <StackPanel Name="GeneralPanel" Spacing="0" IsVisible="True">
                             <TextBlock Text="Appearance" FontWeight="Bold" FontSize="14" Margin="0,0,0,10"
                                        Foreground="{StaticResource HmText}" />
                             <UniformGrid Name="ThemeOptions" Columns="3" />
-                            <TextBlock Classes="hm-subtle" TextWrapping="Wrap" FontSize="11" Margin="0,10,0,20"
-                                       Text="Only Dark is implemented in this PoC — System/Light are shown for layout parity but don't switch the palette yet." />
+                            <TextBlock Classes="hm-subtle" TextWrapping="Wrap" FontSize="11" Margin="0,10,0,20" Text="Route maps keep their dark background in both." />
 
                             <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
                                 <StackPanel Spacing="10">
                                     <TextBlock Text="Archive" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
-                                    <TextBlock Classes="hm-subtle" FontSize="12"
-                                               Text="Your FIT and JSON files remain in the folder below. No AI, no cloud backup in this PoC." TextWrapping="Wrap" />
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="Archive folder" FontSize="12" Foreground="{StaticResource HmText2}" />
-                                        <Border Classes="hm-sunken" Padding="10,8">
-                                            <TextBlock Name="ArchiveRootText" FontSize="11" TextWrapping="Wrap"
-                                                       Foreground="{StaticResource HmMuted}" />
-                                        </Border>
+                                    <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="Everything is kept as ordinary files in the archive folder on this computer." />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Archive folder" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Name="ArchiveBox" Classes="hm-input" PlaceholderText="Default folder" />
+                                    <Button Name="ArchiveBrowse" Grid.Column="1" Classes="hm-secondary" Content="Browse…" Margin="8,0,0,0" />
+                                </Grid>
+                                <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" Text="A new folder is used after a restart. Your days are not moved: copy what is in the old folder to the new one first." />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Time zone" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <AutoCompleteBox Name="ZoneBox" FilterMode="Contains" MinimumPrefixLength="1" PlaceholderText="This computer's time zone" />
+                                <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" Text="Decides which day a reading belongs to, for what is imported from now on." />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Watch folder" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Name="WatchBox" Classes="hm-input" PlaceholderText="Found automatically" />
+                                    <Button Name="WatchBrowse" Grid.Column="1" Classes="hm-secondary" Content="Browse…" Margin="8,0,0,0" />
+                                </Grid>
+                                <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" Text="Only needed when the watch is not found by itself." />
+                            </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <Button Name="GeneralSaveButton" Classes="hm-vital" Content="Save" />
+                                        <TextBlock Name="GeneralMessage" Classes="hm-subtle" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360" />
                                     </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,0">
+                                        <Button Name="RebuildButton" Classes="hm-secondary" Content="Read archived watch files again" />
+                                    </StackPanel>
+                                    <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" Text="Adds whatever this version can read from your saved watch files and an older one could not. Nothing is removed." />
+                                    <TextBlock Name="RebuildMessage" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,20,0,0">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Running in the background" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                                    <CheckBox Name="KeepRunningCheck" Content="Keep running when the window is closed" FontSize="12.5" />
+                                    <CheckBox Name="LoginCheck" Content="Start when I log in" FontSize="12.5" />
+                                    <TextBlock Name="BackgroundNote" Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                             <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,20,0,0">
@@ -53,6 +85,90 @@
                                                Text="Updates come from this project's GitHub releases. Each download is checked against its published checksum before anything is replaced, and your archive is never touched." />
                                 </StackPanel>
                             </Border>
+                        </StackPanel>
+
+                        <StackPanel Name="AiPanel" Spacing="12" IsVisible="False">
+                            <TextBlock Text="AI commentary" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="Optional. Writes a short comment on new days, on a day when you ask, and on a month when you ask. The service gets daily totals, and for a month also values from related medical reports. It never gets routes, watch files, your journal or report text. Replies with numbers in them are discarded, because they cannot be checked." />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Address of an OpenAI-compatible service" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <TextBox Name="AiEndpointBox" Classes="hm-input" PlaceholderText="https://openrouter.ai/api/v1/chat/completions" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Name of the environment variable that holds the key" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <TextBox Name="AiKeyBox" Classes="hm-input" PlaceholderText="OPENROUTER_API_KEY" />
+                                <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" Text="Only the name is saved, never the key. On a Mac or Linux, add a line such as export OPENROUTER_API_KEY=... to your shell's profile (~/.zprofile or ~/.profile)." />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Model" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <AutoCompleteBox Name="AiModelBox" FilterMode="Contains" MinimumPrefixLength="0" MaxDropDownHeight="220" PlaceholderText="Type an ID, or get the list" />
+                                    <Button Name="AiModelsButton" Grid.Column="1" Classes="hm-secondary" Content="Get the list" Margin="8,0,0,0" />
+                                </Grid>
+                                <TextBlock Name="AiModelsMessage" Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Name="AiSaveButton" Classes="hm-vital" Content="Save" />
+                                <Button Name="AiOffButton" Classes="hm-secondary" Content="Turn off" />
+                                <TextBlock Name="AiMessage" Classes="hm-subtle" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="280" />
+                            </StackPanel>
+                            <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,8,0,0">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Claude Desktop" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                                    <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="Ask Claude about your trends and have it save a comment here. No key is needed. The daily totals Claude reads are sent to Anthropic; routes, watch files and medical reports are not." />
+                                    <Button Name="ClaudeButton" Classes="hm-secondary" Content="Add to Claude Desktop" />
+                                    <TextBlock Name="ClaudeMessage" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Name="BackupPanel" Spacing="12" IsVisible="False">
+                            <TextBlock Text="Google Drive backup" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="Copies your archive into a folder that Google Drive for desktop uploads. The copy is not encrypted and holds everything, including your journal and medical reports. Files you delete here stay in the backup. API keys are never copied." />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Backup folder" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Name="BackupBox" Classes="hm-input" PlaceholderText="Your Google Drive folder" />
+                                    <Button Name="BackupBrowse" Grid.Column="1" Classes="hm-secondary" Content="Browse…" Margin="8,0,0,0" />
+                                </Grid>
+                                <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" Text="A folder called HealthMonitor Backup is made in it, with a folder for each computer. To restore, copy that folder's contents back into the archive folder." />
+                            </StackPanel>
+                            <WrapPanel Name="DriveChoices" ItemSpacing="8" LineSpacing="8" />
+                            <CheckBox Name="BackupCheck" Content="Back up automatically, after imports and every hour while the app is open" FontSize="12.5" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Name="BackupSaveButton" Classes="hm-vital" Content="Save" />
+                                <Button Name="BackupNowButton" Classes="hm-secondary" Content="Back up now" />
+                            </StackPanel>
+                            <TextBlock Name="BackupMessage" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Name="HevyPanel" Spacing="12" IsVisible="False">
+                            <TextBlock Text="Gym workouts from Hevy" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                            <TextBlock Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="A workout that overlaps a gym session on your watch is joined to it, so you see heart rate and sets together. With a key, Hevy is also read after each watch import." />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="API key (needs Hevy Pro)" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <TextBox Name="HevyKeyBox" Classes="hm-input" PasswordChar="•" PlaceholderText="From Hevy → Settings → Developer" />
+                                <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" Text="Saved in a file on this computer that only you can read, outside the archive, so it is never backed up. It is only sent to Hevy." />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Or the name of an environment variable that holds it" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <TextBox Name="HevyVariableBox" Classes="hm-input" PlaceholderText="HEVY_API_KEY" />
+                            </StackPanel>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Folder to watch for Hevy exports (no Pro needed)" FontSize="12" Foreground="{StaticResource HmText2}" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Name="HevyCsvBox" Classes="hm-input" PlaceholderText="None" />
+                                    <Button Name="HevyCsvBrowse" Grid.Column="1" Classes="hm-secondary" Content="Browse…" Margin="8,0,0,0" />
+                                </Grid>
+                                <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" Text="New CSV files are imported within a minute. Export them in Hevy → Settings → Export &amp; Import data." />
+                            </StackPanel>
+                            <WrapPanel ItemSpacing="10" LineSpacing="8">
+                                <Button Name="HevySaveButton" Classes="hm-vital" Content="Save" />
+                                <Button Name="HevySyncButton" Classes="hm-secondary" Content="Save and sync now" />
+                                <Button Name="HevyAllButton" Classes="hm-secondary" Content="Read everything again" />
+                                <Button Name="HevyFileButton" Classes="hm-secondary" Content="Import a CSV file…" />
+                            </WrapPanel>
+                            <TextBlock Name="HevyMessage" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
                         </StackPanel>
 
                         <StackPanel Name="GoalsPanel" Spacing="10" IsVisible="False">
@@ -99,6 +215,8 @@
                                            Foreground="{StaticResource HmText2}" />
                             </Border>
                             <TextBlock Name="PhoneAppText" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
+                            <Button Name="UsbButton" Classes="hm-secondary" Content="Install on a phone over USB" />
+                            <TextBlock Name="UsbMessage" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" Text="For the first install, or when the phone and this computer are not on the same network. Needs USB debugging on the phone." />
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Name="PairButton" Classes="hm-vital" Content="Pair a phone" />
                                 <Button Name="CancelPairButton" Classes="hm-secondary" Content="Cancel" IsVisible="False" />

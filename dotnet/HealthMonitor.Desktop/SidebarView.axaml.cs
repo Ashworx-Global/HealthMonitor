@@ -7,9 +7,7 @@ using HealthMonitor.Core;
 namespace HealthMonitor.Desktop;
 
 /// <summary>
-/// Month calendar of the archive — the Avalonia equivalent of the real app's
-/// <c>CalendarNav.tsx</c>: a 7-column grid, days with archived data highlighted, selected day
-/// picked out, month navigation. Activity days show their sport's icon, days with steps footprints, days with only
+/// Month calendar of the archive. Activity days show their sport's icon, days with steps footprints, days with only
 /// other readings a dot, and days with a journal entry a pencil (see <see cref="CalendarIcons"/>).
 /// </summary>
 public partial class SidebarView : UserControl
@@ -59,8 +57,8 @@ public partial class SidebarView : UserControl
         Draw(); // not Refresh: keep the month being looked at
     }
 
-    private static readonly IBrush StepsBrush = Avalonia.Media.Brush.Parse("#7FC8FF");
-    private static readonly IBrush JournalBrush = Avalonia.Media.Brush.Parse("#B79CFF");
+    private static readonly IBrush StepsBrush = Palette.Steps;
+    private static readonly IBrush JournalBrush = Palette.Insight;
     private static IBrush? Brush(string key) => Avalonia.Application.Current!.FindResource(key) as IBrush;
     private static Ellipse MakeDot(IBrush? fill) => new() { Width = 4, Height = 4, Fill = fill, VerticalAlignment = VerticalAlignment.Center };
 

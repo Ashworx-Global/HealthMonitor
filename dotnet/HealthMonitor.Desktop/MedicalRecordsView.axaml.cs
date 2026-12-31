@@ -6,10 +6,7 @@ using HealthMonitor.Core;
 namespace HealthMonitor.Desktop;
 
 /// <summary>
-/// Archive-wide (not per-day) list of uploaded medical reports — the Avalonia equivalent of the
-/// real app's MedicalRecords.tsx. Shown on the main dashboard below the daily journal, same as
-/// the real app's layout. The real app also has a monthly AI summary (MonthlySummary.tsx) that
-/// reads these reports; that's out of scope here along with every other AI feature in this PoC.
+/// The uploaded medical reports, for the whole archive rather than one day, with the values read from each.
 /// </summary>
 public partial class MedicalRecordsView : UserControl
 {

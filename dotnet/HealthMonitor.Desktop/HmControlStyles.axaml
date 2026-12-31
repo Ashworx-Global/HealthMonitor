@@ -1,8 +1,6 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Button variants matching the real app's .hm-button / .import-button / .settings-button /
-       .secondary-button / .tab classes (src/renderer/styles.css) — overriding Fluent2's default
-       chrome rather than fighting it. -->
+  <!-- The app's own look for buttons, panels and text, over Avalonia's Fluent2 theme. -->
   <Style Selector="Button.hm-vital">
     <Setter Property="Background" Value="{StaticResource HmVital}" />
     <Setter Property="Foreground" Value="{StaticResource HmOnVital}" />
@@ -268,6 +266,11 @@
     <Setter Property="Padding" Value="10,8" />
     <Setter Property="Foreground" Value="{StaticResource HmText}" />
     <Setter Property="CaretBrush" Value="{StaticResource HmText}" />
+    <!-- Dimmer than text, so that an example is not mistaken for something filled in. -->
+    <Setter Property="PlaceholderForeground" Value="{StaticResource HmPlaceholder}" />
+  </Style>
+  <Style Selector="AutoCompleteBox /template/ TextBox">
+    <Setter Property="PlaceholderForeground" Value="{StaticResource HmPlaceholder}" />
   </Style>
 
   <!-- Clickable totals cards and list rows -->

@@ -8,8 +8,7 @@ namespace HealthMonitor.Desktop;
 public enum DayIcon { Cycling, Running, Swimming, Strength, Other, Journal, Steps }
 
 /// <summary>
-/// Small line icons for the calendar. The sports are the same 24×24 drawings and name rules as the main app's
-/// <c>SportIcon.tsx</c>; the journal pencil and the footprints for steps exist only here, because only this app has a journal.
+/// Small line icons for the calendar. 24×24 drawings for sports, gym, steps, and the journal.
 /// </summary>
 public static class CalendarIcons
 {

@@ -6,11 +6,9 @@ using HealthMonitor.Core;
 namespace HealthMonitor.Desktop;
 
 /// <summary>
-/// One activity's GPS route: the Avalonia equivalent of the real app's <c>RouteMap.tsx</c> +
-/// <c>heartColors.ts</c>, plus focus areas from <see cref="RouteFocus"/>. The map itself is
+/// One activity's GPS route, plus focus areas from <see cref="RouteFocus"/>. The map itself is
 /// <see cref="RouteMapCanvas"/>; this view adds its controls, the heart-rate legend and route stats.
-/// The colour gradient and heart-rate range (5th/95th percentile, so one spike doesn't flatten the
-/// scale) are a direct port of heartColors.ts's heartColor/heartRange.
+/// Heart-rate colours run from the 5th to the 95th percentile, so one spike doesn't flatten the scale.
 /// </summary>
 public partial class RouteMapView : UserControl
 {

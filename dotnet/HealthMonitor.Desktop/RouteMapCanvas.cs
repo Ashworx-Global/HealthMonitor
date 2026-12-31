@@ -258,7 +258,7 @@ public sealed class RouteMapCanvas : Control
 
     /// <summary>
     /// Evenly spaced arrows showing the way of travel. They sit just left of it, so going out and coming back
-    /// along one road gives two separate rows. Same rules as src/renderer/directionArrows.ts.
+    /// along one road gives two separate rows.
     /// </summary>
     private void DrawArrows(DrawingContext context, Point[] screen)
     {
