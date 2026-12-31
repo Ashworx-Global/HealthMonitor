@@ -37,8 +37,23 @@ public partial class SidebarView : UserControl
         AddLegend(CalendarIcons.Make(DayIcon.Journal, 11, JournalBrush), "journal");
         AddLegend(MakeDot(Brush("HmSubtle")), "health");
 
+        VersionButton.Click += async (_, _) => await _owner.ShowUpdatesAsync();
+        _owner.Updates.Changed += ShowVersion;
+        ShowVersion();
+
         ArchiveRootLabel.Text = $"Root: {_owner.Archive.ArchiveRoot}";
         Refresh();
+    }
+
+    /// <summary>The version, and whether there is a newer one. Always in view; pressing it checks.</summary>
+    private void ShowVersion()
+    {
+        var u = _owner.Updates;
+        var isNew = u.State == UpdateManager.Phase.Available && u.Release is not null;
+        VersionButton.Classes.Set("hm-vital", isNew);
+        VersionButton.Classes.Set("hm-secondary", !isNew);
+        VersionButton.Content = isNew ? $"Update to {AppVersion.Display(u.Release!.Version)}" : $"Version {AppVersion.Display(u.Version)}";
+        ToolTip.SetTip(VersionButton, isNew ? $"You have {AppVersion.Display(u.Version)}" : "Check for updates");
     }
 
     /// <summary>Redraws the calendar at the selected day's month.</summary>

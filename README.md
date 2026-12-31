@@ -44,7 +44,7 @@ If you have an older `osx-x64` or `osx-arm64` zip copy, install from the disk im
 
 ### Updates
 
-Release copies check GitHub when they start and every six hours. A new version is downloaded, checked against its published checksum, swapped in and the app restarts. Your data is stored separately (`~/.local/share/HealthMonitor.Desktop` on Linux, `~/Library/Application Support/HealthMonitor.Desktop` on macOS) and is never touched. Turn automatic installs off, check by hand, or see the version in **Settings, About and updates**; with automatic installs off, a banner offers the update instead. Copies installed with apt are updated by apt, and a copy run from source never updates itself.
+Release copies check GitHub when they start and every six hours. A new version is downloaded, checked against its published checksum, swapped in and the app restarts. Your data is stored separately (`~/.local/share/HealthMonitor.Desktop` on Linux, `~/Library/Application Support/HealthMonitor.Desktop` on macOS) and is never touched. The version is always shown below the calendar: press it to check for a new one, or use **Settings, About and updates** (on a Mac also **Health Monitor, Check for Updates…**). Only the package for your system is downloaded. Turn automatic installs off there to be asked first. Copies installed with apt are updated by apt, and a copy run from source never updates itself.
 
 ### Android companion app
 
@@ -75,12 +75,13 @@ Versions before 0.4 also came as an Electron app, which kept its days in a `Garm
 
 | Tab | What is there |
 |---|---|
-| General | Theme (system, dark, light), archive folder, time zone, watch folder, reading archived watch files again, running in the background, starting at login, updates |
+| General | Theme (system, dark, light), archive folder, time zone, watch folder, reading archived watch files again, running in the background, starting at login |
 | AI | An AI service for commentary, and Claude Desktop |
 | Google Drive backup | Where to back up, and when |
 | Hevy | API key, folder to watch, CSV import |
 | Goals and badges | Your targets |
 | Phone companion | Pairing, quick-add foods, installing the phone app over USB |
+| About and updates | The version, checking for a new one, and whether to install it automatically |
 
 A new archive folder is used after a restart. Your days are not moved: copy the contents of the old folder to the new one first.
 

@@ -48,6 +48,8 @@
                                Foreground="{StaticResource HmSubtle}" TextWrapping="Wrap" />
                     <TextBlock Name="ArchiveRootLabel" FontSize="10" Foreground="{StaticResource HmSubtle}"
                                TextWrapping="Wrap" />
+                    <Button Name="VersionButton" Classes="hm-secondary" FontSize="11" Padding="10,7" Margin="0,6,0,0"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
                 </StackPanel>
             </Border>
         </StackPanel>
