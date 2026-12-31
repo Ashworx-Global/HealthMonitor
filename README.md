@@ -86,9 +86,9 @@ Keep the app running in the tray to import on plug-in, or choose **Launch at log
 
 ### Google Drive backup
 
-Settings → *Google Drive backup* enables a mirror of the archive into your Google Drive. The destination is auto-detected per platform (`G:\My Drive` on Windows, `/Volumes/My Drive` on macOS, `/media/<user>/My Drive` on Linux) or you can type a path yourself. Two modes:
+Settings → *Google Drive backup* enables a mirror of the archive into your Google Drive. The destination is auto-detected per platform (`G:\My Drive` on Windows, `~/Library/CloudStorage/GoogleDrive-<account>/My Drive` on macOS, `/media/<user>/My Drive` on Linux) or you can type a path yourself. Two modes:
 
-**Mounted Drive (recommended).** Install Google Drive for desktop, sign in, and the app detects the mounted folder. Mirror copies are verified by SHA-256, skip identical files, and never delete anything on either side. Cloud sync is the Drive client's job; the app cannot confirm it.
+**Mounted Drive (recommended).** Install Google Drive for desktop, sign in, and the app detects the mounted folder. Mirror copies are verified by SHA-256, skip identical files, and never delete anything on either side. Cloud sync is the Drive client's job; the app cannot confirm it. If Drive already holds a `GarminData` archive from another computer, set **Archive folder** to that folder instead of turning the mirror on: a mirror replaces Drive files that differ from the local copy.
 
 **Google Drive API (advanced — not yet functional).** Direct upload via the official Drive API is planned but **not implemented yet**. The settings are stored for when it lands. Plain API keys (`AIza...`) cannot upload to Drive — when implemented, it will use an OAuth 2.0 desktop client:
 
