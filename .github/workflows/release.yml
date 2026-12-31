@@ -38,7 +38,7 @@ jobs:
       - name: Run the project's checks
         working-directory: dotnet
         run: |
-          for suite in goals companion score journal insights spelling updater drive; do
+          for suite in goals companion score journal insights spelling updater drive features; do
             dotnet run --project HealthMonitor.Smoke --nologo -v q -- "$suite"
           done
           dotnet run --project HealthMonitor.Smoke --nologo -v q

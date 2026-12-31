@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using System;
+using HealthMonitor.Core;
 
 namespace HealthMonitor.Desktop;
 
@@ -20,6 +21,18 @@ class Program
             Environment.Exit(3);
         }
 #endif
+        // Claude Desktop starts the app this way to read daily totals. No window, and nothing but the protocol on standard output.
+        if (args.Contains(ClaudeServer.Argument))
+        {
+            var version = AppVersion.Display(InstallInfo.Load(AppContext.BaseDirectory)?.Version ?? AppVersion.Current);
+            var utf8 = new System.Text.UTF8Encoding(false);
+            using var input = new System.IO.StreamReader(Console.OpenStandardInput(), utf8);
+            using var output = new System.IO.StreamWriter(Console.OpenStandardOutput(), utf8) { NewLine = "\n" };
+            ClaudeServer.RunAsync(input, output, () => new ArchiveStore(AppSettings.Load().ArchiveRoot), version).GetAwaiter().GetResult();
+            return;
+        }
+        if (SingleInstance.HandOver()) return;
+        SingleInstance.Listen();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

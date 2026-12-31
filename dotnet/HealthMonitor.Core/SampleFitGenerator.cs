@@ -6,8 +6,7 @@ namespace HealthMonitor.Core;
 /// <summary>
 /// Writes a tiny synthetic .fit file (one running session with a GPS loop + a few monitoring
 /// readings) using Garmin's own FIT encoder. Used by the smoke test and by the MAUI/Avalonia
-/// UIs' "Import sample data" action, since this PoC has no real Garmin device or Garmin Connect
-/// export to pull from.
+/// UIs' "Import sample data" action, for trying the app without a watch.
 /// </summary>
 public static class SampleFitGenerator
 {

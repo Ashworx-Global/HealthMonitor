@@ -28,7 +28,7 @@ public sealed record PairedDevice(string Id, string Name, DateTimeOffset PairedA
 public sealed record LanInterface(string Name, IPAddress Address, IPAddress Mask);
 
 /// <summary>
-/// Local-network receiver for the Android companion app. Equivalent of src/main/companion/server.ts: a phone pairs
+/// Local-network receiver for the Android companion app. A phone pairs
 /// once with a six-digit code shown on this computer and is then given its own token. Every other request must carry
 /// that token. Only a hash of each token is stored, and the state lives next to the archive, not in it, so a mirrored
 /// archive folder never contains anything that could be used to impersonate a phone.

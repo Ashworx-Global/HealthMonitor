@@ -8,18 +8,13 @@ using HealthMonitor.Core;
 namespace HealthMonitor.Desktop;
 
 /// <summary>
-/// Archive-wide trends — the Avalonia equivalent of the real app's <c>Trends.tsx</c>: four
-/// headline metric cards, then a distance-over-time / stress two-column row and a
-/// steps / heart-rate / intensity three-column row. This PoC's FIT importer only decodes
-/// steps, active calories and heart rate (see HealthMonitor.Core/FitImporter.cs), so stress and
-/// intensity minutes always render the real app's own "no verified data" empty-chart state —
-/// that's honest behavior parity, not a bug. Charts are simple bar/line draws built from
-/// primitives rather than a charting library (see README "Visual/feature parity").
+/// Trends over the whole archive: headline numbers, then charts of distance, stress, steps, heart rate and intensity.
+/// The charts are drawn in ChartCanvases.cs, without a charting library.
 /// </summary>
 public partial class TrendsView : UserControl
 {
-    private static readonly IBrush VitalBrush = Brush.Parse("#5ED3B5");
-    private static readonly IBrush RaisedBrush = Brush.Parse("#172729");
+    private static readonly IBrush VitalBrush = Palette.Vital;
+    private static readonly IBrush RaisedBrush = Palette.Raised;
 
     private readonly MainWindow _owner;
     private readonly IReadOnlyList<DayData> _data;
@@ -87,13 +82,13 @@ public partial class TrendsView : UserControl
                     ? "No distance recorded yet. Rides, runs and swims with GPS appear here; strength sessions have no distance."
                     : "Import your watch to see your activity trend."))));
         TwoColumnGrid.Children.Add(Col(1, MakePanel("DAILY / STRESS", "Stress", "average per day",
-            stress.Count > 0 ? new ValuesCanvas(stress, false, Brush.Parse("#B79CFF"), "stress") : MakeEmptyChart("No stress values in this archive yet. Missing values are not zero."))));
+            stress.Count > 0 ? new ValuesCanvas(stress, false, Palette.Insight, "stress") : MakeEmptyChart("No stress values in this archive yet. Missing values are not zero."))));
         ThreeColumnGrid.Children.Add(Col(0, MakePanel("DAILY / STEPS", "Steps", "per day",
             steps.Count > 0 ? new ValuesCanvas(steps, false, VitalBrush, "steps") : MakeEmptyChart("No step counts in this archive yet. Steps come from the watch's Monitor files."))));
         ThreeColumnGrid.Children.Add(Col(1, MakePanel("DAILY / HEART", "Heart rate", "avg bpm per day",
-            heart.Count > 0 ? new ValuesCanvas(heart, true, Brush.Parse("#FF8A73"), "bpm") : MakeEmptyChart("No all-day heart rate in this archive yet. Missing values are not zero."))));
+            heart.Count > 0 ? new ValuesCanvas(heart, true, Palette.OutOfRange, "bpm") : MakeEmptyChart("No all-day heart rate in this archive yet. Missing values are not zero."))));
         ThreeColumnGrid.Children.Add(Col(2, MakePanel("DAILY / EFFORT", "Intensity", "min/week · pale = est.",
-            intensity.Count > 0 ? new ValuesCanvas(intensity, false, Brush.Parse("#F2B861"), "min", estimatedDays) : MakeEmptyChart("No intensity minutes in this archive yet."))));
+            intensity.Count > 0 ? new ValuesCanvas(intensity, false, Palette.Borderline, "min", estimatedDays) : MakeEmptyChart("No intensity minutes in this archive yet."))));
     }
 
     /// <summary>A totals card as a real button: click it to open the list behind the number, click again to close it.</summary>

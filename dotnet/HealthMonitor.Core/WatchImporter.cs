@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace HealthMonitor.Core;
 
-/// <summary>Finds a Garmin watch that shows up as a drive. Equivalent of src/main/device/watch.ts.</summary>
+/// <summary>Finds a Garmin watch that shows up as a drive.</summary>
 public static class WatchDevice
 {
     /// <summary>The first mounted drive that holds a watch's GARMIN folder, or null.</summary>
@@ -38,7 +38,7 @@ public static class WatchDevice
 
 /// <summary>
 /// Imports a watch: backs up each FIT file, converts it into the archive's day.json files, and refreshes
-/// each changed day's summary.md. Equivalent of src/main/import/importer.ts. The watch is only ever read.
+/// each changed day's summary.md. The watch is only ever read.
 /// </summary>
 public static class WatchImporter
 {

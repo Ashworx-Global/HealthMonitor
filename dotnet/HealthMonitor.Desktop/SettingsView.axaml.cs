@@ -7,20 +7,13 @@ using HealthMonitor.Core;
 
 namespace HealthMonitor.Desktop;
 
-/// <summary>
-/// Settings modal — the Avalonia equivalent of the real app's <c>SettingsDialog.tsx</c>, scoped
-/// to the two sections this PoC can back with real functionality: appearance
-/// (<c>ThemeSwitcher.tsx</c>) and the phone companion (<c>CompanionSettings.tsx</c>). The real
-/// dialog's AI/Google Drive/Hevy/Nutrition tabs aren't built — this PoC has no settings
-/// persistence (<c>ArchiveConfig</c>) at all, so those would be pure UI with nothing behind
-/// them. The phone companion tab pairs phones with a one-time code and lists the paired ones.
-/// </summary>
+/// <summary>The settings window. The tabs about appearance, folders, AI, backup and Hevy are in SettingsView.Services.cs.</summary>
 public partial class SettingsView : UserControl
 {
     private readonly CompanionServer _companion;
     private readonly DispatcherTimer _countdown = new() { Interval = TimeSpan.FromSeconds(1) };
 
-    public SettingsView(MainWindow owner)
+    public SettingsView(MainWindow owner, string tab = "general")
     {
         InitializeComponent();
         _companion = owner.Companion;
@@ -59,8 +52,9 @@ public partial class SettingsView : UserControl
             ? $"Phone app bundled with this version: {apk.VersionName} (build {apk.VersionCode}). Paired phones are offered it when they sync, and install it with one tap. Nothing goes through an app store."
             : "This build has no phone app bundled (development build). Release downloads include it, and push it to paired phones.";
 
-        ArchiveRootText.Text = owner.Archive.ArchiveRoot;
-        BuildThemeOptions();
+        _owner = owner;
+        SetUpServices();
+        SelectTab(tab);
 
         var addresses = CompanionServer.LanAddresses();
         CompanionDetailText.Text =
@@ -238,12 +232,11 @@ public partial class SettingsView : UserControl
 
     private void SelectTab(string tab)
     {
-        GeneralTabButton.Classes.Set("active", tab == "general");
-        GoalsTabButton.Classes.Set("active", tab == "goals");
-        PhoneTabButton.Classes.Set("active", tab == "phone");
-        GeneralPanel.IsVisible = tab == "general";
-        GoalsPanel.IsVisible = tab == "goals";
-        PhonePanel.IsVisible = tab == "phone";
+        foreach (var (name, button, panel) in new (string, Button, Control)[] { ("general", GeneralTabButton, GeneralPanel), ("ai", AiTabButton, AiPanel), ("backup", BackupTabButton, BackupPanel), ("hevy", HevyTabButton, HevyPanel), ("goals", GoalsTabButton, GoalsPanel), ("phone", PhoneTabButton, PhonePanel) })
+        {
+            button.Classes.Set("active", name == tab);
+            panel.IsVisible = name == tab;
+        }
     }
 
     private async Task LoadGoalsAsync()
@@ -263,43 +256,5 @@ public partial class SettingsView : UserControl
         if (!Whole(GoalCaloriesBox.Text, 0, 20000, out var kcal)) { GoalsMessage.Text = "Calories should be 0 to 20,000."; return; }
         await _archive.SaveGoalsAsync(new Goals { StepsGoal = steps, ActiveMinutes = active, WaterMl = water, SleepHours = Math.Round(sleep, 1), CaloriesBudget = kcal });
         GoalsMessage.Text = "Saved. Open a day to see it scored against these.";
-    }
-
-    private void BuildThemeOptions()
-    {
-        ThemeOptions.Children.Add(MakeThemeOption("System", "Match your computer", "#F5F8F7", "#0B1416", selected: false));
-        ThemeOptions.Children.Add(MakeThemeOption("Dark", "Easy on the eyes", "#0B1416", "#5ED3B5", selected: true));
-        ThemeOptions.Children.Add(MakeThemeOption("Light", "Reports and daylight", "#F5F8F7", "#0B7A62", selected: false));
-    }
-
-    private Border MakeThemeOption(string label, string hint, string previewBg, string accent, bool selected)
-    {
-        var border = new Border
-        {
-            Classes = { "hm-theme-option" },
-            Margin = new Thickness(4),
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    new Border
-                    {
-                        Height = 40, CornerRadius = new CornerRadius(8), Background = Brush.Parse(previewBg),
-                        Child = new Border
-                        {
-                            Width = 20, Height = 5, CornerRadius = new CornerRadius(3),
-                            Background = Brush.Parse(accent),
-                            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom,
-                            Margin = new Thickness(0, 0, 0, 7),
-                        },
-                    },
-                    new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = this.FindResource("HmText") as IBrush },
-                    new TextBlock { Text = hint, FontSize = 11, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = this.FindResource("HmMuted") as IBrush },
-                },
-            },
-        };
-        if (selected) border.Classes.Add("selected");
-        return border;
     }
 }

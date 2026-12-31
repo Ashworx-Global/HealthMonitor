@@ -5,7 +5,7 @@ namespace HealthMonitor.Core;
 /// <summary>One day's health readings condensed. Missing data stays null; it is never reported as zero.</summary>
 public sealed record DailyHealth(double? Steps, (double Average, double Min, double Max, int Samples)? HeartRate, double? RestingHeartRate, double? StressAverage, (double Moderate, double Vigorous, double Total)? IntensityMinutes)
 {
-    /// <summary>Equivalent of summarizeDay in src/shared/daily.ts.</summary>
+    /// <summary>The day's totals, worked out from its readings.</summary>
     public static DailyHealth From(DayData day)
     {
         List<HealthMetric> Readings(string kind) => day.Health.Where(h => h.Kind == kind).DistinctBy(h => (h.ActivityType, h.Timestamp)).ToList();
@@ -28,8 +28,8 @@ public sealed record DailyHealth(double? Steps, (double Average, double Min, dou
 }
 
 /// <summary>
-/// The day's summary.md: facts from the archive plus optional AI commentary, between the same markers the
-/// main app uses, so text written outside them is kept. Equivalent of src/main/summary/facts.ts and write.ts.
+/// The day's summary.md: facts from the archive plus optional AI commentary, between markers, so that
+/// text written outside them is kept.
 /// </summary>
 public static class DaySummary
 {

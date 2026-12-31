@@ -17,10 +17,10 @@
                 <Button Name="SettingsButton" Classes="hm-secondary" Content="⚙ Settings" />
                 <Button Name="RefreshButton" Classes="hm-secondary" Content="Refresh" />
                 <Button Name="ImportSampleHevyButton" Classes="hm-secondary" Content="Import sample Hevy workout" />
-                <Button Name="ImportHevyButton" Classes="hm-secondary" Content="Import from Hevy" />
+                <Button Name="ImportHevyButton" Classes="hm-secondary" Content="Sync Hevy" ToolTip.Tip="Reads new, changed and deleted workouts from Hevy. The first time, it opens Settings to set it up." />
                 <Button Name="ImportSampleButton" Classes="hm-secondary" Content="Add made-up sample run" />
                 <Button Name="ImportFitButton" Classes="hm-secondary" Content="Import FIT files…" />
-                <Button Name="ImportMainButton" Classes="hm-secondary" Content="Import my archive" ToolTip.Tip="Copies the activities, gym workouts, health readings and summaries archived by the main HealthMonitor app. That archive is not changed." />
+                <Button Name="ImportMainButton" Classes="hm-secondary" Content="Import my archive" ToolTip.Tip="Copies the activities, gym workouts, health readings and summaries archived by the earlier (Electron) version of this app. That archive is not changed." />
                 <Button Name="ImportWatchButton" Classes="hm-vital" Content="Import from watch" ToolTip.Tip="Backs up the files on your connected Garmin watch, converts them and refreshes each day's summary. This also happens by itself when you plug the watch in. Nothing on the watch is changed." />
             </WrapPanel>
         </StackPanel>
@@ -68,6 +68,11 @@
                         <StackPanel Spacing="14">
                             <ContentControl Name="ScoreHost" />
                             <TextBlock Name="SummaryText" Classes="hm-subtle" TextWrapping="Wrap" FontSize="13" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Name="AskAiButton" Classes="hm-secondary" Content="Ask AI about this day"
+                                        ToolTip.Tip="Sends this day's totals and those of the seven days before it to the AI service chosen in Settings. Never routes, files or your journal." />
+                                <TextBlock Name="AskAiStatus" Classes="hm-subtle" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -97,13 +102,15 @@
 
         <ContentControl Name="MedicalHost" />
 
+        <ContentControl Name="MonthlyHost" />
+
         <ContentControl Name="TimelineHost" />
 
         <ContentControl Name="SleepHost" />
 
         <ContentControl Name="TrendsHost" />
 
-        <TextBlock Text="HealthMonitor — your records are kept on this computer. If AI is set up in the main app, daily totals are sent to that service for commentary." Classes="hm-subtle"
+        <TextBlock Text="HealthMonitor — your records are kept on this computer. If you set up AI, daily totals are sent to that service for commentary." Classes="hm-subtle"
                    HorizontalAlignment="Center" Margin="0,28,0,0" />
     </StackPanel>
 </UserControl>

@@ -3,9 +3,8 @@ namespace HealthMonitor.Core;
 /// <summary>
 /// Builds a synthetic Hevy strength workout <see cref="Activity"/> directly in memory, for the
 /// desktop UI's "Import sample Hevy workout" action. Unlike <see cref="SampleFitGenerator"/>,
-/// this has no file round-trip to decode: real Hevy data arrives over its API or a CSV export,
-/// neither of which this PoC implements (see README), so there is no decoder to exercise here —
-/// only the day-archive merge and the Avalonia UI's rendering of exercises/sets/volume.
+/// it makes no file to decode: it is for trying how workouts are shown without a Hevy account.
+/// Real workouts arrive through <see cref="HevySync"/>.
 /// </summary>
 public static class SampleHevyGenerator
 {
@@ -52,7 +51,7 @@ public static class SampleHevyGenerator
         {
             WorkoutId = $"sample-hevy-{day:yyyy-MM-dd}",
             Title = "Leg & push day",
-            Description = "Synthetic sample workout — this PoC has no real Hevy import.",
+            Description = "Made-up sample workout, not from Hevy.",
             Exercises = exercises,
         };
 

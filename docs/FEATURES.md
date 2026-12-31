@@ -1,6 +1,6 @@
 # Health Monitor: a tour
 
-Health Monitor keeps everything your Garmin watch, your Android phone and your gym log record in one folder on your own computer, then turns it into a calendar, a daily scorecard, a journal, trends and a few honest observations. Nothing is uploaded anywhere unless you switch on the optional AI commentary.
+Health Monitor keeps everything your Garmin watch, your Android phone and your gym log record in one folder on your own computer, then turns it into a calendar, a daily scorecard, a journal, trends and a few honest observations. Nothing is uploaded anywhere unless you switch on the optional AI commentary, backup or Hevy sync.
 
 Every screenshot below is the real app running on the author's own archive (199 days, 210 sessions). Things that would identify a place or a device, such as route maps, addresses and the computer's name, are left out or blurred, and the journal text is example text.
 
@@ -12,6 +12,8 @@ Every screenshot below is the real app running on the author's own archive (199 
 - [Sleep and overnight recovery](#sleep-and-overnight-recovery)
 - [Trends](#trends)
 - [Goals and badges settings](#goals-and-badges)
+- [Monthly summary and AI](#monthly-summary-and-ai)
+- [Backup, Hevy and running in the background](#backup-hevy-and-running-in-the-background)
 - [Android companion app](#android-companion-app)
 - [Quick add foods, drinks and meal combos](#quick-add-and-meal-combos)
 - [Installing and updating](#installing-and-updating)
@@ -83,7 +85,7 @@ Spelling and grammar are checked as you write, on your computer, with the same d
 
 You can export a day, all your journals, or the whole folder, and copy the text. The journal is plain Markdown in your archive, so it stays readable without this app.
 
-**Medical records** sits just below. PDFs, text and Markdown reports are copied into the archive and read on your computer only. A scanned report with no text layer is stored and clearly marked "no extractable text" instead of guessed at.
+**Medical records** sits just below. PDFs, text and Markdown reports are copied into the archive and read on your computer. A scanned report with no text layer is stored and clearly marked "no extractable text" instead of guessed at.
 
 ## Health timeline
 
@@ -108,6 +110,21 @@ Archive totals (days, sessions, distance) and charts of distance, stress, steps,
 ![Goals settings](images/settings-goals.png)
 
 **Settings, Goals and badges** holds your own targets: steps, active minutes, water, sleep and a calorie budget. Everything is your number, nothing is a recommendation. Setting one to 0 turns it off. The same page explains how badges work.
+
+## Monthly summary and AI
+
+AI is off until you choose a service in **Settings, AI**. New days then get a short comment, **Ask AI about this day** does the same for any other day, and **Write a summary** looks back over a whole month and suggests areas to improve. The app says when a month has gained data since its summary was written.
+
+A day's comment sends daily totals. A month also sends the values read from up to five related medical reports, which is why it is only ever made when you press the button. Routes, files, journal text and report text are never sent, and a reply that contains numbers or dates you have no data for is thrown away.
+
+**Add to Claude Desktop** lets you ask Claude about your archive instead, without an API key.
+
+## Backup, Hevy and running in the background
+
+- **Google Drive backup** copies the archive into your Drive folder after imports and every hour. It never deletes anything there.
+- **Hevy** workouts come in with an API key or from exported CSV files, and are joined to the gym session your watch recorded at the same time.
+- **Keep running when the window is closed** leaves the app in the menu bar or system tray, so the phone and the watch can sync at any time. **Start when I log in** starts it by itself.
+- **Themes:** dark, light, or whichever your computer uses. The screenshots here use dark.
 
 ## Android companion app
 
@@ -139,7 +156,7 @@ The screenshot is from a packaged release build, which shows its version and pla
 
 ## Principles
 
-- **Yours.** Files live in a folder you choose, in plain JSON and Markdown. Back it up like any folder.
+- **Yours.** Files live in a folder you choose, in plain JSON and Markdown. Back it up like any folder, or let the app do it.
 - **Verified readings only.** The app shows what the watch and phone recorded, says when it has nothing, and never fills a gap with a guess.
 - **Not medical.** Observations are descriptive, labelled as such, and never diagnoses.
-- **Private by default.** The phone talks only to your computer, over your own network. The only optional outbound feature is AI commentary, which sends daily totals and nothing else.
+- **Private by default.** The phone talks only to your computer, over your own network. What can leave your computer is your choice: AI (daily totals, and report values for a monthly summary), backup to your own Drive, Hevy sync, and street maps. The app also asks GitHub whether there is a new version.

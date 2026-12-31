@@ -5,7 +5,7 @@ namespace HealthMonitor.Core;
 
 /// <summary>
 /// Local-first archive: one JSON file per day at &lt;archiveRoot&gt;/yyyy/MM/dd/data/day.json,
-/// mirroring the layout the original Electron app uses.
+/// the layout the first version of this app used.
 /// </summary>
 public sealed class ArchiveStore(string archiveRoot)
 {
@@ -212,9 +212,8 @@ public sealed class ArchiveStore(string archiveRoot)
     /// <summary>
     /// Copies an uploaded medical report into the archive (backed up the same way everything else
     /// is) and extracts whatever text it has. PDFs are parsed with iText7's text layer extractor
-    /// (see MedicalExtractor.ExtractPdfText) — the .NET equivalent of the real app's pdfjs-dist
-    /// usage. Like the real app, a scanned/photographed PDF with no text layer (and no OCR, on
-    /// either side) still comes back as "no extractable text".
+    /// (see MedicalExtractor.ExtractPdfText). There is no OCR, so a scanned or photographed PDF
+    /// comes back as "no extractable text".
     /// </summary>
     public async Task<MedicalReport> ImportMedicalReportAsync(string sourcePath, CancellationToken ct = default)
     {
@@ -280,14 +279,6 @@ public sealed class ArchiveStore(string archiveRoot)
         return Task.CompletedTask;
     }
 
-    private string HevyConfigFile => Path.Combine(ArchiveRoot, "hevy-config.json");
-
-    /// <summary>
-    /// The saved Hevy API key, if the user has entered one before — just enough persistence for
-    /// this one real, working feature (this PoC has no general settings-persistence layer; see
-    /// README). Stored as plain JSON next to the rest of the archive, the same as everything else
-    /// here: this is a local-first personal archive, not a multi-user or networked store.
-    /// </summary>
     // ---- Journal: the text is a plain markdown file beside the day's data, so it can be opened or copied without this app. ----
 
     private string JournalFile(DateOnly day) => Path.Combine(DayFolder(day), "journal.md");
@@ -424,25 +415,21 @@ public sealed class ArchiveStore(string archiveRoot)
         File.Move(temp, PersonalDictionaryFile, overwrite: true);
     }
 
-    public async Task<string?> LoadHevyApiKeyAsync(CancellationToken ct = default)
+    /// <summary>Changes one day under the same lock as imports and phone syncs. Saves only when <paramref name="change"/> says it changed something.</summary>
+    public async Task<bool> UpdateDayAsync(DateOnly day, Func<DayData, bool> change, CancellationToken ct = default)
     {
-        if (!File.Exists(HevyConfigFile)) return null;
-        await using var stream = File.OpenRead(HevyConfigFile);
-        var config = await JsonSerializer.DeserializeAsync<HevyConfig>(stream, JsonOptions, ct);
-        return config?.ApiKey;
+        using var _ = await LockAsync(ct);
+        var data = await LoadOrCreateAsync(day, ct);
+        if (!change(data)) return false;
+        await SaveAsync(day, data, ct);
+        return true;
     }
 
-    public async Task SaveHevyApiKeyAsync(string apiKey, CancellationToken ct = default)
-    {
-        Directory.CreateDirectory(ArchiveRoot);
-        var tempPath = $"{HevyConfigFile}.{Guid.NewGuid():N}.tmp";
-        await using (var stream = File.Create(tempPath))
-            await JsonSerializer.SerializeAsync(stream, new HevyConfig { ApiKey = apiKey }, JsonOptions, ct);
-        File.Move(tempPath, HevyConfigFile, overwrite: true);
-    }
+    /// <summary>Rewrites the facts in a day's summary.md, keeping your own notes. Null commentary keeps the AI commentary already there.</summary>
+    public async Task RefreshSummaryAsync(DateOnly day, string? commentary = null, CancellationToken ct = default) =>
+        await SaveSummaryAsync(day, DaySummary.Update(await LoadSummaryAsync(day, ct), DaySummary.BuildFacts(await LoadOrCreateAsync(day, ct), await HistoryBeforeAsync(day, ct)), commentary), ct);
 
-    private sealed class HevyConfig
-    {
-        public string? ApiKey { get; init; }
-    }
+    /// <summary>Every backed-up watch file, for rebuilding days from the originals.</summary>
+    public List<string> ArchivedFitFiles() => ListRawFolders().SelectMany(Directory.EnumerateFiles)
+        .Where(f => f.EndsWith(".fit", StringComparison.OrdinalIgnoreCase)).DistinctBy(f => Path.GetFileName(f)).Order(StringComparer.Ordinal).ToList();
 }

@@ -10,11 +10,11 @@ namespace HealthMonitor.Desktop;
 /// <summary>Shared colours and text helpers for the hand-drawn charts.</summary>
 internal static class ChartKit
 {
-    public static readonly IBrush Vital = Brush.Parse("#5ED3B5"), Warn = Brush.Parse("#F2B861"), Heart = Brush.Parse("#FF8A73"), Stress = Brush.Parse("#B79CFF"), Good = Brush.Parse("#6FD28B");
-    public static readonly IBrush Line = Brush.Parse("#2C4447");
-    public static readonly IBrush TextBrush = Brush.Parse("#E8F0EE"), Muted = Brush.Parse("#9DB1AE"), Subtle = Brush.Parse("#7F9592"), TipFill = Brush.Parse("#F0111E21");
-    public static readonly IPen GridPen = new Pen(Brush.Parse("#24383A"), 1, new DashStyle([3, 5], 0));
-    public static readonly IPen AxisPen = new Pen(Brush.Parse("#2C4447"), 1);
+    public static readonly IBrush Vital = Palette.Vital, Warn = Palette.Borderline, Heart = Palette.OutOfRange, Stress = Palette.Insight, Good = Palette.InRange;
+    public static readonly IBrush Line = Palette.LineStrong;
+    public static readonly IBrush TextBrush = Palette.Text, Muted = Palette.Muted, Subtle = Palette.Subtle, TipFill = Palette.Tip;
+    public static readonly IPen GridPen = new Pen(Palette.Line, 1, new DashStyle([3, 5], 0));
+    public static readonly IPen AxisPen = new Pen(Palette.LineStrong, 1);
     private static readonly Typeface Regular = new("Sans Serif"), Bold = new("Sans Serif", weight: FontWeight.Bold);
 
     public static FormattedText Text(string text, double size, IBrush brush, bool bold = false) =>
@@ -81,7 +81,7 @@ public sealed class WeeklyBarsCanvas : Control
             if (_weeks[i].Km is not { } km || km <= 0) continue;
             var h = Math.Max(3, plot.Height * km / max);
             var rect = new Rect(plot.X + (i + 0.5) * slot - barWidth / 2, plot.Bottom - h, barWidth, h);
-            context.DrawRectangle(i == _hover ? Brush.Parse("#8FE6CF") : ChartKit.Vital, null, rect, 3, 3);
+            context.DrawRectangle(i == _hover ? Palette.VitalHover : ChartKit.Vital, null, rect, 3, 3);
         }
         context.DrawLine(ChartKit.AxisPen, new Point(plot.X, plot.Bottom), new Point(plot.Right, plot.Bottom));
         var step = Math.Max(1, (int)Math.Ceiling(_weeks.Count / Math.Max(1, Math.Floor(plot.Width / 64))));
@@ -178,12 +178,12 @@ public sealed class TimelineCanvas : Control
         var axisY = y;
 
         // Guides first so bars and dots sit on top: dashed on days to work on, solid on the focused day.
-        var guide = new Pen(new SolidColorBrush(Color.Parse("#F2B861"), 0.35), 1, new DashStyle([3, 3], 0));
+        var guide = new Pen(new SolidColorBrush(Palette.Borderline.Color, 0.35), 1, new DashStyle([3, 3], 0));
         for (var i = 0; i < _points.Count; i++)
             if (_improveDays.Contains(_points[i].Day)) context.DrawLine(guide, new Point(X(i), LaneHeight), new Point(X(i), axisY));
         if (_focus is not null && _points.ToList().FindIndex(p => p.Day == _focus) is var f and >= 0)
             context.DrawLine(new Pen(ChartKit.TextBrush, 1.5), new Point(X(f), 4), new Point(X(f), axisY));
-        if (_hover is { } h) context.DrawLine(new Pen(new SolidColorBrush(Color.Parse("#9DB1AE"), 0.5), 1), new Point(X(h), LaneHeight), new Point(X(h), axisY));
+        if (_hover is { } h) context.DrawLine(new Pen(new SolidColorBrush(Palette.Muted.Color, 0.5), 1), new Point(X(h), LaneHeight), new Point(X(h), axisY));
 
         // Marker lane.
         context.DrawText(ChartKit.Text("Markers", 10, ChartKit.Muted, bold: true), new Point(0, LaneHeight / 2 - 7));
@@ -194,7 +194,7 @@ public sealed class TimelineCanvas : Control
             var top = here.OrderBy(m => m.Severity).First().Severity;
             var focused = _points[i].Day == _focus;
             var centre = new Point(X(i), LaneHeight / 2);
-            context.DrawEllipse(ChartKit.For(top), new Pen(focused ? ChartKit.TextBrush : Brush.Parse("#111E21"), focused ? 2.5 : 2), centre, focused ? 8 : 6, focused ? 8 : 6);
+            context.DrawEllipse(ChartKit.For(top), new Pen(focused ? ChartKit.TextBrush : Palette.Surface, focused ? 2.5 : 2), centre, focused ? 8 : 6, focused ? 8 : 6);
         }
 
         for (var t = 0; t < Tracks.Length; t++)
@@ -281,7 +281,7 @@ public sealed class TimelineCanvas : Control
         var width = texts.Max(t => t.Width) + 20;
         var height = texts.Sum(t => t.Height + 2) + 14;
         var x = Math.Clamp(X(index) + 12, 0, Math.Max(0, Bounds.Width - width));
-        context.DrawRectangle(ChartKit.TipFill, new Pen(Brush.Parse("#2C4447"), 1), new Rect(x, LaneHeight + 4, width, height), 6, 6);
+        context.DrawRectangle(ChartKit.TipFill, new Pen(Palette.LineStrong, 1), new Rect(x, LaneHeight + 4, width, height), 6, 6);
         var yy = LaneHeight + 11;
         foreach (var t in texts) { context.DrawText(t, new Point(x + 10, yy)); yy += t.Height + 2; }
     }
@@ -372,7 +372,7 @@ public sealed class ValuesCanvas : Control
         var slot = plot.Width / _points.Count;
         for (var i = 0; i < _points.Count; i++)
         {
-            var brush = i == _hover ? Brush.Parse("#E8F0EE") : _brush;
+            var brush = i == _hover ? Palette.Text : _brush;
             if (_line)
             {
                 // Dots only: the days between two readings have no value, so no line is drawn across them.

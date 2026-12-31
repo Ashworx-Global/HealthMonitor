@@ -7,8 +7,7 @@ namespace HealthMonitor.Core;
 
 /// <summary>
 /// What a paired phone can send and fetch: sleep read from Health Connect, gym workouts, food and drink, and the list of
-/// quick-add foods. Equivalent of the receiving half of src/main/companion/server.ts, with the same checks on what comes
-/// in. Every route is idempotent by id, so a phone that is unsure whether a sync arrived can safely send it again.
+/// quick-add foods. Everything that comes in is checked. Every route is idempotent by id, so a phone that is unsure whether a sync arrived can safely send it again.
 /// </summary>
 public static class PhoneSync
 {
@@ -33,7 +32,7 @@ public static class PhoneSync
     /// <summary>Adds the phone routes to <paramref name="server"/>. <paramref name="zone"/> decides which calendar day a time falls on; by default the time zone in settings, else this computer's.</summary>
     public static void Register(CompanionServer server, ArchiveStore archive, Func<Task<TimeZoneInfo>>? zone = null, Func<DateTimeOffset>? now = null)
     {
-        zone ??= async () => (await MainAppArchive.LoadSettingsAsync()).TimeZone ?? TimeZoneInfo.Local;
+        zone ??= () => Task.FromResult(AppSettings.Load().Zone);
         now ??= () => DateTimeOffset.UtcNow;
         server.MapPost("/v1/sleep", async (device, body) => Done(server, await Sleep(archive, await zone(), device, body, now())));
         server.MapPost("/v1/workouts", async (device, body) => Done(server, await Workouts(archive, await zone(), device, body, now())));

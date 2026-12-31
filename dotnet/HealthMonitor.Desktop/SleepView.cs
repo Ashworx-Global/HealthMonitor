@@ -66,7 +66,7 @@ public sealed class SleepView : UserControl
 
     private static Border Card(string title, Control body) => new()
     {
-        BorderBrush = Brush.Parse("#24383A"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 14), Margin = new Thickness(0, 0, 8, 8),
+        BorderBrush = Palette.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 14), Margin = new Thickness(0, 0, 8, 8),
         Child = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = title, FontWeight = FontWeight.Bold, FontSize = 13, Foreground = ChartKit.TextBrush, TextWrapping = TextWrapping.Wrap }, body } },
     };
 

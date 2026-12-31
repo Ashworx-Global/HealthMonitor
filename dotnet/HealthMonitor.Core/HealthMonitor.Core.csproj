@@ -11,4 +11,8 @@
     <PackageReference Include="itext7" Version="9.8.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="HealthMonitor.Smoke" />
+  </ItemGroup>
+
 </Project>

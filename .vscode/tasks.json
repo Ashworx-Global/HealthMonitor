@@ -8,41 +8,20 @@
       "args": [
         "build",
         "${workspaceFolder}/dotnet/HealthMonitor.Desktop/HealthMonitor.Desktop.csproj",
-        "--configuration", "Debug",
+        "--configuration",
+        "Debug",
         "/property:GenerateFullPaths=true",
         "/consoleloggerparameters:NoSummary"
       ],
-      "group": "build",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "problemMatcher": "$msCompile",
-      "presentation": { "reveal": "silent", "panel": "shared" }
-    },
-    {
-      "type": "npm",
-      "script": "typecheck",
-      "group": { "kind": "build", "isDefault": true },
-      "problemMatcher": ["$tsc"],
-      "presentation": { "reveal": "never", "panel": "shared" }
-    },
-    {
-      "type": "npm",
-      "script": "test",
-      "group": { "kind": "build", "isDefault": false },
-      "problemMatcher": [],
-      "presentation": { "reveal": "never", "panel": "shared" }
-    },
-    {
-      "type": "npm",
-      "script": "dev",
-      "group": { "kind": "start", "isDefault": true },
-      "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated" }
-    },
-    {
-      "type": "npm",
-      "script": "build",
-      "group": { "kind": "build", "isDefault": false },
-      "problemMatcher": [],
-      "presentation": { "reveal": "never", "panel": "shared" }
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared"
+      }
     }
   ]
 }

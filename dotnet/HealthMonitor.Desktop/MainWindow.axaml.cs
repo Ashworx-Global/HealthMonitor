@@ -4,15 +4,17 @@ using HealthMonitor.Core;
 
 namespace HealthMonitor.Desktop;
 
-/// <summary>
-/// Shell for the restyled PoC: a persistent calendar sidebar (<see cref="SidebarView"/>, the
-/// Avalonia equivalent of the real app's CalendarNav) beside a scrolling content area
-/// (<see cref="DashboardView"/>, equivalent of its Dashboard/DayJournal) — matching the real
-/// Electron app's two-pane layout instead of MAUI-Shell-style page navigation.
-/// </summary>
+/// <summary>The window: a calendar (<see cref="SidebarView"/>) beside the day being looked at (<see cref="DashboardView"/>).</summary>
 public partial class MainWindow : Window
 {
+    public AppSettings Settings { get; }
+    /// <summary>Something wrong with the settings or the archive folder that you should know about, or null.</summary>
+    public string? Problem { get; }
+    /// <summary>The chosen archive folder is not there, for example on a drive that is not connected.</summary>
+    public bool ArchiveMissing { get; }
     public ArchiveStore Archive { get; }
+    public HevyKeyStore HevyKey { get; }
+    public BackupRunner Backup { get; }
     public CompanionServer Companion { get; }
     public UpdateManager Updates { get; }
     public DateOnly? SelectedDay { get; private set; }
@@ -23,25 +25,61 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        var archiveRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "HealthMonitor.Desktop", "archive");
-        Archive = new ArchiveStore(archiveRoot);
-        Companion = new CompanionServer(Archive);
-        PhoneSync.Register(Companion, Archive);
+        // Beside the archive, not in it, so that settings and keys are not copied to cloud storage with it.
+        var data = AppSettings.DefaultFolder;
+        try { Settings = AppSettings.Load(); }
+        catch (InvalidDataException ex)
+        {
+            // Keep the damaged file for a look, and say so: the archive folder may have been chosen in it.
+            File.Copy(Path.Combine(data, "settings.json"), Path.Combine(data, "settings.json.damaged"), overwrite: true);
+            Settings = new AppSettings(); Problem = ex.Message + " Default settings are in use until then.";
+        }
+        Palette.Use(Avalonia.Application.Current!, Settings.Theme);
+        Archive = new ArchiveStore(Settings.ArchiveRoot);
+        if (Settings.ArchiveFolder is { Length: > 0 } chosen && !Directory.Exists(chosen))
+        { ArchiveMissing = true; Problem = $"The archive folder {chosen} is not available. Connect its drive and start Health Monitor again, or choose another folder in Settings. Nothing is imported until then."; }
+        HevyKey = new HevyKeyStore(data, Archive.ArchiveRoot);
+        if (!ArchiveMissing) HevyKey.MoveOutOfArchive();
+        Backup = new BackupRunner(() => Settings, Archive);
+        Companion = new CompanionServer(Archive, stateFile: Path.Combine(data, "companion.json"));
+        PhoneSync.Register(Companion, Archive, () => Task.FromResult(Settings.Zone));
         // The phone app bundled with this install is offered to paired phones when they sync.
         Companion.ApkProvider = () => BundledApk.Find(InstallInfo.SharedFolder(AppContext.BaseDirectory));
-        // Update settings sit beside the archive, not in it, so they are not mirrored to cloud storage.
-        Updates = new UpdateManager(Path.Combine(Path.GetDirectoryName(archiveRoot)!, "update-settings.json"));
+        Updates = new UpdateManager(Path.Combine(data, "update-settings.json"));
 
         _sidebar = new SidebarView(this);
         _dashboard = new DashboardView(this);
         SidebarHost.Content = _sidebar;
         ContentHost.Content = _dashboard;
-        Closing += (_, _) => _dashboard.FlushJournalBlocking();
-        Opened += async (_, _) => { Updates.StartPeriodicChecks(); await Updates.StartupAsync(); };
+        Closing += (_, e) =>
+        {
+            _dashboard.FlushJournalBlocking();
+            // Only the window's own close button hides it. Quit, an update's restart and logging out all end the app.
+            if (!Settings.KeepRunning || e.CloseReason is not (WindowCloseReason.WindowClosing or WindowCloseReason.Undefined)) return;
+            e.Cancel = true;
+            Hide();
+        };
+        Opened += (_, _) => StartInBackground();
+        Palette.Changed += RefreshAll; // charts already drawn have the old colours
         RefreshAll();
     }
+
+    private bool _started;
+
+    /// <summary>What runs whether or not the window is shown: updates and backups. Once.</summary>
+    public async void StartInBackground()
+    {
+        if (_started) return;
+        _started = true;
+        if (!ArchiveMissing) Backup.Start();
+        Updates.StartPeriodicChecks();
+        await Updates.StartupAsync();
+    }
+
+    public void SaveSettings() => Settings.Save();
+
+    /// <summary>The program to start from outside: the Mac app's own starter, which picks the right processor, or this program.</summary>
+    public string ProgramPath => Updates.Install is { IsAppBundle: true } app ? Path.Combine(app.Directory, app.Exe) : Environment.ProcessPath!;
 
     /// <summary>Selects a day: the sidebar highlights it, the dashboard loads its journal.</summary>
     public async void SelectDay(DateOnly day)
@@ -57,17 +95,27 @@ public partial class MainWindow : Window
     /// <summary>Scrolls the page back to the top, where the selected day's journal is.</summary>
     public void ScrollToTop() => ContentScroll.Offset = default;
 
-    public void OpenSettings()
+    /// <param name="tab">general, ai, backup, hevy, goals or phone.</param>
+    public void OpenSettings(string tab = "general")
     {
-        OverlayHost.Content = new SettingsView(this);
+        OverlayHost.Content = new SettingsView(this, tab);
         OverlayHost.IsVisible = true;
     }
 
-    public void OpenHevyImport()
+    /// <summary>Runs an import started in Settings, with its progress in the status row like any other.</summary>
+    public Task<string> RunImportAsync(string failure, Func<IProgress<string>, Task<string>> import) => _dashboard.RunImportAsync(failure, import);
+
+    /// <summary>Reads whatever is new in Hevy. Null when no key has been set up.</summary>
+    public async Task<string?> SyncHevyAsync(IProgress<string> progress, bool everything = false)
     {
-        OverlayHost.Content = new HevyImportView(this);
-        OverlayHost.IsVisible = true;
+        if (await HevyKey.LoadAsync(Settings.HevyKeyRef) is not { } key) return null;
+        var result = await Task.Run(() => HevySync.SyncAsync(Archive, Settings.Zone, key, everything, progress));
+        return HevyOutcome(result);
     }
+
+    internal static string HevyOutcome(HevySync.Result r) =>
+        (r.Workouts + r.Deleted == 0 ? "Hevy has nothing new" : $"{r.Workouts} workout(s) read from Hevy, {r.Days.Count} day(s) updated" + (r.Deleted > 0 ? $", {r.Deleted} deleted" : ""))
+        + (r.Problems.Count > 0 ? $". {r.Problems.Count} problem(s), first: {r.Problems[0]}" : "");
 
     public void CloseSettings()
     {

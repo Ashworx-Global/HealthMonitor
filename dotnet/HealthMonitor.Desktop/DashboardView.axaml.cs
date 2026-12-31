@@ -11,12 +11,8 @@ using HealthMonitor.Core;
 namespace HealthMonitor.Desktop;
 
 /// <summary>
-/// The content pane — the Avalonia equivalent of the real app's topbar + DayJournal
-/// (src/renderer/App.tsx's Dashboard, src/renderer/components/DayJournal.tsx). "Summary" and
-/// "Activities &amp; data" match the real app's tabs of the same name; "Map" is a scoped-down
-/// version of the real app's "Map &amp; AI insights" (route map via <see cref="RouteMapView"/>,
-/// or a "Today's lifting" strength-workout summary when there's no route — no AI commentary,
-/// which is out of scope for this whole PoC).
+/// The right-hand side: import buttons, then the selected day (summary, activities and data, map), its journal, and the
+/// views over the whole archive (medical records, monthly summary, timeline, sleep, trends).
 /// </summary>
 public partial class DashboardView : UserControl
 {
@@ -37,9 +33,10 @@ public partial class DashboardView : UserControl
         ImportSampleButton.Click += OnImportSampleClicked;
         ImportMainButton.Click += OnImportMainClicked;
         ImportFitButton.Click += OnImportFitClicked;
-        ImportWatchButton.Click += async (_, _) => await ImportWatchAsync(await WatchDevice.FindAsync(), asked: true);
+        ImportWatchButton.Click += async (_, _) => await ImportWatchAsync(await FindWatchAsync(), asked: true);
         ImportSampleHevyButton.Click += OnImportSampleHevyClicked;
-        ImportHevyButton.Click += (_, _) => _owner.OpenHevyImport();
+        ImportHevyButton.Click += async (_, _) => await SyncHevyAsync();
+        AskAiButton.Click += async (_, _) => await AskAiAsync();
         SummaryTabButton.Click += (_, _) => SelectTab(0);
         DetailsTabButton.Click += (_, _) => SelectTab(1);
         MapTabButton.Click += (_, _) => SelectTab(2);
@@ -50,6 +47,9 @@ public partial class DashboardView : UserControl
         _owner.Updates.Changed += ShowUpdateBanner;
         ShowUpdateBanner();
         ShowEmpty();
+        if (_owner.Problem is { } problem) ArchiveStatusLabel.Text = _problem = problem;
+        _csvTimer.Tick += async (_, _) => await LookForCsvAsync();
+        _csvTimer.Start();
         _watchTimer.Tick += async (_, _) => await LookForWatchAsync();
         _watchTimer.Start();
         _ = LookForWatchAsync();
@@ -75,8 +75,7 @@ public partial class DashboardView : UserControl
         foreach (var day in _owner.Archive.ListDays().OrderBy(d => d)) data.Add(await _owner.Archive.LoadOrCreateAsync(day));
         if (load != _trendsLoad) return; // a newer refresh is already on its way
         _owner.ShowInCalendar(data);
-        var zone = (await MainAppArchive.LoadSettingsAsync()).TimeZone ?? TimeZoneInfo.Local;
-        if (load != _trendsLoad) return;
+        var zone = _owner.Settings.Zone;
         _allDays = data; _zone = zone;
         _ = UpdateScoreAsync(); // sleep needs the neighbouring days, which are only known now
         TimelineHost.Content = new TimelineView(_owner, data, _state, journals);
@@ -146,13 +145,14 @@ public partial class DashboardView : UserControl
 
     private void StartCompanionServer()
     {
+        if (_owner.ArchiveMissing) { CompanionStatusLabel.Text = "Phone sync is off until the archive folder is back"; return; }
         try
         {
             _owner.Companion.Start();
             // New sleep, workouts or food from the phone show up without a restart.
             _owner.Companion.DataReceived += () => Dispatcher.UIThread.Post(async () =>
             {
-                RefreshTrends();
+                RefreshTrends(); _owner.Backup.Soon();
                 if (_shownDay is { } shown) await ShowDayAsync(shown);
             });
             var address = LocalIPv4() ?? "this computer";
@@ -189,11 +189,62 @@ public partial class DashboardView : UserControl
         }
     }
 
+    private readonly DispatcherTimer _csvTimer = new() { Interval = TimeSpan.FromSeconds(60) };
+    /// <summary>Stays in the status row until something is imported, instead of "Archive folder ready".</summary>
+    private string? _problem;
+
+    /// <summary>The folder chosen in Settings while it is there, else any drive that holds a watch.</summary>
+    private Task<string?> FindWatchAsync() => WatchDevice.FindAsync(_owner.Settings.WatchFolder is { Length: > 0 } folder && Directory.Exists(folder) ? [folder] : null);
+
+    private async Task SyncHevyAsync()
+    {
+        if (await _owner.HevyKey.LoadAsync(_owner.Settings.HevyKeyRef) is null) { _owner.OpenSettings("hevy"); return; }
+        await RunImportAsync("Hevy sync failed", async progress =>
+        {
+            var outcome = await _owner.SyncHevyAsync(progress);
+            _owner.RefreshAll();
+            return outcome ?? "";
+        });
+    }
+
+    /// <summary>New exports in the watched Hevy folder are imported by themselves.</summary>
+    private async Task LookForCsvAsync()
+    {
+        if (_importing || _owner.ArchiveMissing || _owner.Settings.HevyCsvFolder is not { Length: > 0 } folder || !Directory.Exists(folder)) return;
+        try
+        {
+            if (await Task.Run(() => HevySync.ImportFolderAsync(_owner.Archive, _owner.Settings.Zone, folder)) is not { } result) return;
+            _owner.RefreshAll(); _owner.Backup.Soon();
+            ArchiveStatusLabel.Text = "Hevy export: " + MainWindow.HevyOutcome(result);
+        }
+        catch (Exception ex) { ArchiveStatusLabel.Text = $"The Hevy folder could not be read: {ex.Message}"; }
+    }
+
+    private async Task AskAiAsync()
+    {
+        if (_shownDay is not { } day) return;
+        if (_owner.Settings.Ai is not { } ai) { _owner.OpenSettings("ai"); return; }
+        AskAiButton.IsEnabled = false;
+        AskAiStatus.Text = "Asking the AI service. This can take a minute.";
+        string outcome;
+        try
+        {
+            var insight = await DayInsights.RequestAsync(await _owner.Archive.LoadOrCreateAsync(day), await _owner.Archive.HistoryBeforeAsync(day), ai);
+            if (insight.Text is not null) { await _owner.Archive.RefreshSummaryAsync(day, insight.Text); _owner.Backup.Soon(); }
+            outcome = insight.Problem ?? "";
+            if (insight.Text is not null && _shownDay == day && await _owner.Archive.LoadSummaryAsync(day) is { } summary) SummaryText.Text = DaySummary.ForDisplay(summary);
+        }
+        catch (Exception ex) { outcome = $"The commentary could not be saved: {ex.Message}"; }
+        AskAiButton.IsEnabled = true;
+        AskAiStatus.Text = _shownDay == day || outcome.Length == 0 ? outcome : $"{day:d MMMM}: {outcome}";
+    }
+
     /// <summary>Plugging the watch in starts an import, once per connection.</summary>
     private async Task LookForWatchAsync()
     {
         if (_importing) return;
-        var found = await WatchDevice.FindAsync();
+        if (_owner.ArchiveMissing) return;
+        var found = await FindWatchAsync();
         WatchStatusLabel.Text = found is null ? "○ Watch not connected" : "● Watch connected";
         if (found == _watch || _importing) return;
         _watch = found;
@@ -213,36 +264,44 @@ public partial class DashboardView : UserControl
     /// <summary>Back up, convert and summarise FIT files, then show the newest day that changed.</summary>
     private async Task<string> ImportFilesAsync(List<string> files, IProgress<string> progress)
     {
-        var settings = await MainAppArchive.LoadSettingsAsync();
-        var result = await Task.Run(() => WatchImporter.ImportAsync(files, _owner.Archive, settings.TimeZone ?? TimeZoneInfo.Local, settings.Ai, progress));
+        var settings = _owner.Settings;
+        var result = await Task.Run(() => WatchImporter.ImportAsync(files, _owner.Archive, settings.Zone, settings.Ai, progress));
+        // The gym sets that belong to a session just read from the watch. Not being able to reach Hevy must not spoil the import.
+        string? hevy;
+        try { hevy = await _owner.SyncHevyAsync(progress); }
+        catch (Exception ex) { hevy = $"Hevy was not synced: {ex.Message}"; }
         _owner.RefreshAll();
         if (result.Days.Count > 0) _owner.SelectDay(result.Days[^1]);
         return $"{result.Imported} new files backed up and converted, {result.Unchanged} already here"
             + (result.Days.Count > 0 ? $", {result.Days.Count} days updated" : "")
             + (result.Commentaries > 0 ? $", AI commentary on {result.Commentaries}" : "")
             + (result.AiProblems.Count > 0 ? $". No AI commentary: {result.AiProblems[0]}" : "")
-            + (result.Problems.Count > 0 ? $". {result.Problems.Count} problems, first: {result.Problems[0]}" : "");
+            + (result.Problems.Count > 0 ? $". {result.Problems.Count} problems, first: {result.Problems[0]}" : "")
+            + (hevy is not null ? $". {hevy}" : "");
     }
 
     /// <summary>Only one import at a time, with its progress and outcome in the status row.</summary>
-    private async Task RunImportAsync(string failure, Func<IProgress<string>, Task<string>> import)
+    public async Task<string> RunImportAsync(string failure, Func<IProgress<string>, Task<string>> import)
     {
-        if (_importing) return;
-        _importing = true;
-        ImportWatchButton.IsEnabled = ImportMainButton.IsEnabled = ImportFitButton.IsEnabled = false;
+        if (_importing) return "Something is already being imported. Try again when it has finished.";
+        if (_owner.ArchiveMissing) return _owner.Problem!;
+        _importing = true; _problem = null;
+        ImportHevyButton.IsEnabled = ImportWatchButton.IsEnabled = ImportMainButton.IsEnabled = ImportFitButton.IsEnabled = false;
         string outcome;
         try { outcome = await import(new Progress<string>(text => { if (_importing) ArchiveStatusLabel.Text = text; })); }
         catch (Exception ex) { outcome = $"{failure}: {ex.Message}"; }
         _importing = false;
         ArchiveStatusLabel.Text = outcome;
-        ImportWatchButton.IsEnabled = ImportMainButton.IsEnabled = ImportFitButton.IsEnabled = true;
+        _owner.Backup.Soon();
+        ImportHevyButton.IsEnabled = ImportWatchButton.IsEnabled = ImportMainButton.IsEnabled = ImportFitButton.IsEnabled = true;
+        return outcome;
     }
 
-    /// <summary>Import every activity the main HealthMonitor app has archived on this computer.</summary>
+    /// <summary>Import every activity the earlier (Electron) version of this app has archived.</summary>
     private async void OnImportMainClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await RunImportAsync("Import failed", async progress =>
     {
-        if (MainAppArchive.FindRoot((await MainAppArchive.LoadSettingsAsync()).ArchiveRoot) is not { } root)
-            return "No HealthMonitor archive was found on this computer or in Google Drive (a GarminData folder in My Drive). Use Import FIT files instead.";
+        if (MainAppArchive.FindRoot(_owner.Settings.OldArchiveFolder) is not { } root)
+            return "No archive of the earlier version was found on this computer or in Google Drive (a GarminData folder in My Drive). Use Import FIT files instead.";
         var days = new Progress<(int Done, int Total)>(p => progress.Report($"Importing your archive… {p.Done} of {p.Total} days"));
         var result = await Task.Run(() => MainAppArchive.ImportAsync(root, _owner.Archive, days));
         _owner.RefreshAll();
@@ -291,7 +350,7 @@ public partial class DashboardView : UserControl
     {
         _journal = null;
         JournalHost.Content = null;
-        ArchiveStatusLabel.Text = "Archive folder ready";
+        ArchiveStatusLabel.Text = _problem ?? "Archive folder ready";
         DayHeading.Text = "Select a day in the calendar";
         DayBadges.ItemsSource = null;
         EmptyDayBorder.IsVisible = true;
@@ -299,9 +358,11 @@ public partial class DashboardView : UserControl
         RefreshTrends();
     }
 
+    private (int, int)? _monthly;
+
     public async Task ShowDayAsync(DateOnly day)
     {
-        ArchiveStatusLabel.Text = "Archive folder ready";
+        ArchiveStatusLabel.Text = _problem ?? "Archive folder ready";
         // Save what is being written before anything else reads the journals (the timeline counts them).
         // The same day is shown again after an import: keep the open editor so typing and the cursor are not disturbed.
         if (_journal is null || _journal.Day != day)
@@ -312,6 +373,8 @@ public partial class DashboardView : UserControl
             JournalHost.Content = _journal;
         }
         RefreshTrends();
+        AskAiStatus.Text = "";
+        if (_monthly != (day.Year, day.Month)) { _monthly = (day.Year, day.Month); MonthlyHost.Content = new MonthlySummaryView(_owner, new DateOnly(day.Year, day.Month, 1)); }
         // Days can load at the same time (an import refreshes, then jumps to a day). Only the last one asked for
         // may fill the screen, or one day's map could end up under another day's heading.
         var showing = ++_showing;
@@ -361,7 +424,7 @@ public partial class DashboardView : UserControl
                 : [MakeEmptyMapNotice()];
     }
 
-    /// <summary>The equivalent of the real app's DayWorkoutsCard: every exercise done on the day,
+    /// <summary>Every exercise done on the day,
     /// totalled across all of its workouts — shown in the Map tab when there's no GPS route.</summary>
     private Border MakeDayWorkoutsCard(List<StrengthWorkout> workouts)
     {
