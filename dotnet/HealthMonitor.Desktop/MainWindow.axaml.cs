@@ -95,11 +95,18 @@ public partial class MainWindow : Window
     /// <summary>Scrolls the page back to the top, where the selected day's journal is.</summary>
     public void ScrollToTop() => ContentScroll.Offset = default;
 
-    /// <param name="tab">general, ai, backup, hevy, goals or phone.</param>
+    /// <param name="tab">general, ai, backup, hevy, goals, phone or about.</param>
     public void OpenSettings(string tab = "general")
     {
         OverlayHost.Content = new SettingsView(this, tab);
         OverlayHost.IsVisible = true;
+    }
+
+    /// <summary>Shows the version and looks for a newer one, unless one has been found already.</summary>
+    public async Task ShowUpdatesAsync()
+    {
+        OpenSettings("about");
+        if (Updates.State != UpdateManager.Phase.Available) await Updates.CheckAsync(userInitiated: true);
     }
 
     /// <summary>Runs an import started in Settings, with its progress in the status row like any other.</summary>

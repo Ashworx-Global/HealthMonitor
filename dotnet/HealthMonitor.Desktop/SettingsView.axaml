@@ -16,6 +16,7 @@
                         <Button Name="HevyTabButton" Classes="hm-settings-tab" Content="Hevy" />
                         <Button Name="GoalsTabButton" Classes="hm-settings-tab" Content="Goals and badges" />
                         <Button Name="PhoneTabButton" Classes="hm-settings-tab" Content="Phone companion" />
+                        <Button Name="AboutTabButton" Classes="hm-settings-tab" Content="About and updates" />
                     </StackPanel>
 
                     <!-- .settings-panel -->
@@ -71,20 +72,25 @@
                                     <TextBlock Name="BackgroundNote" Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
-                            <Border BorderBrush="{StaticResource HmLine}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,20,0,0">
-                                <StackPanel Spacing="10">
-                                    <TextBlock Text="About and updates" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
-                                    <TextBlock Name="AboutVersionText" FontSize="12.5" Foreground="{StaticResource HmText2}" TextWrapping="Wrap" />
-                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                        <Button Name="CheckUpdatesButton" Classes="hm-secondary" Content="Check for updates" />
-                                        <Button Name="InstallUpdateButton" Classes="hm-vital" Content="Update and restart" IsVisible="False" />
-                                    </StackPanel>
-                                    <TextBlock Name="UpdateStatusText" Classes="hm-subtle" FontSize="12" TextWrapping="Wrap" />
-                                    <CheckBox Name="AutoInstallCheck" Content="Install new versions automatically when Health Monitor starts" FontSize="12.5" />
-                                    <TextBlock Classes="hm-subtle" FontSize="11" TextWrapping="Wrap"
-                                               Text="Updates come from this project's GitHub releases. Each download is checked against its published checksum before anything is replaced, and your archive is never touched." />
-                                </StackPanel>
-                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Name="AboutPanel" Spacing="12" IsVisible="False">
+                            <TextBlock Text="About and updates" FontWeight="Bold" FontSize="14" Foreground="{StaticResource HmText}" />
+                            <StackPanel Spacing="3">
+                                <TextBlock Name="AboutVersionText" FontSize="20" FontWeight="Bold" Foreground="{StaticResource HmText}" />
+                                <TextBlock Name="AboutPlatformText" Classes="hm-subtle" FontSize="12" />
+                            </StackPanel>
+                            <TextBlock Name="UpdateStatusText" FontSize="13" Foreground="{StaticResource HmText2}" TextWrapping="Wrap" />
+                            <ProgressBar Name="UpdateProgress" Minimum="0" Maximum="1" Height="6" IsVisible="False" />
+                            <WrapPanel ItemSpacing="10" LineSpacing="8">
+                                <Button Name="InstallUpdateButton" Classes="hm-vital" Content="Update and restart" IsVisible="False" />
+                                <Button Name="DownloadUpdateButton" Classes="hm-vital" IsVisible="False" />
+                                <Button Name="CheckUpdatesButton" Classes="hm-secondary" Content="Check for updates" />
+                                <Button Name="ReleaseNotesButton" Classes="hm-secondary" Content="What's new" IsVisible="False" />
+                            </WrapPanel>
+                            <CheckBox Name="AutoInstallCheck" Content="Install new versions automatically when Health Monitor starts" FontSize="12.5" />
+                            <TextBlock Classes="hm-subtle" FontSize="11.5" TextWrapping="Wrap"
+                                       Text="Turn this off to be asked first. Updates come from this project's GitHub releases, and only the package for this computer's system is downloaded. It is checked against its published checksum before anything is replaced, and your archive is never touched." />
                         </StackPanel>
 
                         <StackPanel Name="AiPanel" Spacing="12" IsVisible="False">

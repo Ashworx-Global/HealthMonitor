@@ -30,7 +30,11 @@ public partial class SettingsView : UserControl
         _ = LoadGoalsAsync();
 
         var updates = owner.Updates;
-        AboutVersionText.Text = $"Health Monitor {updates.VersionText}";
+        AboutTabButton.Click += (_, _) => SelectTab("about");
+        AboutVersionText.Text = $"Health Monitor {AppVersion.Display(updates.Version)}" + (updates.Install is null ? " (development build)" : "");
+        AboutPlatformText.Text = $"For {UpdateService.PlatformName(updates.Rid)}";
+        ReleaseNotesButton.Click += (_, _) => updates.OpenReleasePage();
+        DownloadUpdateButton.Click += (_, _) => updates.OpenInstaller();
         AutoInstallCheck.IsChecked = updates.Prefs.AutoInstall;
         AutoInstallCheck.IsCheckedChanged += (_, _) => { updates.Prefs.AutoInstall = AutoInstallCheck.IsChecked == true; updates.SavePrefs(); };
         CheckUpdatesButton.Click += async (_, _) => await updates.CheckAsync(userInitiated: true);
@@ -40,9 +44,16 @@ public partial class SettingsView : UserControl
             var busy = updates.State is UpdateManager.Phase.Checking or UpdateManager.Phase.Downloading or UpdateManager.Phase.Restarting;
             CheckUpdatesButton.IsEnabled = !busy;
             InstallUpdateButton.IsVisible = updates.State == UpdateManager.Phase.Available && updates.CannotInstall is null;
+            InstallUpdateButton.Content = updates.Release is { } release ? $"Update to {AppVersion.Display(release.Version)} and restart" : "Update and restart";
+            DownloadUpdateButton.IsVisible = updates.Installer is not null;
+            DownloadUpdateButton.Content = $"Download for {UpdateService.PlatformName(updates.Rid).Split(' ')[0]}";
+            ReleaseNotesButton.IsVisible = updates.Release is not null;
+            UpdateProgress.IsVisible = updates.State == UpdateManager.Phase.Downloading;
+            UpdateProgress.Value = updates.Progress;
+            var checkedAt = updates.Prefs.LastChecked is { } at ? $"Last checked {at.LocalDateTime:d MMM HH:mm}." : "Not checked yet.";
             UpdateStatusText.Text = updates.State == UpdateManager.Phase.Available && updates.CannotInstall is { } why ? $"{updates.Message} {why}"
-                : updates.Install is null && updates.State is UpdateManager.Phase.Idle or UpdateManager.Phase.UpToDate ? "This is a development build, so it does not update itself. Release downloads do."
-                : updates.Message ?? (updates.Prefs.LastChecked is { } at ? $"Last checked {at.LocalDateTime:d MMM HH:mm}." : "Not checked yet.");
+                : updates.State == UpdateManager.Phase.UpToDate ? $"{updates.Message} {checkedAt}"
+                : updates.Message ?? checkedAt;
         }
         void OnUpdateChanged() => Dispatcher.UIThread.Post(ShowUpdate);
         AttachedToVisualTree += (_, _) => { updates.Changed += OnUpdateChanged; ShowUpdate(); };
@@ -232,7 +243,7 @@ public partial class SettingsView : UserControl
 
     private void SelectTab(string tab)
     {
-        foreach (var (name, button, panel) in new (string, Button, Control)[] { ("general", GeneralTabButton, GeneralPanel), ("ai", AiTabButton, AiPanel), ("backup", BackupTabButton, BackupPanel), ("hevy", HevyTabButton, HevyPanel), ("goals", GoalsTabButton, GoalsPanel), ("phone", PhoneTabButton, PhonePanel) })
+        foreach (var (name, button, panel) in new (string, Button, Control)[] { ("general", GeneralTabButton, GeneralPanel), ("ai", AiTabButton, AiPanel), ("backup", BackupTabButton, BackupPanel), ("hevy", HevyTabButton, HevyPanel), ("goals", GoalsTabButton, GoalsPanel), ("phone", PhoneTabButton, PhonePanel), ("about", AboutTabButton, AboutPanel) })
         {
             button.Classes.Set("active", name == tab);
             panel.IsVisible = name == tab;

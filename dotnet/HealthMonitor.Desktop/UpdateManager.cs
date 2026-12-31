@@ -43,7 +43,10 @@ public sealed class UpdateManager
     public string? Message { get; private set; }
     public event Action? Changed;
 
-    public string VersionText => $"{AppVersion.Display(Version)}{(Install is { } i ? $" ({i.Rid})" : " (development build)")}";
+    /// <summary>The platform updates are fetched for.</summary>
+    public string Rid => Install?.Rid ?? UpdateService.CurrentRid();
+    /// <summary>The new version's download for this platform, to install by hand when this copy cannot update itself. Not for apt, which must do it.</summary>
+    public ReleaseAsset? Installer => State == Phase.Available && CannotInstall is not null && Install?.Managed is null ? Release?.InstallerFor(Rid) : null;
 
     private void Set(Phase phase, string? message = null)
     {
@@ -124,9 +127,12 @@ public sealed class UpdateManager
         Set(Phase.Idle);
     }
 
-    public void OpenReleasePage()
+    public void OpenReleasePage() => OpenInBrowser(Release?.PageUrl);
+    public void OpenInstaller() => OpenInBrowser(Installer?.Url);
+
+    private static void OpenInBrowser(string? url)
     {
-        if (Release?.PageUrl is { Length: > 0 } url && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+        if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
             Process.Start(new ProcessStartInfo(uri.ToString()) { UseShellExecute = true });
     }
 }

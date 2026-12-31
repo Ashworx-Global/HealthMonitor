@@ -56,6 +56,13 @@ static class UpdaterChecks
         var parsed = UpdateService.ParseRelease(json)!;
         Eq(parsed.Version, new Version(0, 3, 0), "release version");
         Eq(parsed.PackageFor("win-x64")?.Url, "http://x/w.zip", "picks the package for the platform");
+        var all = new ReleaseInfo(new Version(1, 0, 0), "v1.0.0", "", "", null, [.. new[] { "HealthMonitor-1.0.0-osx-universal.zip", "HealthMonitor-1.0.0-osx-universal.dmg", "HealthMonitor-1.0.0-win-x64.zip", "HealthMonitor-1.0.0-linux-arm64.zip", "HealthMonitor-Companion-1.0.0.apk" }.Select(n => new ReleaseAsset(n, "http://x/" + n, 1))]);
+        Eq(all.InstallerFor("osx-x64")?.Name, "HealthMonitor-1.0.0-osx-universal.dmg", "a Mac is offered the disk image by hand");
+        Eq(all.InstallerFor("win-x64")?.Name, "HealthMonitor-1.0.0-win-x64.zip", "Windows is offered its own zip");
+        Eq(all.InstallerFor("linux-arm64")?.Name, "HealthMonitor-1.0.0-linux-arm64.zip", "Linux on ARM is offered its own zip");
+        Eq(all.InstallerFor("linux-x64"), null, "nothing is offered for a platform the release lacks");
+        Eq(UpdateService.PlatformName("osx-universal"), "macOS (Intel and Apple silicon)", "platforms are named in words");
+        Eq(UpdateService.PlatformName("win-arm64"), "Windows (64-bit ARM)", "Windows on ARM is named in words");
         Eq(parsed.PackageFor("osx-arm64"), null, "no package for a platform the release lacks");
         Eq(parsed.Checksums?.Name, "SHA256SUMS.txt", "finds the checksums file");
         Eq(UpdateService.ParseRelease("""{"tag_name":"preview","assets":[]}"""), null, "a tag that is not a version is ignored");

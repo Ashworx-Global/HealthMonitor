@@ -34,6 +34,12 @@ public sealed record ReleaseInfo(Version Version, string Tag, string Notes, stri
 {
     /// <summary>The desktop package for one platform, named HealthMonitor-&lt;version&gt;-&lt;rid&gt;.zip.</summary>
     public ReleaseAsset? PackageFor(string rid) => Assets.FirstOrDefault(a => a.Name.StartsWith("HealthMonitor-", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith($"-{rid}.zip", StringComparison.OrdinalIgnoreCase));
+    /// <summary>What a person downloads to install by hand on this platform: the disk image on a Mac, the zip elsewhere.</summary>
+    public ReleaseAsset? InstallerFor(string rid)
+    {
+        if (!rid.StartsWith("osx-", StringComparison.Ordinal)) return PackageFor(rid);
+        return Assets.FirstOrDefault(a => a.Name.StartsWith("HealthMonitor-", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith("-osx-universal.dmg", StringComparison.OrdinalIgnoreCase));
+    }
     public ReleaseAsset? Checksums => Assets.FirstOrDefault(a => a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
 }
 
@@ -89,6 +95,15 @@ public sealed class UpdateService(HttpClient http, string repository = UpdateSer
         var arch = RuntimeInformation.ProcessArchitecture switch { Architecture.Arm64 => "arm64", Architecture.X64 => "x64", var a => a.ToString().ToLowerInvariant() };
         var os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
         return $"{os}-{arch}";
+    }
+
+    /// <summary>"osx-universal" as people know it: "macOS (Intel and Apple silicon)".</summary>
+    public static string PlatformName(string rid)
+    {
+        var parts = rid.Split('-', 2);
+        var os = parts[0] switch { "win" => "Windows", "osx" => "macOS", "linux" => "Linux", var other => other };
+        var arch = (parts.ElementAtOrDefault(1), parts[0]) switch { ("universal", _) => "Intel and Apple silicon", ("x64", "osx") => "Intel", ("arm64", "osx") => "Apple silicon", ("x64", _) => "64-bit Intel or AMD", ("arm64", _) => "64-bit ARM", var (a, _) => a };
+        return arch is null ? os : $"{os} ({arch})";
     }
 
     private void Headers(HttpRequestMessage request)

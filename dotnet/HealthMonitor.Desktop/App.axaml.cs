@@ -35,7 +35,18 @@ public partial class App : Application
             if (this.TryGetFeature<IActivatableLifetime>() is { } activation) activation.Activated += (_, e) => { if (e.Kind == ActivationKind.Reopen) ShowWindow(); };
         }
 
+        if (OperatingSystem.IsMacOS()) AddAppMenu();
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>The first items of the Mac's app menu, where people look for the version and updates.</summary>
+    private void AddAppMenu()
+    {
+        var about = new NativeMenuItem("About Health Monitor");
+        about.Click += (_, _) => { ShowWindow(); _window!.OpenSettings("about"); };
+        var check = new NativeMenuItem("Check for Updates…");
+        check.Click += async (_, _) => { ShowWindow(); await _window!.ShowUpdatesAsync(); };
+        NativeMenu.SetMenu(this, new NativeMenu { Items = { about, check } });
     }
 
     private void ShowWindow()
