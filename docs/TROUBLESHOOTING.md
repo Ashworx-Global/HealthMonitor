@@ -1,0 +1,121 @@
+# Troubleshooting
+
+- [Installing and updating](#installing-and-updating)
+- [The watch](#the-watch)
+- [The phone](#the-phone)
+- [Sleep](#sleep)
+- [AI](#ai)
+- [Journal and medical records](#journal-and-medical-records)
+- [The archive](#the-archive)
+- [Reporting a problem](#reporting-a-problem)
+
+## Installing and updating
+
+### macOS says the app cannot be opened
+The app is not signed with an Apple developer certificate. Try to open it once, then go to **System Settings, Privacy & Security**, scroll down and click **Open Anyway**. This is only needed after installing from the disk image, not after updates.
+
+### Windows shows a SmartScreen warning
+Choose **More info**, then **Run anyway**. The app is not code-signed.
+
+### The app does not update itself
+- **macOS:** it must be in **Applications**, not opened from the disk image.
+- **Windows and Linux zip:** it must be in a folder you can write to, not `C:\Program Files`.
+- **apt:** use `sudo apt update && sudo apt upgrade`.
+- **Windows with Claude Desktop:** quit Claude, which keeps the app in use, and try again.
+
+Press the version at the bottom left to check for an update and see the reason if one failed.
+
+## The watch
+
+### "Watch not connected"
+1. Use a USB **data** cable. Many cables only charge.
+2. Unlock the watch and connect it again.
+3. Check that your computer shows a new drive with a `GARMIN` folder in it.
+4. If it does, choose that drive as **Watch folder** in **Settings, General**.
+
+If your computer never shows the drive, export activities from Garmin Connect (gear icon, **Export Original**) and use **Import FIT files…**.
+
+### A day has an activity but no steps
+Steps are in the watch's monitoring files, not in the activity. Connect the watch and press **Import from watch**.
+
+## The phone
+
+### The phone does not find the computer
+1. Health Monitor must be open on the computer, or [kept running](SETTINGS.md#general) in the background.
+2. Both must be on the same network. Guest Wi-Fi often keeps devices apart, and so can a VPN.
+3. If your computer asks whether Health Monitor may use the local network or accept connections, allow it.
+4. Otherwise enter the address by hand: it is in **Settings, Phone companion**, and the phone asks for it under **Not showing up? Enter it directly**.
+
+The computer uses TCP port 47321 for syncing and UDP port 47322 for being found.
+
+### "No pairing in progress" or "Too many wrong codes"
+A code works once, for five minutes and five attempts. Press **Pair a phone** again for a new one.
+
+### The phone app will not install over the old one
+Android only accepts an update signed with the same key. Use the app from a release, not one you built yourself. To switch, uninstall the old one first, but **sync before you do**: anything not yet sent is lost.
+
+### Installing over USB does not work
+Turn on **USB debugging** in the phone's Developer options, and tap **Allow** on the question it shows. The computer needs Google's [platform-tools](https://developer.android.com/tools/releases/platform-tools) (`adb`). Connect only one phone.
+
+## Sleep
+
+### No sleep is shown
+The watch's own files hold no sleep length, so it has to come through the phone:
+
+1. Sync the watch with **Garmin Connect** on the phone.
+2. Let Garmin Connect write sleep to **Health Connect**, in its settings.
+3. In HM Gym press **Sync sleep** and allow access to sleep.
+
+Each sync sends the last 14 days.
+
+## AI
+
+### The key is not found
+- Enter the variable's **name** in Settings, not the key.
+- Check the name is spelled the same in `~/.zprofile` (macOS) or `~/.profile` (Linux).
+- On Linux log out and in. On Windows restart the app.
+
+### The address or model is refused
+The address must start with `https://`, and must not contain a name, password or `?`. See [the addresses](SETTINGS.md#ai). On OpenRouter the model needs its provider in front, such as `openai/gpt-4o-mini`.
+
+### A reply is discarded
+Replies with numbers in them, or dates you have no data for, are thrown away because they cannot be checked. Ask again, or try another model.
+
+## Journal and medical records
+
+### The journal only checks grammar
+The app found no spelling dictionary. It uses hunspell dictionaries, a pair of files such as `en_GB.aff` and `en_GB.dic`.
+
+- **Debian, Ubuntu and Mint:** `sudo apt install hunspell-en-gb`, or the package for your language.
+- **macOS:** put the two files in `/usr/local/share/hunspell`. LibreOffice publishes [dictionaries for many languages](https://github.com/LibreOffice/dictionaries).
+- **Windows:** not supported yet.
+
+Restart the app afterwards.
+
+### A medical report's name and values are missing
+This is a known problem in 0.4.0. They are saved but can be invisible after the app starts. They appear again when you upload or remove a report.
+
+### "No extractable text"
+The report is a scan or photo. It is kept, but its values cannot be read.
+
+## The archive
+
+### The archive folder is not available
+The folder you chose is not there, for example because its drive is disconnected. Nothing is imported until it is back. Connect it and start the app again, or choose another folder in **Settings, General**.
+
+### Restoring a backup
+Close the app. Copy the contents of `HealthMonitor Backup/<computer name>` from your backup folder into the archive folder, and open the app again.
+
+### Where the files are
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/HealthMonitor.Desktop` |
+| Linux | `~/.local/share/HealthMonitor.Desktop` |
+| Windows | `%LOCALAPPDATA%\HealthMonitor.Desktop` |
+
+The archive is the `archive` folder inside it, unless you chose another. Settings are beside it, in `settings.json`.
+
+## Reporting a problem
+
+[Open an issue](https://github.com/Ashworx-Global/HealthMonitor/issues) with the version from the bottom left of the window, your operating system, and what you did. Issues are public, so leave out health data, keys and addresses.

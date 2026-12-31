@@ -2,9 +2,17 @@
 
 A desktop archive for a Garmin Forerunner 55, on Windows, macOS and Linux. It reads the watch, keeps the original FIT files, turns them into one JSON file and one Markdown summary per day, and shows them as a calendar, a daily scorecard, maps and trends. Everything stays in a folder on your computer, with an optional backup to Google Drive. An Android companion app logs gym workouts, food and drink on your phone and adds them to the same archive.
 
-**New to Health Monitor? Take the [feature tour](docs/FEATURES.md)**, with screenshots, or jump to [Install](#install).
+| Guide | What is in it |
+|---|---|
+| [Feature tour](docs/FEATURES.md) | Every part of the app, with pictures. Start here if you are new |
+| [Settings](docs/SETTINGS.md) | Every setting, with pictures, including setting up AI |
+| [The phone app](android/README.md) | Installing, pairing and using it, and working on it |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | What to do when something does not work |
+| [Install](#install) | Below, for every system |
 
 ![The dashboard: calendar on the left, the selected day on the right](docs/images/dashboard.png)
+
+*The pictures in these guides show made-up data.*
 
 ## Install
 
@@ -73,6 +81,8 @@ Versions before 0.4 also came as an Electron app, which kept its days in a `Garm
 
 ## Settings
 
+[Every setting is explained with pictures here](docs/SETTINGS.md). In short:
+
 | Tab | What is there |
 |---|---|
 | General | Theme (system, dark, light), archive folder, time zone, watch folder, reading archived watch files again, running in the background, starting at login |
@@ -114,10 +124,9 @@ The phone app (`android/`, package `app.healthmonitor.companion`) logs gym worko
 
 **Food and drink.** You decide which drinks, foods and meal combos the phone shows, in the same tab.
 
-<table><tr>
-<td><img src="docs/phone-training-tab.jpg" alt="Phone app: the Training tab with a workout in progress and recent sessions" width="280"></td>
-<td><img src="docs/phone-food-tab.jpg" alt="Phone app: the Food tab with quick-add drinks and meals" width="280"></td>
-</tr></table>
+![The phone app: gym workouts, and food and drink](docs/images/phone-app.png)
+
+[The phone app's guide](android/README.md) has every step, including sleep.
 
 **Installing over USB.** Turn on USB debugging on the phone, connect it, and press **Install on a phone over USB**. This needs Android platform-tools (`adb`), and the app tells you if they are missing.
 
@@ -125,8 +134,10 @@ The phone app (`android/`, package `app.healthmonitor.companion`) logs gym worko
 
 AI is optional, and off until you set it up. Any **OpenAI-compatible chat-completions** service works, for example OpenRouter, OpenAI or Groq.
 
-1. Put your API key in an environment variable, never in the app. On macOS add `export OPENROUTER_API_KEY="..."` to `~/.zprofile`, on Linux to `~/.profile` (then log out and in). On Windows use *Edit environment variables for your account*.
-2. In **Settings, AI**, fill in the service's address, the variable's **name** and a model. **Get the list** asks the service which models it has.
+1. Put your API key in an environment variable, never in the app. On macOS add `export OPENROUTER_API_KEY="..."` to `~/.zprofile`, on Linux to `~/.profile` (log out and in if the app does not find it). On Windows use *Edit environment variables for your account*.
+2. In **Settings, AI**, fill in the service's address (for OpenRouter `https://openrouter.ai/api/v1/chat/completions`), the variable's **name** and a model. **Get the list** asks the service which models it has.
+
+[The steps with pictures, and other services' addresses](docs/SETTINGS.md#ai).
 
 New days then get a short comment when they are imported (the newest seven of an import). For any other day press **Ask AI about this day**, and for a month press **Write a summary** in the monthly summary.
 
@@ -166,4 +177,4 @@ The desktop app is C# with [Avalonia](https://avaloniaui.net/) and needs the [.N
 dotnet run --project dotnet/HealthMonitor.Desktop
 ```
 
-With only a newer .NET than 10 installed, set `DOTNET_ROLL_FORWARD=Major` first. The projects and the checks are described in [dotnet/README.md](dotnet/README.md), and building a release in [RELEASING.md](RELEASING.md).
+With only a newer .NET than 10 installed, set `DOTNET_ROLL_FORWARD=Major` first. The projects and the checks are described in [dotnet/README.md](dotnet/README.md), the phone app in [android/README.md](android/README.md#work-on-it), and building a release in [RELEASING.md](RELEASING.md).

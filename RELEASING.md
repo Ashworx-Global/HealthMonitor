@@ -20,7 +20,7 @@ The tag must equal `v` plus the contents of `VERSION`; the workflow refuses to r
 Push a change under `android/` to any branch. The **Android test build** workflow runs the phone app's tests and builds it with the
 release key. Download the zip from the run's page on GitHub (Actions, *Android test build*, Artifacts; kept for 14 days), unzip it and
 open `app-release.apk` on the phone. It installs over the current app and keeps its data, as long as its build number (the number of
-commits) is not lower than the installed one's. Once the workflow is on `main`, **Run workflow** starts it by hand.
+commits) is not lower than the installed one's. **Run workflow** starts it by hand.
 
 ## The Mac app
 
