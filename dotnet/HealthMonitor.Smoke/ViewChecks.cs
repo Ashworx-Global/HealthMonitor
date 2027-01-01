@@ -63,7 +63,39 @@ static class ViewChecks
         }
         finally { if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true); }
 
+        Underlines();
+
         Console.WriteLine($"view checks: {_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
+    }
+
+    /// <summary>The lines under mistakes in the journal's editor.</summary>
+    private static void Underlines()
+    {
+        const string text = "Teh first line\nand teh second";
+        var editor = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Text = text, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Top };
+        var marks = new WritingMarks(editor);
+        var window = new Window { Width = 600, Height = 300, Content = new Panel { Children = { editor, marks } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        WritingIssue At(int start, int length) => new(start, text.Substring(start, length), IssueKind.Spelling, "", () => []);
+        marks.Show(text, [At(0, 3), At(19, 3)]);
+        var places = marks.Places().ToList();
+        Check(places.Count == 2, "each mistake is underlined once", $"{places.Count} lines");
+        if (places.Count == 2)
+        {
+            Check(places[1].Box.Top > places[0].Box.Top, "a mistake on the second line is underlined there");
+            Check(places[1].Box.Left > places[0].Box.Left, "the underline starts at its word, not at the line");
+            Check(places.All(p => p.Box.Width > 1 && p.Box.Width < 200), "only the word is underlined, not the line");
+        }
+        Check(!marks.IsHitTestVisible, "clicks go through to the text");
+        editor.Text = "Hello.\n" + text;
+        Dispatcher.UIThread.RunJobs();
+        var moved = marks.Places().ToList();
+        Check(moved.Count == 2 && moved[0].Issue.Start == 7 && moved[0].Box.Top > places[0].Box.Top, "the underline moves with its word");
+        editor.Text = "";
+        Dispatcher.UIThread.RunJobs();
+        Check(!marks.Places().Any(), "nothing is underlined in an empty box");
+        window.Close();
     }
 }

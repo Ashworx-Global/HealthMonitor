@@ -15,6 +15,32 @@ public sealed class WritingIssue(int start, string text, IssueKind kind, string 
     public IssueKind Kind { get; } = kind;
     public string Message { get; } = message;
     public IReadOnlyList<string> Suggestions => _suggestions.Value;
+
+    /// <summary>
+    /// The same mistakes after the text was edited: those behind the edit move along with their words, and those the edit
+    /// touched are left out until the next check.
+    /// </summary>
+    public static IReadOnlyList<WritingIssue> Follow(IReadOnlyList<WritingIssue> issues, string before, string after)
+    {
+        if (issues.Count == 0 || before == after) return issues;
+        var shorter = Math.Min(before.Length, after.Length);
+        var from = 0;
+        while (from < shorter && before[from] == after[from]) from++;
+        var same = 0;
+        while (same < shorter - from && before[^(same + 1)] == after[^(same + 1)]) same++;
+        var (to, shift) = (before.Length - same, after.Length - before.Length);
+        var kept = new List<WritingIssue>();
+        foreach (var issue in issues)
+        {
+            if (issue.End > from && issue.Start < to) continue;
+            var start = issue.End <= from ? issue.Start : issue.Start + shift;
+            var end = start + issue.Length;
+            // Letters typed right against a word make it a different word.
+            if (issue.Kind == IssueKind.Spelling && ((start > 0 && char.IsLetterOrDigit(after[start - 1])) || (end < after.Length && char.IsLetterOrDigit(after[end])))) continue;
+            kept.Add(start == issue.Start ? issue : new WritingIssue(start, issue.Text, issue.Kind, issue.Message, () => issue.Suggestions));
+        }
+        return kept;
+    }
 }
 
 /// <summary>
