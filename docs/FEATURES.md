@@ -1,162 +1,179 @@
 # Health Monitor: a tour
 
-Health Monitor keeps everything your Garmin watch, your Android phone and your gym log record in one folder on your own computer, then turns it into a calendar, a daily scorecard, a journal, trends and a few honest observations. Nothing is uploaded anywhere unless you switch on the optional AI commentary, backup or Hevy sync.
+Health Monitor keeps what your Garmin watch, your Android phone and your gym log record in one folder on your own computer, and turns it into a calendar, a daily scorecard, a journal, maps and trends. Nothing leaves your computer unless you switch on something that sends it, such as AI commentary, backup or Hevy sync.
 
-Every screenshot below is the real app running on the author's own archive (199 days, 210 sessions). Things that would identify a place or a device, such as route maps, addresses and the computer's name, are left out or blurred, and the journal text is example text.
+The pictures show the real app, version 0.4.0, with **made-up data**. The rides, readings, journal, medical report and AI text are all invented.
 
+- [The window](#the-window)
 - [The calendar](#the-calendar)
-- [A day at a glance: scorecard, goals and badges](#a-day-at-a-glance)
-- [Activities and recorded data](#activities-and-recorded-data)
-- [Journal with spelling and grammar help](#journal)
+- [A day at a glance](#a-day-at-a-glance) and [badges](#badges)
+- [The day's summary](#the-days-summary)
+- [Activities and data](#activities-and-data)
+- [Route maps](#route-maps)
+- [Journal](#journal)
+- [Medical records](#medical-records)
+- [Monthly summary](#monthly-summary)
 - [Health timeline](#health-timeline)
 - [Sleep and overnight recovery](#sleep-and-overnight-recovery)
 - [Trends](#trends)
-- [Goals and badges settings](#goals-and-badges)
-- [Monthly summary and AI](#monthly-summary-and-ai)
-- [Backup, Hevy and running in the background](#backup-hevy-and-running-in-the-background)
-- [Android companion app](#android-companion-app)
-- [Quick add foods, drinks and meal combos](#quick-add-and-meal-combos)
-- [Installing and updating](#installing-and-updating)
+- [The phone app](#the-phone-app)
 - [Principles](#principles)
 
-![The dashboard](images/dashboard.png)
+Looking for something else? [Install](../README.md#install) · [Every setting](SETTINGS.md) · [The phone app](../android/README.md) · [Troubleshooting](TROUBLESHOOTING.md)
 
-The window has two parts: the **calendar** on the left and the **day** on the right. Pick a day and everything on the right is about that day. Scroll down for the journal, medical records, the health timeline, sleep patterns and trends.
+## The window
+
+![The dashboard: calendar on the left, the selected day on the right](images/dashboard.png)
+
+The **calendar** is on the left and the selected **day** on the right. Below the day are the journal, medical records, monthly summary, timeline, sleep and trends.
+
+| Button | What it does |
+|---|---|
+| Settings | Opens [Settings](SETTINGS.md) |
+| Refresh | Reads the archive again |
+| Import from watch | Copies what is new from a connected watch. This also happens by itself when you plug it in |
+| Import FIT files… | Adds files exported from Garmin Connect |
+| Sync Hevy | Reads new, changed and deleted workouts from Hevy |
+| Import my archive | Copies the days kept by the earlier (Electron) version of this app |
+| Add made-up sample run, Import sample Hevy workout | Made-up data for trying the app |
+
+The line below the buttons shows whether the watch is connected, whether the archive folder is available, and the address your phone uses.
+
+**Version** at the bottom left shows which version you have. Press it to check for a new one.
+
+The app can be dark, light, or match your computer:
+
+![The same window in the light theme](images/dashboard-light.png)
 
 ## The calendar
 
-![Calendar with activity icons](images/calendar.png)
+<img src="images/calendar.png" alt="Calendar with an icon for each kind of data" width="247">
 
-Each day shows what was captured for it: a bike for a recorded activity, arrows for a gym session, footprints for a step count, a pen for a journal entry, and a dot for health readings only. Days with nothing at all are dimmed, so gaps are obvious at a glance. The header counts your active days for the month.
+Icons show what each day holds: a bike or runner for an activity, a dumbbell for a gym session, footprints for steps, a pen for a journal entry, and a dot when there are only health readings. Days with nothing are dimmed. The line under the month counts its active days.
 
 ## A day at a glance
 
 ![Day scorecard with badges](images/day-scorecard.png)
 
-The scorecard answers "how did this day go?" with numbers you can verify:
-
 | Item | Where it comes from |
 |---|---|
-| Steps | the watch's monitoring file, against your steps goal |
-| Active time | recorded activities, against your active-minutes goal |
-| Sleep | read from Garmin Connect through Health Connect on the phone, against your sleep goal |
-| Water | drinks logged on the phone with "water" in the name |
-| Calories in | foods and drinks logged with calories, against your calorie budget |
-| Activity calories | the watch's estimate for recorded activities (not your whole day's burn) |
-| Journal | minutes and words written, with how you felt before and after |
-| Resting heart rate, stress | the watch's own readings, shown for context |
+| Steps | The watch, against your steps goal |
+| Active time | Recorded activities, against your active time goal |
+| Sleep | Garmin Connect, read by the phone app through Health Connect, against your sleep goal |
+| Water | Drinks logged on the phone with "water" in the name |
+| Calories in | Food and drink logged with calories, against your budget |
+| Activity calories | The watch's estimate for recorded activities, not your whole day |
+| Journal | Words and minutes written, and how you felt before and after |
+| Resting heart rate, stress | The watch's readings, shown for context |
 
-A few rules keep it honest. A missing reading is shown as *no data*, never as zero. A goal you set to 0 is switched off and never counts for or against you. The wording never makes medical claims. And where a number is missing the card says why, for example "the watch keeps steps in its Monitor file, so plug it in to import them".
-
-Below the scorecard are the day's recorded activity, health readings, a comparison with your recent similar activities, and, if you turned it on, AI commentary that cites the dates it looked at.
+A missing reading is shown as missing, never as zero, and the card says why. A goal set to 0 is switched off and does not count.
 
 ### Badges
 
-Every day earns a badge from how many of its goals you met:
-
 | Badge | What it takes |
 |---|---|
-| Bronze | two goals met |
-| Silver | three goals met |
-| Gold | four goals met |
-| Platinum | everything measured was met, and at least five things were measured |
+| Bronze | Two goals met |
+| Silver | Three goals met |
+| Gold | Four goals met |
+| Platinum | Every goal that was measured, with at least five measured |
 
-Your totals, current streak and best streak sit under the scorecard. Because a goal with no reading cannot be met, logging more (water, food, sleep, a journal entry) is what unlocks the higher badges, and the more complete the data, the better the decisions it supports.
+Totals and streaks are below the scorecard. A goal without a reading cannot be met, so logging more of your day unlocks the higher badges.
 
-## Activities and recorded data
+## The day's summary
 
-![A day with a ride](images/day-with-activity.png)
+![The facts for a day, followed by AI commentary](images/day-summary.png)
 
-An ordinary riding day. The activity is listed with its distance, heart rate, calories and climb, followed by "focus areas" the app spotted in the ride (a climb, a stretch of high effort at low speed, a long stop). The sleep line reads "91% of your 7 h goal" with its stages, taken from the phone.
+Below the scorecard are the facts for the day: activities with their focus areas, health readings, and how a ride compares with your recent ones. If you have set up [AI](SETTINGS.md#ai), its comment follows, always marked as AI commentary and not medical advice. **Ask AI about this day** requests one.
 
-![A strength day with watch readings](images/day-gym-and-health.png)
+The same text is saved as `summary.md` in the day's folder. Anything you write there outside the app's markers is kept.
 
-A strength day logged in Hevy, with the watch's resting heart rate and stress for the same day. This day earned no badge, and the card says how many more goals would earn Bronze.
+## Activities and data
 
-The three tabs on each day are **Summary**, **Activities & data** (every activity, the phone's entries for the day and which kinds of reading were captured) and **Map**, which draws GPS routes for activities that have them. Maps are not pictured here, to keep locations private.
+![The Activities and data tab for a riding day](images/day-details.png)
+
+This tab lists the day's activities, which readings were captured, and everything the phone sent.
+
+Gym workouts show each exercise and set. A workout from Hevy is joined to the session your watch recorded at the same time, so you see heart rate and sets together:
+
+![A gym session with its exercises and sets](images/day-gym.png)
+
+## Route maps
+
+![A route coloured by heart rate, with four focus areas](images/route-map.png)
+
+Activities with GPS are drawn on the **Map** tab, coloured by heart rate. Black circles show the distance in kilometres and arrows show the direction.
+
+The numbered boxes are **focus areas**: stretches that stand out from the rest of the same activity, such as high effort at low speed, or lost pace. They are worked out on your computer. Click a box to zoom to its stretch, and again to go back.
+
+**Street map** downloads map images from OpenStreetMap, which reveals the area you are looking at to its servers. The route itself is not sent. Untick it to stay offline.
 
 ## Journal
 
-![Journal editor with spelling suggestions](images/journal.png)
+![Journal with a live preview and spelling suggestions](images/journal.png)
 
-A few minutes of writing is tracked on the health timeline, and you can rate how you felt before and after (1 to 5) to see whether it helps. The editor writes Markdown with a toolbar (bold, italic, headings, lists, checkboxes, quotes, links and `[[wiki links]]`) and a live preview. **Give me a prompt** suggests something to write about when you are stuck.
+Write on the left and see the result on the right. The buttons add Markdown formatting, and **Give me a prompt** suggests something to write about. Rate how you felt before and after, from 1 to 5, to see over time whether writing helps.
 
-Spelling and grammar are checked as you write, on your computer, with the same dictionaries LibreOffice uses. Suggestions are only suggestions: click one to apply it, **Ignore** it, or **Add to dictionary**. In the example, "Teh" and "Tomorow" are flagged. Your words are never changed unless you click.
+Suggestions are listed under the text. Click one to use it, or choose **Ignore** or **Add to dictionary**. Nothing is changed unless you click.
 
-You can export a day, all your journals, or the whole folder, and copy the text. The journal is plain Markdown in your archive, so it stays readable without this app.
+> **Spelling needs a dictionary on your computer.** Most Linux desktops have one. Macs and Windows do not, so there only grammar is checked, and the app says so. [How to add a dictionary](TROUBLESHOOTING.md#the-journal-only-checks-grammar) on a Mac or Linux.
 
-**Medical records** sits just below. PDFs, text and Markdown reports are copied into the archive and read on your computer. A scanned report with no text layer is stored and clearly marked "no extractable text" instead of guessed at.
+You can export one day, every journal, or a folder of them, or copy the text. Entries are plain Markdown files in the archive.
+
+## Medical records
+
+![A medical report with the values read from it](images/medical-records.png)
+
+**Upload report** copies a PDF, text or Markdown file into the archive and reads its values on your computer. Check them against the original, because they are read automatically. A scanned or photographed report is kept, but its values cannot be read.
+
+> **Known problem in 0.4.0:** a report's name and values can be invisible after the app starts. Nothing is lost. They appear again when you upload or remove a report.
+
+## Monthly summary
+
+![A monthly summary with areas to improve](images/monthly-summary.png)
+
+**Write a summary** asks your [AI service](SETTINGS.md#ai) to look back over the month and suggest areas to improve. It is only written when you press the button, because it also sends values from up to five related medical reports. The app tells you when the month has changed since.
 
 ## Health timeline
 
-![Health timeline](images/health-timeline.png)
+![Health timeline with every reading on one time axis](images/health-timeline.png)
 
-Everything on one time axis: activity minutes, heart rate, stress, steps, intensity and journal minutes, over 30 days, 90 days, a year or everything. Dots on the marker lane are prompts: amber for "worth a look" (a jump in training load, a drop in activity, a resting heart rate change) and green for "going well" (a journaling streak, weeks above 150 active minutes, feeling calmer after writing). Click a dot or a list item to focus that day on every track. The lists are prompts for attention, not medical advice, and days that were never imported are treated as unknown, not as rest.
+Activity, heart rate, stress, steps, intensity and journal minutes on one time axis, for 30 days, 90 days, a year or everything.
+
+The dots mark days worth a look: amber for something to work on, such as a jump in training load, and green for something going well. Click a dot or a list item to see that day on every track. Days that were never imported are left empty, not counted as rest.
 
 ## Sleep and overnight recovery
 
-![Sleep and recovery](images/sleep-and-recovery.png)
+![Overnight readings, training times and rest rhythm](images/sleep-and-recovery.png)
 
-The Forerunner 55 saves sleep files, but they hold only awake markers, not durations or stages. Rather than guess, the app says so in plain words and shows what it can verify: overnight heart rate, breathing and stress when you wear the watch to bed, **when you train** (a histogram of start times, with a plain reading of what an early-alarm rhythm means for sleep) and how many of the last 28 days had a recorded activity. Real sleep stages come from the phone, which reads them from Garmin Connect through Health Connect, and they appear on the day scorecard.
+The Forerunner 55's own files hold awake markers but no sleep length or stages, so this section shows only what the watch measured: overnight heart rate, breathing and stress, when you train, and how many of the last 28 days had an activity.
+
+Sleep length and stages come from the phone app, and are shown on the scorecard.
 
 ## Trends
 
-![Trends](images/trends.png)
+![Totals and charts for the whole archive](images/trends.png)
 
-Archive totals (days, sessions, distance) and charts of distance, stress, steps, heart rate and weekly intensity over your whole history.
+Totals and charts for your whole history. Press a total to list the days or activities behind it.
 
-## Goals and badges
+## The phone app
 
-![Goals settings](images/settings-goals.png)
+![The phone app's Training and Food tabs](images/phone-app.png)
 
-**Settings, Goals and badges** holds your own targets: steps, active minutes, water, sleep and a calorie budget. Everything is your number, nothing is a recommendation. Setting one to 0 turns it off. The same page explains how badges work.
-
-## Monthly summary and AI
-
-AI is off until you choose a service in **Settings, AI**. New days then get a short comment, **Ask AI about this day** does the same for any other day, and **Write a summary** looks back over a whole month and suggests areas to improve. The app says when a month has gained data since its summary was written.
-
-A day's comment sends daily totals. A month also sends the values read from up to five related medical reports, which is why it is only ever made when you press the button. Routes, files, journal text and report text are never sent, and a reply that contains numbers or dates you have no data for is thrown away.
-
-**Add to Claude Desktop** lets you ask Claude about your archive instead, without an API key.
-
-## Backup, Hevy and running in the background
-
-- **Google Drive backup** copies the archive into your Drive folder after imports and every hour. It never deletes anything there.
-- **Hevy** workouts come in with an API key or from exported CSV files, and are joined to the gym session your watch recorded at the same time.
-- **Keep running when the window is closed** leaves the app in the menu bar or system tray, so the phone and the watch can sync at any time. **Start when I log in** starts it by itself.
-- **Themes:** dark, light, or whichever your computer uses. The screenshots here use dark.
-
-## Android companion app
-
-![The Android app](images/phone-app.png)
-
-The companion app has two tabs. **Training** records gym workouts (exercises and sets) and **Food** logs drinks and food in one tap, shows today's log first, and confirms every tap. A daily line adds up the day's calories and water, and says how many entries have no calories, so an unknown never counts as zero. The same app reads sleep from Health Connect, and sends it all to the desktop over your own network.
-
-![Pairing in settings](images/settings-phone-pairing.png)
-
-**Pairing** uses a one-time six-digit code that expires after five minutes or five wrong guesses, and gives each phone its own private key, so only phones you pair can send anything. The computer announces itself on the local network, so there is usually nothing to type. Over a USB cable the phone can use `127.0.0.1` through `adb reverse`. Syncing the same thing twice is safe: workouts, meals and nights are stored by id. The screenshot is from a packaged release build, so it names the phone app bundled with it.
-
-### Quick add and meal combos
-
-![Quick add editor](images/settings-quick-add.png)
-
-You decide which buttons the phone shows. Each drink or food has one or more servings with an optional volume and calories. Adding a name that is already in the list adds a serving to it (or updates the one with the same label), and the phone picks up changes the next time it syncs.
-
-![Meal combos](images/settings-meal-combos.png)
-
-A **meal combo** logs every item in a meal with one tap. Type the items separated by commas and add calories if you like (`apple=95, tomato=22`). The example is a mixed salad.
-
-## Installing and updating
-
-![Updates in settings](images/settings-updates.png)
-
-Download links, the apt repository for Debian, Ubuntu and Mint, and the zips for Windows, macOS and Linux are in the [README](../README.md#install). Release copies look for a new version on GitHub when they start and every six hours, check the download against its published checksum, replace their own files and restart. Your archive is stored elsewhere and is never touched, and a bad download leaves the working version in place. The version is always shown below the calendar; press it to check for a new one. In **Settings, About and updates** you can turn automatic installs off to be asked first. A copy that cannot update itself offers the right download for your system instead. The release also carries the Android app, and the desktop app offers it to paired phones, so no app store is involved.
-
-The screenshot is from a packaged release build, which shows its version and platform. A copy installed with apt leaves updating to `sudo apt upgrade`.
+The Android app, **HM Gym**, logs gym workouts, food and drink, and passes on your sleep. It sends them straight to your computer over your own network. See [the phone app's guide](../android/README.md).
 
 ## Principles
 
-- **Yours.** Files live in a folder you choose, in plain JSON and Markdown. Back it up like any folder, or let the app do it.
-- **Verified readings only.** The app shows what the watch and phone recorded, says when it has nothing, and never fills a gap with a guess.
-- **Not medical.** Observations are descriptive, labelled as such, and never diagnoses.
-- **Private by default.** The phone talks only to your computer, over your own network. What can leave your computer is your choice: AI (daily totals, and report values for a monthly summary), backup to your own Drive, Hevy sync, and street maps. The app also asks GitHub whether there is a new version.
+- **Yours.** Everything is an ordinary file in a folder you choose, readable without this app.
+- **Only what was recorded.** Gaps are shown as gaps, never filled with a guess.
+- **Not medical.** Observations describe your data. They are not diagnoses.
+- **Private by default.** These are the only things that leave your computer:
+
+| What | Where it goes | When |
+|---|---|---|
+| Daily totals | The AI service you choose | Only if you set up AI |
+| Values from medical reports | The AI service you choose | Only when you ask for a monthly summary |
+| Daily totals | Anthropic | Only when you ask Claude Desktop about them |
+| A copy of the archive | Your backup folder | Only if you turn on backup |
+| Your Hevy key | Hevy | Only if you set up Hevy |
+| The map area you look at | OpenStreetMap | When **Street map** is ticked |
+| A check for a new version | GitHub | When the app starts and every six hours |

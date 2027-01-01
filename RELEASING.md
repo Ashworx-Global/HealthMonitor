@@ -20,7 +20,7 @@ The tag must equal `v` plus the contents of `VERSION`; the workflow refuses to r
 Push a change under `android/` to any branch. The **Android test build** workflow runs the phone app's tests and builds it with the
 release key. Download the zip from the run's page on GitHub (Actions, *Android test build*, Artifacts; kept for 14 days), unzip it and
 open `app-release.apk` on the phone. It installs over the current app and keeps its data, as long as its build number (the number of
-commits) is not lower than the installed one's. Once the workflow is on `main`, **Run workflow** starts it by hand.
+commits) is not lower than the installed one's. **Run workflow** starts it by hand.
 
 ## The Mac app
 
@@ -49,7 +49,7 @@ Builds on your own machine are signed with the local debug key unless you set th
 ## Installing with apt (Debian, Ubuntu, Linux Mint)
 
 Each release also builds `.deb` packages (amd64, arm64), attaches them to the release, and publishes a signed apt
-repository at https://ashworx-global.github.io/HealthMonitor/ (the `gh-pages` branch, rebuilt on every release, newest version only).
+repository at https://ashworx-global.github.io/HealthMonitor/ (the `gh-pages` branch, newest version only). The [website](#the-website) is published to the same branch.
 
 ```bash
 sudo install -d -m 0755 /etc/apt/keyrings
@@ -64,6 +64,27 @@ A single file works too: `sudo apt install ./healthmonitor_<version>_amd64.deb`.
 The repository is signed with the key in the `APT_GPG_PRIVATE_KEY` secret (base64 of the exported secret key, no passphrase).
 If it is lost, make a new key, update the secret, and anyone using the repository re-downloads `healthmonitor.asc`.
 GitHub Pages must be set to serve the `gh-pages` branch (Settings, Pages).
+
+## The website
+
+https://ashworx-global.github.io/HealthMonitor/ is built by [`site/build.py`](site/build.py) from the README, the guides in
+`docs/`, `android/README.md` and the list of GitHub releases. Nobody edits it by hand: change the guides, and the pages
+follow. Only the front page has text of its own, in [`site/index.html`](site/index.html).
+
+- **A release** publishes it with the new version and downloads.
+- **A change to the guides on `main`** publishes it through the **Website** workflow, which can also be started by hand.
+- **A pull request** only builds it. A link or picture that leads nowhere fails the build.
+
+The website and the apt repository share the branch, so always publish with `scripts/publish-pages.sh`. It keeps the apt files
+when only the website changes, and publishes nothing if they are missing or do not match their index.
+
+To look at it on your computer:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r site/requirements.txt
+gh api "repos/Ashworx-Global/HealthMonitor/releases?per_page=100" > releases.json
+.venv/bin/python site/build.py releases.json website && open website/index.html
+```
 
 ## Notes
 

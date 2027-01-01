@@ -1,0 +1,52 @@
+# Builds the website from the README, the guides and the release list, and publishes it when they change on main.
+# A pull request only builds it, which also finds broken links. A release publishes it from release.yml.
+# https://ashworx-global.github.io/HealthMonitor/
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: [README.md, android/README.md, 'docs/**', 'site/**', build/icon.png, scripts/publish-pages.sh, .github/workflows/website.yml]
+  pull_request:
+    paths: [README.md, android/README.md, 'docs/**', 'site/**', build/icon.png, scripts/publish-pages.sh, .github/workflows/website.yml]
+  release:
+    types: [edited, deleted]
+  workflow_dispatch:
+
+concurrency:
+  group: website-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event_name == 'pull_request' && github.ref || 'main' }}" }
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q --break-system-packages -r site/requirements.txt
+          gh api "repos/${{ github.repository }}/releases?per_page=100" > releases.json
+          python3 site/build.py releases.json website
+      - uses: actions/upload-artifact@v4
+        with: { name: website, path: website, include-hidden-files: true, retention-days: 7 }
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/download-artifact@v4
+        with: { name: website, path: website }
+      - name: Publish to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publish-pages.sh "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" website

@@ -3,3 +3,8 @@ dist/
 .DS_Store
 Thumbs.db
 *.log
+
+# A local build of the website
+/.venv/
+/website/
+/releases.json
