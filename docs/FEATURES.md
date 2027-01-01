@@ -125,8 +125,6 @@ You can export one day, every journal, or a folder of them, or copy the text. En
 
 **Upload report** copies a PDF, text or Markdown file into the archive and reads its values on your computer. Check them against the original, because they are read automatically. A scanned or photographed report is kept, but its values cannot be read.
 
-> **Known problem in 0.4.0:** a report's name and values can be invisible after the app starts. Nothing is lost. They appear again when you upload or remove a report.
-
 ## Monthly summary
 
 ![A monthly summary with areas to improve](images/monthly-summary.png)
