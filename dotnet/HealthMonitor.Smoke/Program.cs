@@ -14,6 +14,8 @@ if (args.Contains("journal")) Environment.Exit(JournalChecks.Run());
 if (args.Contains("spelling")) Environment.Exit(SpellingChecks.Run());
 // `-- score` runs only the day scorecard self-checks.
 if (args.Contains("score")) Environment.Exit(ScoreChecks.Run());
+// `-- views` runs only the checks on the desktop app's screens, drawn without a window.
+if (args.Contains("views")) Environment.Exit(ViewChecks.Run());
 // `-- companion` runs only the phone pairing self-checks.
 // `-- goals` runs only the goals, calories and badges checks.
 if (args.Contains("updater")) Environment.Exit(await UpdaterChecks.RunAsync());

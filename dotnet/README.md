@@ -17,7 +17,7 @@ dotnet run --project HealthMonitor.Desktop
 dotnet run --project HealthMonitor.Smoke
 ```
 
-The second runs the whole path once: a made-up FIT file and a phone sync into an archive and back out. Add a name to run one group of checks instead: `goals`, `companion`, `score`, `journal`, `insights`, `spelling`, `updater`, `drive` or `features`. A release runs all of them.
+The second runs the whole path once: a made-up FIT file and a phone sync into an archive and back out. Add a name to run one group of checks instead: `goals`, `companion`, `score`, `journal`, `insights`, `spelling`, `updater`, `drive`, `features` or `views`. A release runs all of them.
 
 `dotnet build` in this folder also builds the two Android experiments, which need the `maui-android` workload and an Android SDK. Build one project, as above, to avoid that.
 

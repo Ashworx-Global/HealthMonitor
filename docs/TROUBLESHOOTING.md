@@ -92,9 +92,6 @@ The app found no spelling dictionary. It uses hunspell dictionaries, a pair of f
 
 Restart the app afterwards.
 
-### A medical report's name and values are missing
-This is a known problem in 0.4.0. They are saved but can be invisible after the app starts. They appear again when you upload or remove a report.
-
 ### "No extractable text"
 The report is a scan or photo. It is kept, but its values cannot be read.
 

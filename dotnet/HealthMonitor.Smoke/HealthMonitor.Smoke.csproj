@@ -2,6 +2,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HealthMonitor.Core\HealthMonitor.Core.csproj" />
+    <ProjectReference Include="..\HealthMonitor.Desktop\HealthMonitor.Desktop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
   </ItemGroup>
 
   <PropertyGroup>
