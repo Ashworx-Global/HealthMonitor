@@ -28,6 +28,8 @@ public sealed partial class AppSettings
     public string? HevyCsvFolder { get; set; }
     /// <summary>"dark", "light" or "system".</summary>
     public string Theme { get; set; } = "dark";
+    /// <summary>Show energy in kilojoules on the Food tab, as South African labels do. It is always stored in kcal.</summary>
+    public bool Kilojoules { get; set; }
     /// <summary>Closing the window keeps the app running in the menu bar or tray.</summary>
     public bool KeepRunning { get; set; }
 

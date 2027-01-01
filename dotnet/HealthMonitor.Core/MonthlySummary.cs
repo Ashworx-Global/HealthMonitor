@@ -93,6 +93,9 @@ public static class MonthlySummaries
         if (health.Steps is { } steps) parts.Add($"{N(steps)} steps");
         if (health.RestingHeartRate is { } resting) parts.Add($"resting {N(resting)}bpm");
         if (health.StressAverage is { } stress) parts.Add($"stress {N(stress)}");
+        var food = FoodLog.Totals(day);
+        if (food.Items > food.WithoutCalories) parts.Add($"ate {N(food.Kcal)}kcal{(food.WithoutCalories > 0 ? " or more" : "")}");
+        if (food.WaterMl > 0) parts.Add($"water {N(food.WaterMl)}ml");
         return $"- {day.Day}: {(parts.Count > 0 ? string.Join(", ", parts) : "no recorded activity")}";
     }
 

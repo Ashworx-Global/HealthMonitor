@@ -1,6 +1,6 @@
 # HealthMonitor
 
-A desktop archive for a Garmin Forerunner 55, on Windows, macOS and Linux. It reads the watch, keeps the original FIT files, turns them into one JSON file and one Markdown summary per day, and shows them as a calendar, a daily scorecard, maps and trends. Everything stays in a folder on your computer, with an optional backup to Google Drive. An Android companion app logs gym workouts, food and drink on your phone and adds them to the same archive.
+A desktop archive for a Garmin Forerunner 55, on Windows, macOS and Linux. It reads the watch, keeps the original FIT files, turns them into one JSON file and one Markdown summary per day, and shows them as a calendar, a daily scorecard, a food diary, maps and trends. Everything stays in a folder on your computer, with an optional backup to Google Drive. An Android companion app logs gym workouts, food and drink on your phone and adds them to the same archive.
 
 **[Visit the website](https://ashworx-global.github.io/HealthMonitor/)** for downloads and these guides:
 
@@ -124,7 +124,7 @@ The phone app (`android/`, package `app.healthmonitor.companion`) logs gym worko
 
 **Pairing.** Open **Settings, Phone companion, Pair a phone** and enter the six-digit code in the phone app. The phone finds the computer by itself. If your router or a VPN prevents that, type in the address shown in Settings.
 
-**Food and drink.** You decide which drinks, foods and meal combos the phone shows, in the same tab.
+**Food and drink.** You decide which drinks, foods and meal combos the phone shows, in the same tab. What you log appears on the day's [Food tab](docs/FEATURES.md#food) on the computer, where you can look up calories and add more.
 
 ![The phone app: gym workouts, and food and drink](docs/images/phone-app.png)
 
@@ -147,10 +147,11 @@ New days then get a short comment when they are imported (the newest seven of an
 
 | When | What the service gets |
 |---|---|
-| A day | That day's totals and those of the days before it: steps, heart rate, stress, intensity minutes, activities |
+| A day | That day's totals and those of the days before it: steps, heart rate, stress, intensity minutes, activities, and calories, protein and water added up |
+| **Work it out** on the Food tab | The words you typed in the box, and nothing else |
 | A month, only when you press the button | The month's daily totals, and the values read from up to five related medical reports |
 
-Never sent: routes, FIT files, your journal, the names or text of reports, or anything that identifies the watch. AI text may not contain numbers and may only mention dates in your data, otherwise it is discarded. It is marked as written by AI and is not medical advice. If something goes wrong the app says why.
+Never sent: routes, FIT files, your journal, the names of what you ate (except what you type for **Work it out**), the names or text of reports, or anything that identifies the watch. Commentary and summaries may not contain numbers and may only mention dates in your data, otherwise they are discarded. They are marked as written by AI and are not medical advice. If something goes wrong the app says why.
 
 ### Claude Desktop
 
@@ -161,11 +162,11 @@ You can also use [Claude Desktop](https://claude.ai/download), without an API ke
 The archive is a folder of ordinary files. Each day is `YYYY/MM/DD/` with:
 
 - `raw/<sha256>-<name>`: the original FIT files and Hevy workouts, never changed
-- `data/day.json`: activities (with routes), health readings, sleep and phone entries
+- `data/day.json`: activities (with routes), health readings, sleep, food and phone entries
 - `summary.md`: a summary. Text you write outside its markers is kept.
 - `journal.md`: your journal entry
 
-Medical reports are in `medical/`, and monthly summaries, goals and Hevy's sync state beside the years. A reading that is missing is left out, never written as zero. The watch's own sleep files hold awake markers but no durations, so sleep comes from the phone.
+Foods you added yourself are in `my-foods.json`. Medical reports are in `medical/`, and monthly summaries, goals and Hevy's sync state beside the years. A reading that is missing is left out, never written as zero. The watch's own sleep files hold awake markers but no durations, so sleep comes from the phone.
 
 **Read archived watch files again** in Settings adds what this version can read from your saved FIT files and an older version could not.
 

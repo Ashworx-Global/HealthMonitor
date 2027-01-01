@@ -97,15 +97,15 @@ public static class DayScorecard
         }
         }
 
-        // Water and calories come from what was logged on the phone. Nothing logged is "no data", never a failure.
+        // Water and calories come from what was logged on the Food tab or the phone. Nothing logged is "no data", never a failure.
         var entries = day.CompanionEntries.Where(e => e.Kind == "nutrition").ToList();
-        var waterMl = entries.Where(e => e.Category == "drink" && e.VolumeMl is > 0 && e.Title.Contains("water", StringComparison.OrdinalIgnoreCase)).Sum(e => e.VolumeMl!.Value);
+        var waterMl = entries.Where(FoodLog.IsWater).Sum(e => e.VolumeMl!.Value);
         if (waterMl > 0 && goals.WaterMl > 0)
             items.Add(waterMl >= goals.WaterMl
                 ? new("water", "Water", $"{N(waterMl)} ml", ScoreStatus.Met, $"Goal of {N(goals.WaterMl)} ml reached.", 1)
                 : new("water", "Water", $"{N(waterMl)} ml", ScoreStatus.Partial, $"{Math.Floor(waterMl / (double)goals.WaterMl * 100)}% of your {N(goals.WaterMl)} ml goal{(isToday ? " so far" : "")}.", waterMl / (double)goals.WaterMl));
-        else if (waterMl > 0) items.Add(new("water", "Water", $"{N(waterMl)} ml", ScoreStatus.Info, "Logged on the phone."));
-        else if (goals.WaterMl > 0) items.Add(new("water", "Water", "—", ScoreStatus.NoData, "No water logged. Tap Water on the phone's Food screen to track it."));
+        else if (waterMl > 0) items.Add(new("water", "Water", $"{N(waterMl)} ml", ScoreStatus.Info, "Logged as water."));
+        else if (goals.WaterMl > 0) items.Add(new("water", "Water", "—", ScoreStatus.NoData, "No water logged. Add it on the Food tab or the phone."));
 
         var counted = entries.Where(e => e.Calories is not null).ToList();
         var unknown = entries.Count - counted.Count;
@@ -116,7 +116,7 @@ public static class DayScorecard
                 ? new("calories", "Calories in", $"{N(kcal)} kcal", ScoreStatus.Met, $"Within your {N(goals.CaloriesBudget)} kcal budget{(isToday ? " so far" : "")}.{unknownNote}", kcal / goals.CaloriesBudget)
                 : new("calories", "Calories in", $"{N(kcal)} kcal", ScoreStatus.Partial, $"{N(kcal - goals.CaloriesBudget)} kcal over your {N(goals.CaloriesBudget)} kcal budget.{unknownNote}", 1));
         else if (counted.Count > 0) items.Add(new("calories", "Calories in", $"{N(kcal)} kcal", ScoreStatus.Info, $"Set a daily budget in Settings to score it.{unknownNote}"));
-        else if (goals.CaloriesBudget > 0) items.Add(new("calories", "Calories in", "—", ScoreStatus.NoData, entries.Count > 0 ? "Food was logged but none of it has calories. Add calories to your quick-add items in Settings." : "Nothing logged. Log food on the phone to track calories."));
+        else if (goals.CaloriesBudget > 0) items.Add(new("calories", "Calories in", "—", ScoreStatus.NoData, entries.Count > 0 ? "Food was logged but none of it has calories. Add them on the Food tab." : "Nothing logged. Add what you eat on the Food tab or the phone."));
         var burned = sessions.Sum(a => a.Calories ?? 0);
         if (burned > 0) items.Add(new("burned", "Activity calories", $"{N(burned)} kcal", ScoreStatus.Info, "Burned in recorded activities, as the watch estimates it. This is not your whole day's burn."));
 

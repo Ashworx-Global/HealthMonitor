@@ -5,6 +5,7 @@
 - [The phone](#the-phone)
 - [Sleep](#sleep)
 - [AI](#ai)
+- [Food](#food)
 - [Journal and medical records](#journal-and-medical-records)
 - [The archive](#the-archive)
 - [Reporting a problem](#reporting-a-problem)
@@ -86,6 +87,19 @@ The address must start with `https://`, and must not contain a name, password or
 
 ### A reply is discarded
 Replies with numbers in them, or dates you have no data for, are thrown away because they cannot be checked. Ask again, or try another model.
+
+## Food
+
+### A food is missing, or its calories look wrong
+
+The products were copied from labels by volunteers, so some are missing and some numbers are out of date. The label on the packet is always right.
+
+- **Missing:** press **+ Add my own** on the Food tab and copy the numbers from the label. To help everyone, add the product to [Open Food Facts](https://world.openfoodfacts.org) too.
+- **Wrong:** press **Change** beside what you logged and type the right calories. To keep the right numbers for next time, save it with **+ Add my own**. Yours come first when you search.
+
+### "Work it out" does not work
+
+It needs an [AI service](SETTINGS.md#ai), and says what is wrong above the results. Looking foods up by name works without one.
 
 ## Journal and medical records
 

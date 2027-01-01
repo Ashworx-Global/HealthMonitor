@@ -104,7 +104,7 @@ Press **Pair a phone** and enter the code in the phone app. A code works once, f
 
 ![The drinks and foods the phone offers](images/settings-quick-add.png)
 
-These are the one-tap buttons on the phone. Press **Drink** to switch between drink and food. Give an item its calories to have it counted. Adding a name that is already there adds another serving to it. The phone gets changes the next time it syncs.
+These are the one-tap buttons on the phone. Press **Drink** to switch between drink and food. Give an item its calories to have it counted. Adding a name that is already there adds another serving to it. You can also send something you ate here from the [Food tab](FEATURES.md#food): press **Change** beside it, then **Put on phone**. The phone gets changes the next time it syncs.
 
 ### Meal combos
 

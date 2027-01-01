@@ -64,6 +64,7 @@ public static class DaySummary
         var sleep = day.Observations.Count(o => o.Kind.StartsWith("sleep_level:", StringComparison.Ordinal));
         if (sleep > 0) lines.Add($"- {sleep} sleep-level events decoded (not a verified total sleep duration).");
         if (day.Health.Count == 0 && sleep == 0) lines.Add("- No health readings in the backed-up files.");
+        if (FoodLog.Describe(day) is { } food) lines.AddRange(["", "## Food and drink", $"- {food}"]);
         var rides = history.SelectMany(d => d.Activities).Where(a => a.DistanceMeters is > 0 && a.Sport.Equals("cycling", StringComparison.OrdinalIgnoreCase)).Select(a => a.DistanceMeters!.Value).ToList();
         if (rides.Count >= 3) lines.AddRange(["", "## Recent cycling comparison", $"- Previous {rides.Count} comparable rides averaged {N(rides.Average() / 1000, "0.00")} km. This is descriptive, not a training recommendation."]);
         lines.AddRange(["", "## Sources"]);

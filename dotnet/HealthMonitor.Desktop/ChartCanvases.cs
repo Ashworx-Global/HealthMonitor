@@ -113,6 +113,7 @@ public sealed class TimelineCanvas : Control
         new("Stress", "", p => p.Stress, true, ChartKit.Stress),
         new("Steps", "steps", p => p.Steps, false, ChartKit.Vital),
         new("Intensity", "min", p => p.Intensity, false, ChartKit.Warn),
+        new("Food", "kcal eaten", p => p.CaloriesIn, false, ChartKit.Good),
         new("Journal", "min writing", p => p.JournalMinutes, false, ChartKit.Good),
     ];
 

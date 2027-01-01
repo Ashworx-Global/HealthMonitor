@@ -25,6 +25,8 @@
   <ItemGroup>
     <!-- Beside the program in every package, and in the checks' build. See dictionaries/README.md for where they come from. -->
     <Content Include="dictionaries\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The food lists. See foods/README.md for where they come from. -->
+    <Content Include="foods\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

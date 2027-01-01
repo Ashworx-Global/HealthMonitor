@@ -89,7 +89,7 @@ public sealed class Observation
     public required string Unit { get; init; }
 }
 
-/// <summary>A workout or meal entry posted by the phone companion app over the local HTTP sync.</summary>
+/// <summary>A workout or meal entry posted by the phone companion app over the local HTTP sync, or food added on this computer.</summary>
 public sealed class CompanionEntry
 {
     public required string Id { get; init; }
@@ -103,6 +103,16 @@ public sealed class CompanionEntry
     public int? VolumeMl { get; init; }
     /// <summary>Calories for this entry when the quick-add item had them. Unknown is null, never zero.</summary>
     public double? Calories { get; init; }
+    // The rest is only known for food added on this computer, or corrected here.
+    /// <summary>One of <see cref="Meals.All"/>.</summary>
+    public string? Meal { get; init; }
+    /// <summary>What it weighed, or its millilitres for a drink.</summary>
+    public double? Grams { get; init; }
+    public double? ProteinG { get; init; }
+    public double? CarbsG { get; init; }
+    public double? FatG { get; init; }
+    /// <summary>One of <see cref="CalorieSource"/>.</summary>
+    public string? CaloriesFrom { get; init; }
 }
 
 /// <summary>One stretch of a night in a single stage: awake, light, deep, rem, or sleeping when the source does not say which.</summary>

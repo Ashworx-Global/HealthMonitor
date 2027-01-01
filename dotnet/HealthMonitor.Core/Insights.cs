@@ -10,7 +10,7 @@ public sealed record Marker(string Day, Severity Severity, InsightArea Area, str
 /// <summary>One distinct activity, newest first in lists; <see cref="Day"/> is the archive day that holds it.</summary>
 public sealed record ActivityRow(string Day, string Sport, DateTimeOffset StartedAt, double DurationSeconds, double? DistanceKm);
 /// <summary>One calendar day on the timeline. A day that was never archived is unknown (null), not zero.</summary>
-public sealed record TimelinePoint(string Day, bool Archived, double? ActivityMinutes, double? DistanceKm, double? Steps, double? HeartAvg, double? RestingHr, double? Stress, double? Intensity, double? JournalMinutes = null);
+public sealed record TimelinePoint(string Day, bool Archived, double? ActivityMinutes, double? DistanceKm, double? Steps, double? HeartAvg, double? RestingHr, double? Stress, double? Intensity, double? JournalMinutes = null, double? CaloriesIn = null);
 public sealed record WeekPoint(string Week, double? Km);
 public sealed record Night(string Date, int Samples, double? LowestHr, double? AvgHr, double? AvgRespiration, double? AvgStress, int AwakeEvents, int UnmeasurableEvents);
 /// <summary>When activities start (local time) and how many of the last 28 archived days had any.</summary>
@@ -98,7 +98,7 @@ public static class Insights
             var vigorous = Readings(data, "vigorous_intensity_minutes").Select(h => h.Value).ToList();
             points.Add(new TimelinePoint(day, true, Math.Round(dayRows.Sum(r => r.DurationSeconds) / 60), km > 0 ? Math.Round(km, 2) : null, steps,
                 heart.Count > 0 ? Math.Round(heart.Average()) : null, resting?.Value, stress.Count > 0 ? Math.Round(stress.Average(), 1) : null,
-                moderate.Count + vigorous.Count > 0 ? moderate.Sum() + 2 * vigorous.Sum() : null, Journal(day)));
+                moderate.Count + vigorous.Count > 0 ? moderate.Sum() + 2 * vigorous.Sum() : null, Journal(day), FoodLog.Totals(data) is var food && food.Items > food.WithoutCalories ? Math.Round(food.Kcal) : null));
         }
         return points;
     }
