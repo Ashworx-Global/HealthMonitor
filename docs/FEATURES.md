@@ -2,12 +2,13 @@
 
 Health Monitor keeps what your Garmin watch, your Android phone and your gym log record in one folder on your own computer, and turns it into a calendar, a daily scorecard, a journal, maps and trends. Nothing leaves your computer unless you switch on something that sends it, such as AI commentary, backup or Hevy sync.
 
-The pictures show the real app, version 0.4.0, with **made-up data**. The rides, readings, journal, medical report and AI text are all invented.
+The pictures show the real app, with **made-up data**. The rides, readings, journal, medical report and AI text are all invented.
 
 - [The window](#the-window)
 - [The calendar](#the-calendar)
 - [A day at a glance](#a-day-at-a-glance) and [badges](#badges)
 - [The day's summary](#the-days-summary)
+- [Food](#food)
 - [Activities and data](#activities-and-data)
 - [Route maps](#route-maps)
 - [Journal](#journal)
@@ -60,8 +61,8 @@ Icons show what each day holds: a bike or runner for an activity, a dumbbell for
 | Steps | The watch, against your steps goal |
 | Active time | Recorded activities, against your active time goal |
 | Sleep | Garmin Connect, read by the phone app through Health Connect, against your sleep goal |
-| Water | Drinks logged on the phone with "water" in the name |
-| Calories in | Food and drink logged with calories, against your budget |
+| Water | Drinks with "water" in the name, from the Food tab or the phone. Sweet ones, such as tonic water, do not count |
+| Calories in | Food and drink logged with calories on the [Food tab](#food) or the phone, against your budget |
 | Activity calories | The watch's estimate for recorded activities, not your whole day |
 | Journal | Words and minutes written, and how you felt before and after |
 | Resting heart rate, stress | The watch's readings, shown for context |
@@ -87,11 +88,44 @@ Below the scorecard are the facts for the day: activities with their focus areas
 
 The same text is saved as `summary.md` in the day's folder. Anything you write there outside the app's markers is kept.
 
+## Food
+
+![The Food tab: calories left, looking up food, and the day's meals](images/food.png)
+
+Every day has a **Food** tab, for what you ate and drank. Go to another day in the calendar to fill in one you missed.
+
+**Look it up.** Type a food, with an amount if you like: `2 eggs`, `250 ml amasi`, `2 slices brown bread`. Matches from the food list appear as you type. Pick one, or press Enter for the first, and it goes on **your plate**. Change the amount there, choose the meal and press **Add**. Nothing is logged before that, and **Undo** takes it back.
+
+**Describe a whole meal.** Type it in your own words, such as *pap and wors with a little tomato gravy and a glass of Coke*, and press **Work it out**. The [AI service](SETTINGS.md#ai) you set up splits it into foods and amounts for you to check. Only the words in the box are sent.
+
+**Add again.** What you have most often, each meal of the day before, or that whole day, with one click.
+
+Each item says where its calories came from:
+
+| Mark | What it means |
+|---|---|
+| Food list | Looked up in the list that comes with the app |
+| AI estimate | The list does not have it, so AI estimated it. Change it if you know better |
+| Yours | You entered or changed it |
+| Phone | Logged on the phone |
+
+**Change** corrects an amount, its calories or its meal, and adds calories to something logged on the phone without any. **Put on phone** there makes it a quick-add button on the phone.
+
+**Show kJ** switches the tab to kilojoules, as on South African labels. Your daily budget is under [Goals and badges](SETTINGS.md#goals-and-badges). Calories burned in activities are not added to it.
+
+### The food list
+
+The list is on your computer, so looking something up sends nothing. It has everyday foods, South African dishes such as bunny chow, bobotie and samp and beans, and packaged products sold in South Africa. **Woolworths**, **Checkers** and **Pick n Pay** show only that shop's products. The list has many more from Woolworths than from the other two.
+
+The products come from [Open Food Facts](https://world.openfoodfacts.org), where volunteers copy them from labels, and not from the shops. The everyday foods come from the American [USDA FoodData Central](https://fdc.nal.usda.gov), and the dishes are worked out from typical home recipes. Treat all of them as good estimates: the label on the packet is always right.
+
+Something missing? Press **+ Add my own** and copy the numbers from its label, in kcal or kJ. It is saved under **My foods** and comes first when you search.
+
 ## Activities and data
 
 ![The Activities and data tab for a riding day](images/day-details.png)
 
-This tab lists the day's activities, which readings were captured, and everything the phone sent.
+This tab lists the day's activities, which readings were captured, and what you ate or logged on the phone.
 
 Gym workouts show each exercise and set. A workout from Hevy is joined to the session your watch recorded at the same time, so you see heart rate and sets together:
 
@@ -135,7 +169,7 @@ You can export one day, every journal, or a folder of them, or copy the text. En
 
 ![Health timeline with every reading on one time axis](images/health-timeline.png)
 
-Activity, heart rate, stress, steps, intensity and journal minutes on one time axis, for 30 days, 90 days, a year or everything.
+Activity, heart rate, stress, steps, intensity, calories eaten and journal minutes on one time axis, for 30 days, 90 days, a year or everything.
 
 The dots mark days worth a look: amber for something to work on, such as a jump in training load, and green for something going well. Click a dot or a list item to see that day on every track. Days that were never imported are left empty, not counted as rest.
 

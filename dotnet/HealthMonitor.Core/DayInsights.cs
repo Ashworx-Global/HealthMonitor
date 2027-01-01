@@ -28,6 +28,7 @@ public static class DayInsights
     internal static object SafeDay(DayData day)
     {
         var health = DailyHealth.From(day);
+        var food = FoodLog.Totals(day);
         return new
         {
             day = day.Day,
@@ -40,6 +41,8 @@ public static class DayInsights
                 stressAverage = health.StressAverage,
                 intensityMinutes = health.IntensityMinutes is { } m ? new { moderate = m.Moderate, vigorous = m.Vigorous, total = m.Total } : null,
             },
+            // Totals only, never what was eaten.
+            food = food.Items == 0 ? null : new { kcal = food.Items > food.WithoutCalories ? Math.Round(food.Kcal) : (double?)null, itemsWithoutCalories = food.WithoutCalories, proteinG = food.AnyNutrients ? Math.Round(food.Protein) : (double?)null, itemsWithoutProtein = food.Items - food.WithNutrients, waterMl = food.WaterMl },
         };
     }
 

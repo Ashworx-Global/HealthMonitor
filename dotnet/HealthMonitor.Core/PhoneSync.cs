@@ -282,6 +282,28 @@ public static class PhoneSync
         File.Move(temp, file, overwrite: true);
     }
 
+    /// <summary>Puts something eaten on the phone's quick-add list. Returns what to tell the user.</summary>
+    public static string OfferOnPhone(ArchiveStore archive, CompanionEntry entry)
+    {
+        var name = entry.Title.Length > 40 ? entry.Title[..40].TrimEnd() : entry.Title;
+        // The phone's label is short: the amount without its weight.
+        var label = (entry.Notes ?? "").Split(',')[0].Replace("1 × ", "", StringComparison.Ordinal).Trim();
+        label = label.Length == 0 ? "Serving" : label.Length > 20 ? label[..20].TrimEnd() : label;
+        var serving = new Serving { Label = char.ToUpperInvariant(label[0]) + label[1..], VolumeMl = entry.Category == "drink" ? entry.VolumeMl : null, Calories = entry.Calories is { } kcal ? (int)Math.Round(kcal) : null };
+        var library = LoadLibrary(archive);
+        if (library.Presets.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } existing)
+        {
+            var at = existing.Servings.FindIndex(s => s.Label.Equals(serving.Label, StringComparison.OrdinalIgnoreCase));
+            if (at >= 0) existing.Servings[at] = serving;
+            else if (existing.Servings.Count < 6) existing.Servings.Add(serving);
+            else return $"{name} already has six amounts on the phone. Remove one in Settings, Phone companion first.";
+        }
+        else if (library.Presets.Count >= 60) return "The phone's quick-add list is full (60 items). Remove one in Settings, Phone companion first.";
+        else library.Presets.Add(new Preset { Id = NewPresetId(name, library.Presets), Name = name, Category = entry.Category == "drink" && serving.VolumeMl is > 0 ? "drink" : "food", Servings = [serving] });
+        SaveLibrary(archive, library);
+        return $"{name} will be a quick-add button on the phone after its next sync.";
+    }
+
     /// <summary>Makes a short lowercase id from a name ("Coke Zero" becomes "coke-zero") that is not already used.</summary>
     public static string NewPresetId(string name, IEnumerable<Preset> existing) => NewId(name, existing.Select(p => p.Id));
 

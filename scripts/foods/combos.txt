@@ -1,0 +1,57 @@
+# name | other words people type | what the whole is called | ingredients in grams, by their names in basics.txt or above in this file
+# Typical home or takeaway servings. Ours, not measured: portions differ from kitchen to kitchen.
+Stiff pap | =pap stywe mieliepap sadza maize | serving | .maize meal=80; Water=170
+Crumbly pap, phutu | pap krummelpap putu maize | serving | .maize meal=95; Water=105
+Vetkoek, plain | magwinya amagwinya fat cake | vetkoek | .cake flour=52; Water=26; Sugar=3; Sunflower or canola oil=9
+Vetkoek with mince | magwinya curried mince | vetkoek | Vetkoek, plain=90; Beef mince, cooked=80
+Pap and wors | boerewors braai tomato gravy sheba | plate | Stiff pap=250; Boerewors, cooked=120; Tomato=60; Onion, raw=20
+Pap and chops | braai lamb | plate | Stiff pap=250; Lamb chop, grilled=130; Tomato=60; Onion, raw=20
+Braai plate: steak, wors and salad | boerewors | plate | Rump or sirloin steak, grilled=150; Boerewors, cooked=90; Lettuce=40; Tomato=60; Cucumber=40
+Boerewors roll | wors hot dog | roll | Bread roll=60; Boerewors, cooked=90; Tomato sauce=15; Onion, raw=15
+Samp and beans | umngqusho | bowl | Samp, cooked=180; Sugar beans, cooked=100; Sunflower or canola oil=5
+Chakalaka | relish | half cup | Tomato=40; Carrot, raw=25; Onion, raw=20; Peppers, raw=15; Baked beans in tomato sauce=20; Sunflower or canola oil=4
+Bunny chow, quarter, beef | durban curry | quarter | White bread=170; Beef stew=220; Sunflower or canola oil=8
+Bunny chow, quarter, beans | durban curry vegetarian | quarter | White bread=170; Sugar beans, cooked=180; Tomato=40; Onion, raw=20; Sunflower or canola oil=12
+Gatsby, quarter, polony and chips | cape town sandwich | quarter | Ciabatta or baguette=110; Polony=60; Hot chips=100; Lettuce=15; Tomato=20; Mayonnaise=14
+Bobotie | | serving | Beef mince, cooked=130; White bread=15; Full cream milk=40; Egg, raw=20; Onion, raw=25; Raisins=10; Jam=8; Sunflower or canola oil=4
+Bobotie and rice | yellow rice | plate | Bobotie=252; White rice, cooked=158
+Chicken curry | | serving | Chicken thigh, roasted=120; Tomato=50; Onion, raw=30; Potato, boiled=50; Sunflower or canola oil=10; Water=40
+Chicken curry and rice | | plate | Chicken curry=300; White rice, cooked=180
+Beef stew and rice | | plate | Beef stew=250; White rice, cooked=180
+Potjiekos, lamb | lamb stew pot | bowl | Lamb chop, grilled=110; Potato, boiled=90; Carrots, cooked=50; Green beans, cooked=40; Onion, raw=20; Water=60
+Spaghetti bolognaise | spag bol mince pasta | plate | Pasta, cooked=220; Beef mince, cooked=100; Tomato=90; Onion, raw=20; Sunflower or canola oil=5; Cheddar cheese=10
+Chicken and vegetable stir fry with noodles | | plate | Egg noodles, cooked=160; Chicken breast, grilled=100; Mixed vegetables, cooked=120; Sunflower or canola oil=10
+Chicken, rice and vegetables | meal prep | plate | Chicken breast, grilled=150; Brown rice, cooked=150; Broccoli, cooked=100
+Steak, egg and chips | | plate | Rump or sirloin steak, grilled=200; Egg, fried=46; Hot chips=150
+Fish and chips | hake slap chips takeaway | serving | Fish in batter=170; Hot chips=200
+Chicken and chips, quarter | takeaway peri peri | serving | Rotisserie chicken=170; Hot chips=150
+Roast potatoes | | serving | Potato, boiled=145; Sunflower or canola oil=7
+Sunday roast chicken | lunch | plate | Rotisserie chicken=150; Roast potatoes=152; Pumpkin, cooked=90; Green beans, cooked=60; Gravy=50
+Green salad, no dressing | side salad | side salad | Lettuce=50; Tomato=60; Cucumber=50; Onion, raw=10
+Greek salad | feta olives | salad | Green salad, no dressing=170; Feta cheese=50; Olive oil=10
+Chicken salad | | salad | Green salad, no dressing=200; Chicken breast, grilled=120; Olive oil=9
+Chicken mayo sandwich | | sandwich | Brown bread=76; Chicken breast, grilled=60; Mayonnaise=20; Lettuce=10
+Toasted cheese sandwich | toastie | sandwich | White bread=70; Cheddar cheese=40; Butter=10
+Toasted cheese and tomato sandwich | toastie | sandwich | White bread=70; Cheddar cheese=40; Tomato=40; Butter=10
+Ham and cheese sandwich | | sandwich | Brown bread=76; Ham, sliced=42; Cheddar cheese=25; Margarine=8
+Egg mayo sandwich | | sandwich | Brown bread=76; Egg, boiled=75; Mayonnaise=20
+Tuna mayo sandwich | | sandwich | Brown bread=76; Tuna, tinned in water=70; Mayonnaise=20
+Peanut butter sandwich | | sandwich | Brown bread=76; Peanut butter=32
+Peanut butter and jam sandwich | | sandwich | Brown bread=76; Peanut butter=25; Jam=20
+Toast with peanut butter | | slice | Brown bread=38; Peanut butter=16
+Toast with butter and jam | | slice | Brown bread=38; Butter=5; Jam=10
+Toast with avocado | avo | slice | Brown bread=38; Avocado=60
+Eggs and bacon on toast | breakfast fried | plate | Egg, fried=92; Bacon, fried=36; Brown bread=76; Butter=5
+Scrambled eggs on toast | breakfast | plate | Eggs, scrambled=122; Brown bread=76; Butter=5
+Oats with milk and banana | porridge breakfast | bowl | Oats, cooked with water=250; Full cream milk=60; Banana=100
+Oats with milk and honey | porridge breakfast | bowl | Oats, cooked with water=250; Full cream milk=60; Honey=14
+Soft pap with milk and sugar | mieliepap porridge breakfast | bowl | Mealie meal porridge, soft pap=250; Full cream milk=60; Sugar=8
+Muesli, yoghurt and fruit | granola breakfast | bowl | Muesli or granola=50; Plain yoghurt, low fat=150; Strawberries=60; Banana=50
+Corn flakes with milk | cereal breakfast | bowl | Corn flakes=35; Low fat milk=150
+Coffee with milk | white coffee | mug | Black coffee=240; Full cream milk=30
+Coffee with milk, 1 sugar | white coffee | mug | Black coffee=240; Full cream milk=30; Sugar=4
+Cappuccino or latte | flat white | cup | Black coffee=60; Full cream milk=180
+Tea with milk | white ceylon | mug | Tea, black=240; Full cream milk=30
+Tea with milk, 1 sugar | white ceylon | mug | Tea, black=240; Full cream milk=30; Sugar=4
+Rooibos with milk | red bush tea | mug | Rooibos tea=240; Full cream milk=30
+Banana peanut butter smoothie | shake | glass | Banana=118; Peanut butter=16; Low fat milk=250

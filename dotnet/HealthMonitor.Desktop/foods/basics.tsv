@@ -1,0 +1,247 @@
+id	name	brand	shop	kind	kcal	protein	carbs	fat	portions	words
+b-white-bread	White bread			food	266	8.8	49.4	3.3	slice=35	=bread toast slice
+b-brown-bread	Brown bread			food	274	10.7	47.5	4.5	slice=38	toast slice
+b-wholewheat-bread	Wholewheat bread			food	252	12.4	42.7	3.5	slice=40	toast whole wheat slice
+b-rye-bread	Rye bread			food	259	8.5	48.3	3.3	slice=35	toast slice
+b-bread-roll	Bread roll			food	279	9.8	50.1	3.9	roll=50	bun hamburger hot dog
+b-ciabatta-or-baguette	Ciabatta or baguette			food	272	10.8	51.9	2.4	piece=60	french bread
+b-tortilla-wrap	Tortilla wrap			food	306	8.2	49.4	8	wrap=50	flour wrap
+b-pita-bread	Pita bread			food	275	9.1	55.7	1.2	pita=60	
+b-croissant	Croissant			food	406	8.2	45.8	21	croissant=57	
+b-muffin-blueberry	Muffin, blueberry			food	375	4.5	53	16.1	muffin=113	
+b-scone	Scone			food	353	7	44.6	16.3	scone=60	biscuit
+b-mealie-meal-porridge-soft-pap	Mealie meal porridge, soft pap			food	71	1.7	14.8	0.5	bowl=250|cup=242	pap mieliepap slap maize porridge breakfast
+b-oats-cooked-with-water	Oats, cooked with water			food	71	2.5	12	1.5	bowl=250|cup=234	=oats oatmeal porridge oats breakfast
+b-oats-dry	Oats, dry			food	389	16.9	66.3	6.9	half cup=40|cup=81	rolled oats oatmeal
+b-muesli-or-granola	Muesli or granola			food	489	13.7	53.9	24.3	half cup=60	
+b-corn-flakes	Corn flakes			food	384	5.9	88	0.9	bowl=35	cereal breakfast
+b-bran-flakes	Bran flakes			food	328	9.9	80.5	2.1	bowl=40	cereal breakfast
+b-white-rice-cooked	White rice, cooked			food	130	2.7	28.2	0.3	half cup=80|cup=158	=rice
+b-brown-rice-cooked	Brown rice, cooked			food	123	2.7	25.6	1	half cup=98|cup=195	
+b-pasta-cooked	Pasta, cooked			food	158	5.8	30.9	0.9	cup=140|plate=220	=pasta spaghetti macaroni noodles penne
+b-egg-noodles-cooked	Egg noodles, cooked			food	138	4.5	25.2	2.1	cup=160	noodles
+b-couscous-cooked	Couscous, cooked			food	112	3.8	23.2	0.2	half cup=79|cup=157	
+b-quinoa-cooked	Quinoa, cooked			food	120	4.4	21.3	1.9	half cup=93|cup=185	
+b-samp-cooked	Samp, cooked			food	72	1.5	14.3	0.9	half cup=83|cup=165	hominy
+b-potato-boiled	Potato, boiled			food	86	1.7	20	0.1	medium potato=150|small potato=100	=potato
+b-potato-baked	Potato, baked			food	93	2.5	21.1	0.1	medium potato=173	jacket
+b-mashed-potato	Mashed potato			food	113	1.9	16.8	4.2	half cup=105|cup=210	mash
+b-hot-chips	Hot chips			food	312	3.4	41.4	14.7	small=75|medium=117|large=170	=chips fries slap chips french fried
+b-sweet-potato-baked	Sweet potato, baked			food	90	2	20.7	0.1	medium sweet potato=115	=patat patat
+b-egg-boiled	Egg, boiled			food	155	12.6	1.1	10.6	egg=50	=egg hard boiled eggs
+b-egg-fried	Egg, fried			food	196	13.6	0.8	14.8	egg=46	eggs
+b-eggs-scrambled	Eggs, scrambled			food	149	10	1.6	11	egg=61	egg
+b-omelette	Omelette			food	154	10.6	0.6	11.7	egg=61	egg omelet
+b-egg-raw	Egg, raw			food	143	12.6	0.7	9.5	egg=50	eggs
+b-chicken-breast-grilled	Chicken breast, grilled			food	165	31	0	3.6	small breast=120|breast=170	=chicken skinless roasted
+b-chicken-thigh-roasted	Chicken thigh, roasted			food	232	23.3	0	14.7	thigh=62	with skin
+b-chicken-drumstick-roasted	Chicken drumstick, roasted			food	191	23.4	0	10.2	drumstick=52	with skin leg
+b-chicken-wing-roasted	Chicken wing, roasted			food	254	23.8	0	16.9	wing=34	wings with skin
+b-rotisserie-chicken	Rotisserie chicken			food	233	22.9	0	15.7	quarter=170|half=340	roast whole chicken cooked with skin
+b-chicken-fried-in-batter	Chicken, fried in batter			food	291	22.8	9	17.5	piece=110	fried chicken kfc takeaway
+b-chicken-livers-cooked	Chicken livers, cooked			food	167	24.5	0.9	6.5	serving=100	
+b-chicken-nuggets	Chicken nuggets			food	271	19.2	17.2	13.9	nugget=18	
+b-turkey-sliced	Turkey, sliced			food	106	14.8	2.2	3.8	slice=28	deli cold meat
+b-beef-mince-cooked	Beef mince, cooked			food	256	27.7	0	15.3	serving=100	=mince ground beef lean
+b-beef-mince-lean-cooked	Beef mince, lean, cooked			food	193	29.2	0	7.6	serving=100	ground beef extra lean
+b-rump-or-sirloin-steak-grilled	Rump or sirloin steak, grilled			food	243	27	0	14.2	small steak=150|steak=200|large steak=300	=steak beef steak braai
+b-fillet-steak-grilled	Fillet steak, grilled			food	267	26.5	0	17.1	steak=200	beef tenderloin braai
+b-beef-stew	Beef stew			food	99	4.4	7.8	5.5	bowl=250	
+b-roast-beef	Roast beef			food	150	29.8	0	3.4	slice=40|serving=100	
+b-lamb-chop-grilled	Lamb chop, grilled			food	316	25.2	0	23.1	chop=65	braai chops
+b-pork-chop-grilled	Pork chop, grilled			food	209	25.6	0	11.1	chop=130	braai chops
+b-pork-sausage-cooked	Pork sausage, cooked			food	325	18.5	1.4	27.2	sausage=60	bangers breakfast sausage
+b-bacon-fried	Bacon, fried			food	468	33.9	1.7	35.1	rasher=12	=bacon
+b-ham-sliced	Ham, sliced			food	164	16.6	3.6	8.8	slice=28	=ham gammon cold meat
+b-polony	Polony			food	308	15.2	5.5	24.6	slice=28	bologna cold meat
+b-vienna-sausage	Vienna sausage			food	322	11.7	2.7	29.4	vienna=45	viennas frankfurter russian hot dog
+b-salami	Salami			food	336	21.9	2.4	25.9	slice=12	
+b-biltong-lean	Biltong, lean			food	153	31.1	2.8	1.9	handful=30|small packet=50|packet=100	beef jerky dried dry wors
+b-hake-steamed-or-baked	Hake, steamed or baked			food	116	23.5	0	1.7	fillet=120	=fish fish whiting
+b-fish-in-batter	Fish in batter			food	229	18.1	8	13.3	fillet=145	fried fish takeaway
+b-fish-fingers	Fish fingers			food	277	11	21.7	16.2	finger=28	fish sticks
+b-salmon-cooked	Salmon, cooked			food	206	22.1	0	12.3	fillet=150	fish
+b-tuna-tinned-in-water	Tuna, tinned in water			food	86	19.4	0	1	small tin=120|half tin=60	=tuna canned
+b-pilchards-in-tomato	Pilchards in tomato			food	185	20.9	0.5	10.4	small tin=155|fish=40	sardines tinned lucky star
+b-prawns-cooked	Prawns, cooked			food	99	24	0.2	0.3	serving=100	shrimp
+b-calamari-fried	Calamari, fried			food	175	17.9	7.8	7.5	serving=150	squid
+b-full-cream-milk	Full cream milk			drink	61	3.1	4.8	3.2	splash=30|glass=250	=milk whole
+b-low-fat-milk	Low fat milk			drink	42	3.4	5	1	splash=30|glass=250	2% 1%
+b-skim-milk	Skim milk			drink	35	3.4	4.9	0.2	splash=30|glass=250	fat free
+b-almond-milk-unsweetened	Almond milk, unsweetened			drink	15	0.4	1.3	1	glass=250	
+b-soy-milk	Soy milk			drink	54	3.3	6.3	1.8	glass=250	
+b-amasi	Amasi			drink	62	3.2	4.9	3.3	glass=250|cup=245	maas sour milk buttermilk
+b-plain-yoghurt-full-cream	Plain yoghurt, full cream			food	61	3.5	4.7	3.2	small tub=100|tub=175	=yoghurt yogurt
+b-plain-yoghurt-low-fat	Plain yoghurt, low fat			food	63	5.2	7	1.6	small tub=100|tub=175	yogurt
+b-fruit-yoghurt-low-fat	Fruit yoghurt, low fat			food	102	4.4	19.1	1.1	small tub=100|tub=175	yogurt strawberry
+b-greek-yoghurt-plain	Greek yoghurt, plain			food	97	9	4	5	small tub=100|half cup=125	yogurt double cream
+b-cheddar-cheese	Cheddar cheese			food	403	22.9	3.4	33.3	slice=20|matchbox piece=30|half cup grated=55	=cheese gouda
+b-mozzarella-cheese	Mozzarella cheese			food	299	22.2	2.4	22.1	slice=28	
+b-feta-cheese	Feta cheese			food	265	14.2	3.9	21.5	round=35	
+b-cottage-cheese-low-fat	Cottage cheese, low fat			food	81	10.4	4.8	2.3	tablespoon=15|half cup=113	
+b-cream-cheese	Cream cheese			food	350	6.2	5.5	34.4	tablespoon=15	
+b-processed-cheese-slice	Processed cheese slice			food	371	18.1	3.7	31.8	slice=20	
+b-butter	Butter			food	717	0.8	0.1	81.1	teaspoon=5|tablespoon=14	
+b-margarine	Margarine			food	717	0.2	0.7	80.7	teaspoon=5|tablespoon=14	spread rama
+b-cream	Cream			food	340	2.8	2.8	36.1	tablespoon=15	whipping
+b-ice-cream-vanilla	Ice cream, vanilla			food	207	3.5	23.6	11	scoop=65	
+b-apple	Apple			food	52	0.3	13.8	0.2	small apple=130|apple=180	
+b-banana	Banana			food	89	1.1	22.8	0.3	small banana=90|banana=118	
+b-orange	Orange			food	47	0.9	11.8	0.1	orange=131	naartjie
+b-naartjie	Naartjie			food	53	0.8	13.3	0.3	naartjie=88	mandarin tangerine clementine soft citrus
+b-grapes	Grapes			food	69	0.7	18.1	0.2	cup=151|handful=80	
+b-strawberries	Strawberries			food	32	0.7	7.7	0.3	cup=150|strawberry=12	
+b-blueberries	Blueberries			food	57	0.7	14.5	0.3	half cup=74	
+b-mango	Mango			food	60	0.8	15	0.4	mango=200|cup=165	
+b-pineapple	Pineapple			food	50	0.5	13.1	0.1	slice=84|cup=165	
+b-papaya	Papaya			food	43	0.5	10.8	0.3	cup=145	pawpaw
+b-watermelon	Watermelon			food	30	0.6	7.5	0.1	slice=280|cup=152	waatlemoen
+b-pear	Pear			food	57	0.4	15.2	0.1	pear=178	
+b-peach	Peach			food	39	0.9	9.5	0.2	peach=150	
+b-plum	Plum			food	46	0.7	11.4	0.3	plum=66	
+b-kiwi-fruit	Kiwi fruit			food	61	1.1	14.7	0.5	kiwi=69	
+b-guava	Guava			food	68	2.5	14.3	0.9	guava=55	
+b-litchis	Litchis			food	66	0.8	16.5	0.4	litchi=10|cup=190	lychee
+b-avocado	Avocado			food	160	2	8.5	14.7	quarter=35|half=70|avocado=140	avo
+b-raisins	Raisins			food	299	3.3	79.3	0.2	small box=40|handful=30	
+b-dates	Dates			food	277	1.8	75	0.1	date=24	
+b-dried-apricots	Dried apricots			food	241	3.4	62.6	0.5	handful=30	dried fruit
+b-tomato	Tomato			food	18	0.9	3.9	0.2	tomato=123|slice=20	
+b-cucumber	Cucumber			food	15	0.7	3.6	0.1	half cup=52	
+b-lettuce	Lettuce			food	15	1.4	2.9	0.1	cup=36	salad leaves
+b-onion-raw	Onion, raw			food	40	1.1	9.3	0.1	onion=110|slice=14	
+b-carrot-raw	Carrot, raw			food	41	0.9	9.6	0.2	carrot=61	
+b-carrots-cooked	Carrots, cooked			food	35	0.8	8.2	0.2	half cup=78	
+b-broccoli-cooked	Broccoli, cooked			food	35	2.4	7.2	0.4	half cup=78|cup=156	
+b-cauliflower-cooked	Cauliflower, cooked			food	23	1.8	4.1	0.5	half cup=62	
+b-green-beans-cooked	Green beans, cooked			food	35	1.9	7.9	0.3	half cup=63	
+b-peas-cooked	Peas, cooked			food	78	5.2	14.3	0.3	half cup=80	
+b-spinach-cooked	Spinach, cooked			food	20	1.9	4.1	0.1	half cup=88	morogo swiss chard
+b-cabbage-cooked	Cabbage, cooked			food	23	1.3	5.5	0.1	half cup=75	
+b-butternut-cooked	Butternut, cooked			food	40	0.9	10.5	0.1	half cup=103|cup=205	squash
+b-pumpkin-cooked	Pumpkin, cooked			food	20	0.7	4.9	0.1	half cup=123	pampoen
+b-mielie-boiled	Mielie, boiled			food	96	3.4	21	1.5	cob=103|half cup=75	corn on the cob mealie sweetcorn
+b-mixed-vegetables-cooked	Mixed vegetables, cooked			food	65	2.9	13.1	0.1	half cup=91	=vegetables veg
+b-beetroot-cooked	Beetroot, cooked			food	44	1.7	10	0.2	half cup=85	beet
+b-mushrooms-cooked	Mushrooms, cooked			food	28	2.2	5.3	0.5	half cup=78	
+b-peppers-raw	Peppers, raw			food	26	1	6	0.3	pepper=119	capsicum
+b-coleslaw	Coleslaw			food	153	0.9	14.9	9.9	half cup=99	
+b-potato-salad	Potato salad			food	143	2.7	11.2	8.2	half cup=125	
+b-baked-beans-in-tomato-sauce	Baked beans in tomato sauce			food	94	4.8	21.1	0.4	half tin=205|half cup=127	koo tinned
+b-sugar-beans-cooked	Sugar beans, cooked			food	127	8.7	22.8	0.5	half cup=89	kidney beans
+b-lentils-cooked	Lentils, cooked			food	116	9	20.1	0.4	half cup=99	
+b-chickpeas-tinned	Chickpeas, tinned			food	139	7	22.5	2.8	half cup=76	garbanzo
+b-hummus	Hummus			food	237	7.8	15	17.8	tablespoon=15	
+b-tofu	Tofu			food	144	17.3	2.8	8.7	serving=100	
+b-peanuts-roasted	Peanuts, roasted			food	587	24.4	21.3	49.7	handful=30	nuts
+b-almonds	Almonds			food	579	21.1	21.6	49.9	handful=30|almond=1.2	nuts
+b-cashews-roasted	Cashews, roasted			food	574	15.3	32.7	46.4	handful=30	nuts
+b-mixed-nuts	Mixed nuts			food	607	19.5	22.4	53.5	handful=30	=nuts nuts
+b-macadamia-nuts	Macadamia nuts			food	718	7.9	13.8	75.8	handful=30	nuts
+b-peanut-butter	Peanut butter			food	598	22.2	22.3	51.4	tablespoon=16|teaspoon=5	
+b-jam	Jam			food	278	0.4	68.9	0.1	teaspoon=7|tablespoon=20	marmalade
+b-honey	Honey			food	304	0.3	82.4	0	teaspoon=7|tablespoon=21	
+b-sugar	Sugar			food	387	0	100	0	teaspoon=4|tablespoon=12.5	white
+b-syrup	Syrup			food	234	0	61.5	0	tablespoon=20	golden
+b-mayonnaise	Mayonnaise			food	680	1	0.6	74.8	teaspoon=5|tablespoon=14	
+b-tomato-sauce	Tomato sauce			food	101	1	27.4	0.1	tablespoon=17	ketchup
+b-sunflower-or-canola-oil	Sunflower or canola oil			food	884	0	0	100	teaspoon=4.5|tablespoon=14	vegetable
+b-olive-oil	Olive oil			food	884	0	0	100	teaspoon=4.5|tablespoon=13.5	
+b-salad-dressing-french	Salad dressing, French			food	419	0.9	18.8	39.1	tablespoon=16	
+b-gravy	Gravy			food	53	3.8	4.8	2.4	quarter cup=60	
+b-potato-crisps	Potato crisps			food	532	6.4	53.8	34	small packet=36|packet=120|handful=25	=crisps chips simba lays packet
+b-popcorn	Popcorn			food	500	9	57.2	28.1	cup=11	
+b-milk-chocolate	Milk chocolate			food	535	7.7	59.4	29.7	block=5|small bar=44|slab=80	=chocolate
+b-dark-chocolate	Dark chocolate			food	598	7.8	45.9	42.6	block=10	
+b-chocolate-cake	Chocolate cake			food	371	5.3	53.4	15.1	slice=95	slice
+b-cheesecake	Cheesecake			food	321	5.5	25.5	22.5	slice=125	
+b-doughnut-glazed	Doughnut, glazed			food	421	6.1	47.9	22.7	doughnut=64	donut
+b-chocolate-chip-biscuit	Chocolate chip biscuit			food	492	5.1	65.4	24.7	biscuit=12	cookie
+b-shortbread-biscuit	Shortbread biscuit			food	514	5.4	63.8	26.2	biscuit=10	cookie
+b-crackers	Crackers			food	455	7.3	70.7	16.4	cracker=6	provita cream cracker
+b-rice-cake	Rice cake			food	387	8.2	81.5	2.8	cake=9	
+b-protein-powder-whey	Protein powder, whey			food	352	78.1	6.2	1.6	scoop=30	shake
+b-pancake	Pancake			food	227	6.4	28.3	9.7	pancake=40	flapjack
+b-jelly-sweets	Jelly sweets			food	396	0	98.9	0	sweet=5|handful=40	wine gums sweets candy
+b-cheese-pizza	Cheese pizza			food	268	10.4	29	12.3	slice=107|medium pizza=640	=pizza margherita
+b-pepperoni-pizza	Pepperoni pizza			food	274	14.4	24.7	13.1	slice=113|medium pizza=680	meat pizza
+b-beef-burger	Beef burger			food	226	11.3	17.3	12.4	burger=172	=burger hamburger takeaway
+b-cheeseburger	Cheeseburger			food	268	13.7	17.7	15.8	burger=200	takeaway
+b-macaroni-cheese	Macaroni cheese			food	82	3.4	11.5	2.5	bowl=250	mac and cheese
+b-lasagne	Lasagne			food	135	7.3	15.4	4.9	serving=300	lasagna
+b-vegetable-soup	Vegetable soup			food	28	0.9	4.9	0.8	bowl=250	
+b-chicken-noodle-soup	Chicken noodle soup			food	24	1.2	3	0.8	bowl=250	
+b-water	Water			drink	0	0	0	0	glass=250|bottle=500	still sparkling
+b-black-coffee	Black coffee			drink	1	0.1	0	0	cup=250|mug=300	=coffee americano filter
+b-tea-black	Tea, black			drink	1	0	0.3	0	cup=250|mug=300	=tea ceylon
+b-rooibos-tea	Rooibos tea			drink	1	0	0.2	0	cup=250|mug=300	red bush herbal
+b-orange-juice	Orange juice			drink	45	0.7	10.4	0.2	glass=250	=juice
+b-apple-juice	Apple juice			drink	46	0.1	11.3	0.1	glass=250	
+b-cola	Cola			drink	42	0	10.4	0.2	tin=330|glass=250|bottle=440	=coke coke pepsi cooldrink
+b-cola-no-sugar	Cola, no sugar			drink	2	0.1	0.3	0	tin=330|glass=250|bottle=440	coke zero diet light cooldrink
+b-lemonade-fizzy	Lemonade, fizzy			drink	41	0.1	10.4	0	tin=330|glass=250	sprite cooldrink
+b-energy-drink	Energy drink			drink	43	0.5	10.2	0	tin=250|large tin=500	red bull monster
+b-sports-drink	Sports drink			drink	32	0	7.8	0.1	bottle=500	energade powerade
+b-beer	Beer			drink	43	0.5	3.5	0	tin=330|bottle=340|quart=750	=beer lager
+b-light-beer	Light beer			drink	29	0.2	1.6	0	tin=330|bottle=340	lite lager
+b-red-wine	Red wine			drink	85	0.1	2.6	0	glass=150	=wine
+b-white-wine	White wine			drink	82	0.1	2.6	0	glass=150	
+b-spirits	Spirits			drink	231	0	0	0	single tot=24|double=48	whisky vodka gin brandy rum
+b-hot-chocolate-with-milk	Hot chocolate, with milk			drink	77	3.5	10.7	2.3	mug=250	cocoa milo
+b-chocolate-milk	Chocolate milk			drink	83	3.2	10.3	3.4	glass=250	
+b-boerewors-cooked	Boerewors, cooked			food	297	12.2	2	26.3	piece (15 cm)=90|large piece=150	=wors wors braai sausage
+c-stiff-pap	Stiff pap			food	118.4	2.3	25.4	0.6	serving=250	=pap stywe mieliepap sadza maize
+c-crumbly-pap-phutu	Crumbly pap, phutu			food	175.8	3.4	37.7	0.8	serving=200	pap krummelpap putu maize
+c-vetkoek-plain	Vetkoek, plain			food	311.6	6	47.4	10.6	vetkoek=90	magwinya amagwinya fat cake
+c-vetkoek-with-mince	Vetkoek with mince			food	285.4	16.2	25.1	12.8	vetkoek=170	magwinya curried mince
+c-pap-and-wors	Pap and wors			food	149.2	4.7	15.6	7.4	plate=450	boerewors braai tomato gravy sheba
+c-pap-and-chops	Pap and chops			food	157.7	8.5	14.7	6.9	plate=460	braai lamb
+c-braai-plate-steak-wors-and-salad	Braai plate: steak, wors and salad			food	172.3	13.9	1.8	11.9	plate=380	boerewors
+c-boerewors-roll	Boerewors roll			food	253.2	9.5	20.8	14.5	roll=180	wors hot dog
+c-samp-and-beans	Samp and beans			food	105.5	4	17	2.5	bowl=285	umngqusho
+c-chakalaka	Chakalaka			food	67.3	1.5	8.8	3.5	half cup=124	relish
+c-bunny-chow-quarter-beef	Bunny chow, quarter, beef			food	186.1	6.2	25.4	6.5	quarter=398	durban curry
+c-bunny-chow-quarter-beans	Bunny chow, quarter, beans			food	190.1	7.4	30.4	4.4	quarter=422	durban curry vegetarian
+c-gatsby-quarter-polony-and-chips	Gatsby, quarter, polony and chips			food	281.2	7.8	32.3	13.4	quarter=319	cape town sandwich
+c-bobotie	Bobotie			food	207.6	16.6	10	11	serving=252	
+c-bobotie-and-rice	Bobotie and rice			food	177.7	11.2	17	6.9	plate=410	yellow rice
+c-chicken-curry	Chicken curry			food	143.6	9.8	4.9	9.3	serving=300	
+c-chicken-curry-and-rice	Chicken curry and rice			food	138.5	7.2	13.6	5.9	plate=480	
+c-beef-stew-and-rice	Beef stew and rice			food	112	3.7	16.4	3.3	plate=430	
+c-potjiekos-lamb	Potjiekos, lamb			food	125.5	8.3	7.3	6.9	bowl=370	lamb stew pot
+c-spaghetti-bolognaise	Spaghetti bolognaise			food	160.1	9.8	16.5	5.8	plate=445	spag bol mince pasta
+c-chicken-and-vegetable-stir-fry-with-noodles	Chicken and vegetable stir fry with noodles			food	141.6	10.7	14.3	4.4	plate=390	
+c-chicken-rice-and-vegetables	Chicken, rice and vegetables			food	116.8	13.3	11.4	1.8	plate=400	meal prep
+c-steak-egg-and-chips	Steak, egg and chips			food	263.7	16.5	15.8	14.5	plate=396	
+c-fish-and-chips	Fish and chips			food	273.9	10.2	26.1	14.1	serving=370	hake slap chips takeaway
+c-chicken-and-chips-quarter	Chicken and chips, quarter			food	270	13.8	19.4	15.2	serving=320	takeaway peri peri
+c-roast-potatoes	Roast potatoes			food	122.8	1.6	19.1	4.7	serving=152	
+c-sunday-roast-chicken	Sunday roast chicken			food	119.8	8.1	8.1	6.4	plate=502	lunch
+c-green-salad-no-dressing	Green salad, no dressing			food	17.5	1	3.8	0.2	side salad=170	side salad
+c-greek-salad	Greek salad			food	109	3.8	3.7	9.1	salad=230	feta olives
+c-chicken-salad	Chicken salad			food	95	11.9	2.3	4.1	salad=329	
+c-chicken-mayo-sandwich	Chicken mayo sandwich			food	267.9	16.3	22	12.4	sandwich=166	
+c-toasted-cheese-sandwich	Toasted cheese sandwich			food	349.2	12.9	30	19.8	sandwich=120	toastie
+c-toasted-cheese-and-tomato-sandwich	Toasted cheese and tomato sandwich			food	266.4	9.9	23.4	14.9	sandwich=160	toastie
+c-ham-and-cheese-sandwich	Ham and cheese sandwich			food	288.2	13.8	25.5	14.5	sandwich=151	
+c-egg-mayo-sandwich	Egg mayo sandwich			food	269.3	10.4	21.7	15.4	sandwich=171	
+c-tuna-mayo-sandwich	Tuna mayo sandwich			food	243.6	13.2	21.8	11.5	sandwich=166	
+c-peanut-butter-sandwich	Peanut butter sandwich			food	370	14.1	40.1	18.4	sandwich=108	
+c-peanut-butter-and-jam-sandwich	Peanut butter and jam sandwich			food	341.6	11.4	45.9	13.5	sandwich=121	
+c-toast-with-peanut-butter	Toast with peanut butter			food	370	14.1	40.1	18.4	slice=54	
+c-toast-with-butter-and-jam	Toast with butter and jam			food	316.5	7.8	47.1	10.9	slice=53	
+c-toast-with-avocado	Toast with avocado			food	204.2	5.4	23.7	10.7	slice=98	avo
+c-eggs-and-bacon-on-toast	Eggs and bacon on toast			food	283.7	15.7	17.9	16.2	plate=209	breakfast fried
+c-scrambled-eggs-on-toast	Scrambled eggs on toast			food	209.8	10	18.8	10.3	plate=203	breakfast
+c-oats-with-milk-and-banana	Oats with milk and banana			food	73.9	2.3	13.6	1.5	bowl=410	porridge breakfast
+c-oats-with-milk-and-honey	Oats with milk and honey			food	79.2	2.6	13.7	1.8	bowl=324	porridge breakfast
+c-soft-pap-with-milk-and-sugar	Soft pap with milk and sugar			food	77.1	1.9	15	1	bowl=318	mieliepap porridge breakfast
+c-muesli-yoghurt-and-fruit	Muesli, yoghurt and fruit			food	129.9	5.1	17.3	4.8	bowl=310	granola breakfast
+c-corn-flakes-with-milk	Corn flakes with milk			food	106.7	3.8	20.7	1	bowl=185	cereal breakfast
+c-coffee-with-milk	Coffee with milk			drink	7.7	0.5	0.5	0.4	mug=270	white coffee
+c-coffee-with-milk-1-sugar	Coffee with milk, 1 sugar			drink	13.2	0.5	2	0.4	mug=274	white coffee
+c-cappuccino-or-latte	Cappuccino or latte			drink	46	2.4	3.6	2.4	cup=240	flat white
+c-tea-with-milk	Tea with milk			drink	7.7	0.3	0.8	0.4	mug=270	white ceylon
+c-tea-with-milk-1-sugar	Tea with milk, 1 sugar			drink	13.2	0.3	2.2	0.4	mug=274	white ceylon
+c-rooibos-with-milk	Rooibos with milk			drink	7.7	0.3	0.7	0.4	mug=270	red bush tea
+c-banana-peanut-butter-smoothie	Banana peanut butter smoothie			drink	79.6	3.5	11.2	2.9	glass=384	shake

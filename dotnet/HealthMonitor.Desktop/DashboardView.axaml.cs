@@ -40,6 +40,7 @@ public partial class DashboardView : UserControl
         SummaryTabButton.Click += (_, _) => SelectTab(0);
         DetailsTabButton.Click += (_, _) => SelectTab(1);
         MapTabButton.Click += (_, _) => SelectTab(2);
+        FoodTabButton.Click += (_, _) => SelectTab(3);
 
         _journalTrendsTimer.Tick += (_, _) => { _journalTrendsTimer.Stop(); RefreshTrends(); };
         MedicalHost.Content = new MedicalRecordsView(_owner.Archive);
@@ -77,6 +78,7 @@ public partial class DashboardView : UserControl
         _owner.ShowInCalendar(data);
         var zone = _owner.Settings.Zone;
         _allDays = data; _zone = zone;
+        _food?.SetHistory(data);
         _ = UpdateScoreAsync(); // sleep needs the neighbouring days, which are only known now
         TimelineHost.Content = new TimelineView(_owner, data, _state, journals);
         SleepHost.Content = new SleepView(data, zone);
@@ -350,6 +352,8 @@ public partial class DashboardView : UserControl
     {
         _journal = null;
         JournalHost.Content = null;
+        _food = null; _shownDay = null;
+        FoodTabPanel.Content = null;
         ArchiveStatusLabel.Text = _problem ?? "Archive folder ready";
         DayHeading.Text = "Select a day in the calendar";
         DayBadges.ItemsSource = null;
@@ -359,6 +363,36 @@ public partial class DashboardView : UserControl
     }
 
     private (int, int)? _monthly;
+    private FoodView? _food;
+
+    /// <summary>Food was added, changed or removed on the Food tab: redraw what counts it, without touching the tab itself.</summary>
+    private async Task ShowFoodChangeAsync(DateOnly day)
+    {
+        _journalTrendsTimer.Stop(); _journalTrendsTimer.Start();
+        var data = await _owner.Archive.LoadOrCreateAsync(day);
+        var summary = await _owner.Archive.LoadSummaryAsync(day);
+        if (_shownDay != day) return;
+        _shownData = data;
+        ShowEntries(data);
+        SummaryText.Text = SummaryOf(data, summary);
+        await UpdateScoreAsync();
+    }
+
+    private void ShowEntries(DayData data)
+    {
+        CompanionList.ItemsSource = data.CompanionEntries.Select(c => MakeEntry(
+            c.Kind == "nutrition" ? c.Title : $"[{c.Kind}] {c.Title}",
+            $"{c.LoggedAt.LocalDateTime:t}" + (c.Calories is { } kcal ? $" · {kcal:#,0} kcal" : "") + (c.Device is not null ? $" · from {c.Device}" : "") +
+                (c.Notes is not null ? $" · {c.Notes}" : ""))).ToList();
+        NoCompanionLabel.IsVisible = data.CompanionEntries.Count == 0;
+    }
+
+    private static string SummaryOf(DayData data, string? summary) => summary is not null ? DaySummary.ForDisplay(summary)
+        : data.Activities.Count == 0 && data.Health.Count == 0 && data.CompanionEntries.Count == 0
+        ? "No summary saved for this day yet."
+        : $"{data.Activities.Count} activit{(data.Activities.Count == 1 ? "y" : "ies")} recorded, " +
+          $"{data.Health.Count} health reading(s) decoded, " +
+          $"{data.CompanionEntries.Count} food, drink or phone entr{(data.CompanionEntries.Count == 1 ? "y" : "ies")}.";
 
     public async Task ShowDayAsync(DateOnly day)
     {
@@ -382,7 +416,18 @@ public partial class DashboardView : UserControl
         var summary = await _owner.Archive.LoadSummaryAsync(day);
         if (showing != _showing) return;
 
+        var otherDay = _shownDay != day;
         _shownDay = day; _shownData = data;
+        // The same day shown again, after a phone sync for example, keeps what is being typed there.
+        if (otherDay || _food is null)
+        {
+            _food = new FoodView(_owner, day);
+            _food.Changed += () => _ = ShowFoodChangeAsync(day);
+            _food.SetHistory(_allDays);
+            FoodTabPanel.Content = _food;
+        }
+        await _food.ShowAsync(data);
+        if (showing != _showing) return;
         await UpdateScoreAsync();
         DayHeading.Text = day.ToLongDateString();
         DayBadges.ItemsSource = data.Activities.Select(a => a.Sport).Distinct()
@@ -390,14 +435,10 @@ public partial class DashboardView : UserControl
 
         EmptyDayBorder.IsVisible = false;
         DayContent.IsVisible = true;
-        SelectTab(0);
+        // Going from day to day on the Food tab stays on it, and a refresh stays where you are.
+        if (otherDay && _tab != 3) SelectTab(0);
 
-        SummaryText.Text = summary is not null ? DaySummary.ForDisplay(summary)
-            : data.Activities.Count == 0 && data.Health.Count == 0 && data.CompanionEntries.Count == 0
-            ? "No summary saved for this day yet."
-            : $"{data.Activities.Count} activit{(data.Activities.Count == 1 ? "y" : "ies")} recorded, " +
-              $"{data.Health.Count} health reading(s) decoded, " +
-              $"{data.CompanionEntries.Count} entr{(data.CompanionEntries.Count == 1 ? "y" : "ies")} synced from the phone companion.";
+        SummaryText.Text = SummaryOf(data, summary);
 
         ActivitiesList.ItemsSource = data.Activities.Select(MakeActivityEntry).ToList();
         NoActivitiesLabel.IsVisible = data.Activities.Count == 0;
@@ -407,11 +448,7 @@ public partial class DashboardView : UserControl
             : string.Join("\n", data.Health.GroupBy(h => h.Kind)
                 .Select(g => $"{g.Key.Replace('_', ' ')}: {g.Count()} reading(s), latest {g.OrderBy(h => h.Timestamp).Last().Value:0.#} {g.First().Unit}"));
 
-        CompanionList.ItemsSource = data.CompanionEntries.Select(c => MakeEntry(
-            $"[{c.Kind}] {c.Title}",
-            $"{c.LoggedAt.LocalDateTime:t}" + (c.Device is not null ? $" · from {c.Device}" : "") +
-                (c.Notes is not null ? $" · {c.Notes}" : ""))).ToList();
-        NoCompanionLabel.IsVisible = data.CompanionEntries.Count == 0;
+        ShowEntries(data);
 
         var samples = data.Sources.Where(SampleFitGenerator.IsSample).Select(s => s.Sha256).ToHashSet<string?>();
         var routed = data.Activities.Where(a => a.Track is { Count: > 1 }).ToList();
@@ -566,8 +603,14 @@ public partial class DashboardView : UserControl
         },
     };
 
+    private int _tab;
+
+    /// <summary>0 summary, 1 activities and data, 2 map, 3 food.</summary>
     private void SelectTab(int index)
     {
+        _tab = index;
+        FoodTabButton.Classes.Set("active", index == 3);
+        FoodTabPanel.IsVisible = index == 3;
         SummaryTabButton.Classes.Set("active", index == 0);
         DetailsTabButton.Classes.Set("active", index == 1);
         MapTabButton.Classes.Set("active", index == 2);

@@ -20,6 +20,8 @@ if (args.Contains("views")) Environment.Exit(ViewChecks.Run());
 // `-- goals` runs only the goals, calories and badges checks.
 if (args.Contains("updater")) Environment.Exit(await UpdaterChecks.RunAsync());
 if (args.Contains("goals")) Environment.Exit(await GoalChecks.RunAsync());
+// `-- food` runs only the food list and Food tab checks.
+if (args.Contains("food")) Environment.Exit(await FoodChecks.RunAsync());
 if (args.Contains("companion")) Environment.Exit(await CompanionChecks.RunAsync());
 
 var archiveRoot = Path.Combine(Path.GetTempPath(), "healthmonitor-smoke-" + Guid.NewGuid().ToString("N")[..8]);

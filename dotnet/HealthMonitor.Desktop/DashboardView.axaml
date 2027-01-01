@@ -59,6 +59,7 @@
                     <!-- .tabs -->
                     <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,18">
                         <Button Name="SummaryTabButton" Classes="hm-tab active" Content="Summary" />
+                        <Button Name="FoodTabButton" Classes="hm-tab" Content="Food" />
                         <Button Name="DetailsTabButton" Classes="hm-tab" Content="Activities &amp; data" />
                         <Button Name="MapTabButton" Classes="hm-tab" Content="Map" />
                     </StackPanel>
@@ -70,11 +71,14 @@
                             <TextBlock Name="SummaryText" Classes="hm-subtle" TextWrapping="Wrap" FontSize="13" />
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <Button Name="AskAiButton" Classes="hm-secondary" Content="Ask AI about this day"
-                                        ToolTip.Tip="Sends this day's totals and those of the seven days before it to the AI service chosen in Settings. Never routes, files or your journal." />
+                                        ToolTip.Tip="Sends this day's totals and those of the seven days before it to the AI service chosen in Settings. Never routes, files, your journal or what you ate." />
                                 <TextBlock Name="AskAiStatus" Classes="hm-subtle" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
+
+                    <!-- Food tab -->
+                    <ContentControl Name="FoodTabPanel" IsVisible="False" />
 
                     <!-- Activities &amp; data tab -->
                     <Grid Name="DetailsTabPanel" ColumnDefinitions="1*,1*" IsVisible="False">
@@ -86,9 +90,9 @@
                             <TextBlock Name="HealthSummaryLabel" Classes="hm-subtle" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="13,0,0,0" Spacing="6">
-                            <TextBlock Text="PHONE COMPANION ENTRIES" Classes="hm-section-label" Margin="0,0,0,6" />
+                            <TextBlock Text="FOOD, DRINK AND PHONE ENTRIES" Classes="hm-section-label" Margin="0,0,0,6" />
                             <ItemsControl Name="CompanionList" />
-                            <TextBlock Name="NoCompanionLabel" Classes="hm-subtle" Text="Nothing synced from the phone companion for this day." />
+                            <TextBlock Name="NoCompanionLabel" Classes="hm-subtle" Text="Nothing logged or synced from the phone for this day." />
                         </StackPanel>
                     </Grid>
 
