@@ -59,6 +59,15 @@ static class SpellingChecks
         Eq(new WritingChecker(null).Check("Wlak the the").Select(i => i.Kind).ToArray(), new[] { IssueKind.Grammar }, "without a dictionary only grammar is checked");
 
         // Grammar (no dictionary, so only the grammar rules speak)
+        // The underlines follow their words between checks
+        WritingIssue At(int start, string word, IssueKind kind = IssueKind.Spelling) => new(start, word, kind, "", () => []);
+        string[] Followed(string before, string after, params WritingIssue[] marks) => WritingIssue.Follow(marks, before, after).Select(i => $"{i.Start} {after.Substring(i.Start, i.Length)}").ToArray();
+        Eq(Followed("a teh b wlak", "so a teh b wlak", At(2, "teh"), At(8, "wlak")), new[] { "5 teh", "11 wlak" }, "marks move when something is typed before them");
+        Eq(Followed("a teh b wlak", "a teh wlak", At(2, "teh"), At(8, "wlak")), new[] { "2 teh", "6 wlak" }, "marks move back when words between them are removed");
+        Eq(Followed("a teh b wlak", "a the b wlak", At(2, "teh"), At(8, "wlak")), new[] { "8 wlak" }, "a corrected word loses its mark at once");
+        Eq(Followed("a teh", "a tehm", At(2, "teh")), Array.Empty<string>(), "a word that is still being typed loses its mark");
+        Eq(Followed("a teh", "a teh ", At(2, "teh")), new[] { "2 teh" }, "a space after a word keeps its mark");
+        Eq(Followed("a teh b", "", At(2, "teh")), Array.Empty<string>(), "no marks are left when the text is cleared");
         var none = new WritingChecker(null);
         string[] G(string text) => none.Check(text).Select(i => $"{i.Text}->{i.Suggestions.FirstOrDefault()}").ToArray();
         Eq(G("I think the the day"), new[] { "the the->the" }, "repeated word");

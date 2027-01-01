@@ -63,6 +63,7 @@ public sealed partial class JournalView : UserControl
     private readonly DispatcherTimer _checkTimer = new() { Interval = TimeSpan.FromMilliseconds(800) };
     private readonly TextBlock _helperTitle = new() { FontSize = 12.5, Foreground = ChartKit.Muted, TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _issueList = new() { Spacing = 6 };
+    private readonly WritingMarks _marks;
     private IReadOnlyList<WritingIssue> _issues = [];
     private string _checkedText = "";
     private int _checkVersion;
@@ -75,6 +76,7 @@ public sealed partial class JournalView : UserControl
     public JournalView(MainWindow owner, DateOnly day)
     {
         _owner = owner; Day = day;
+        _marks = new WritingMarks(_editor);
         _editor.TextChanged += (_, _) => OnEdited();
         _editor.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
         _saveTimer.Tick += async (_, _) => { _saveTimer.Stop(); await SaveAsync(); };
@@ -127,7 +129,7 @@ public sealed partial class JournalView : UserControl
         prompt.Click += (_, _) => { InsertBlock("> " + Prompts[_promptIndex++ % Prompts.Length]); _editor.Focus(); };
         toolbar.Children.Add(prompt);
 
-        var editorBox = new Border { Classes = { "hm-sunken" }, Padding = new Thickness(0), Child = _editor };
+        var editorBox = new Border { Classes = { "hm-sunken" }, Padding = new Thickness(0), Child = new Panel { Children = { _editor, _marks } } };
         // The Fluent theme paints its own box behind a TextBox in each state; make them all see-through so the panel's sunken background shows.
         foreach (var key in new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused", "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "TextControlBorderBrushFocused" })
             _editor.Resources[key] = Brushes.Transparent;
@@ -142,7 +144,7 @@ public sealed partial class JournalView : UserControl
         footer.Children.Add(_status);
 
         var helper = new StackPanel { Margin = new Thickness(0, 10, 0, 0), Spacing = 6, Children = { _helperTitle, _issueList } };
-        _helperTitle.Text = "Spelling and grammar are checked as you write. Suggestions only, your words are never changed unless you click one.";
+        _helperTitle.Text = "Spelling and grammar are checked as you write. Mistakes are underlined; your words are never changed unless you click a suggestion.";
 
         var exportRow = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Margin = new Thickness(0, 14, 0, 0) };
         Button Action(string text, string tip, Func<Task> run)
@@ -377,6 +379,7 @@ public sealed partial class JournalView : UserControl
         });
         if (version != _checkVersion) return; // the text moved on while this was working
         _issues = issues; _checkedText = text;
+        _marks.Show(text, issues);
         ShowIssues();
     }
 
@@ -388,14 +391,14 @@ public sealed partial class JournalView : UserControl
         var spelling = _issues.Count(i => i.Kind == IssueKind.Spelling);
         var grammar = _issues.Count - spelling;
         var dictionaryNote = checker.HasDictionary ? "" : "  No spelling dictionary was found on this computer, so only grammar is checked.";
-        if (string.IsNullOrWhiteSpace(_checkedText)) _helperTitle.Text = "Spelling and grammar are checked as you write. Suggestions only, your words are never changed unless you click one." + dictionaryNote;
+        if (string.IsNullOrWhiteSpace(_checkedText)) _helperTitle.Text = "Spelling and grammar are checked as you write. Mistakes are underlined; your words are never changed unless you click a suggestion." + dictionaryNote;
         else if (_issues.Count == 0) _helperTitle.Text = "✓ Spelling and grammar look good." + dictionaryNote;
         else
         {
             var parts = new List<string>();
             if (spelling > 0) parts.Add($"{spelling} spelling");
             if (grammar > 0) parts.Add($"{grammar} grammar");
-            _helperTitle.Text = $"{_issues.Count} to look at ({string.Join(", ", parts)}). Click one to find it in your text." + dictionaryNote;
+            _helperTitle.Text = $"{_issues.Count} to look at ({string.Join(", ", parts)}). They are underlined in your text; click one to go to it." + dictionaryNote;
         }
         foreach (var issue in _issues.Take(MaxIssuesShown)) _issueList.Children.Add(IssueRow(issue));
         if (_issues.Count > MaxIssuesShown)

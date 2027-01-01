@@ -109,11 +109,11 @@ The numbered boxes are **focus areas**: stretches that stand out from the rest o
 
 ## Journal
 
-![Journal with a live preview and spelling suggestions](images/journal.png)
+![Journal with misspelled words underlined, a live preview and spelling suggestions](images/journal.png)
 
 Write on the left and see the result on the right. The buttons add Markdown formatting, and **Give me a prompt** suggests something to write about. Rate how you felt before and after, from 1 to 5, to see over time whether writing helps.
 
-Suggestions are listed under the text. Click one to use it, or choose **Ignore** or **Add to dictionary**. Nothing is changed unless you click.
+Mistakes are underlined where you wrote them, red for spelling and amber for grammar, shortly after you stop typing. Suggestions are listed under the text. Click one to use it, or choose **Ignore** or **Add to dictionary**. Click the word in the list to go to it in your text. Nothing is changed unless you click a suggestion.
 
 > **Spelling works in English without setting anything up.** British, South African and US English come with the app, and it follows your computer's region. Most Linux desktops have their own dictionaries, which are used first. On a computer set to another language, or in 0.4.0 and earlier on a Mac or Windows, [only grammar may be checked](TROUBLESHOOTING.md#the-journal-only-checks-grammar).
 
