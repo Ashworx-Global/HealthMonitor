@@ -90,7 +90,7 @@ Replies with numbers in them, or dates you have no data for, are thrown away bec
 ## Journal and medical records
 
 ### The journal only checks grammar
-The app found no spelling dictionary. Versions after 0.4.0 come with English ones, so update first if your computer is set to English. They are not used on a computer set to another language, where they would mark every word as wrong.
+The app found no spelling dictionary. Versions from 0.5.0 come with English ones, so update first if your computer is set to English. They are not used on a computer set to another language, where they would mark every word as wrong.
 
 For another language, or an older version, add a hunspell dictionary: a pair of files such as `fr_FR.aff` and `fr_FR.dic`.
 

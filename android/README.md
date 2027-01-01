@@ -40,7 +40,7 @@ The app asks for sleep only, and only reads it.
 
 **Food.** Tap a drink, food or meal combo to log it, or use **Add something else**. The buttons are [chosen on the computer](../docs/SETTINGS.md#quick-add). An entry without calories is counted as unknown, not as zero.
 
-**Syncing.** The app syncs when you open it or come back to it, after you log or change something, and when you tap **Sync now**. Entries stay on the phone until the computer has them, and sending something twice does no harm. If the computer's address changes, the phone looks for it again. Edits and deletions reach the computer too, which needs a version after 0.4.0 on both.
+**Syncing.** The app syncs when you open it or come back to it, after you log or change something, and when you tap **Sync now**. Entries stay on the phone until the computer has them, and sending something twice does no harm. If the computer's address changes, the phone looks for it again. Edits and deletions reach the computer too, which needs 0.5.0 or later on both.
 
 **Updates.** When your computer has a newer version, **App update ready** appears after a sync. Tap **Download & install**. It is offered again if you cancel.
 
