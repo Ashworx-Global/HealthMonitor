@@ -36,10 +36,47 @@ static class FoodChecks
             await Ai(FoodList.Load(Path.Combine(root, "ai")));
             Log();
             await Stored(new ArchiveStore(Path.Combine(root, "archive")));
+            await Changes(Path.Combine(root, "changes"));
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
         Console.WriteLine($"food checks: {_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
+    }
+
+    /// <summary>The app redraws only what changed, so a change must never go unnoticed, and no change must look like none.</summary>
+    private static async Task Changes(string folder)
+    {
+        var (here, elsewhere) = (new ArchiveStore(folder), new ArchiveStore(folder)); // the phone's or Claude's changes come from outside
+        var (monday, tuesday) = (new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 3));
+        CompanionEntry Entry(string id, int kcal) => new() { Id = id, Kind = "nutrition", Title = "Made-up food", LoggedAt = new DateTimeOffset(2026, 3, 2, 12, 0, 0, TimeSpan.Zero), Calories = kcal };
+        await here.AddCompanionEntryAsync(tuesday, Entry("b", 200));
+        await here.AddCompanionEntryAsync(monday, Entry("a", 100));
+        var first = await here.LoadAllDaysAsync();
+        Eq(string.Join(",", first.Select(d => d.Day)), "2026-03-02,2026-03-03", "every day is read, oldest first");
+        var stamp = await here.StampAsync();
+        Eq(await here.StampAsync(), stamp, "nothing changed: nothing to redraw");
+        var again = await here.LoadAllDaysAsync();
+        True(ReferenceEquals(first[0], again[0]) && ReferenceEquals(first[1], again[1]), "and no file is read twice");
+
+        var day = here.DayStamp(monday);
+        await elsewhere.AddCompanionEntryAsync(monday, Entry("c", 300));
+        True(await here.StampAsync() != stamp && here.DayStamp(monday) != day, "a change made outside the app is noticed");
+        var changed = await here.LoadAllDaysAsync();
+        Eq((changed[0].CompanionEntries.Count, ReferenceEquals(changed[1], first[1])), (2, true), "and only that day is read again");
+
+        stamp = await here.StampAsync();
+        await here.UpdateDayAsync(monday, d => { d.CompanionEntries[0] = Entry("a", 150); return true; }); // the same length as before
+        True(await here.StampAsync() != stamp, "a change of the same length is noticed");
+        Eq((await here.LoadAllDaysAsync())[0].CompanionEntries[0].Calories, 150, "and read");
+
+        foreach (var (what, change) in new (string, Func<Task>)[] { ("a journal", () => elsewhere.SaveJournalAsync(monday, "Made-up words", new JournalMeta())), ("a summary", () => elsewhere.SaveSummaryAsync(tuesday, "Made-up summary")), ("a goal", () => elsewhere.SaveStepsGoalAsync(4321)), ("a new day", () => elsewhere.AddCompanionEntryAsync(new(2026, 3, 4), Entry("d", 1))) })
+        {
+            stamp = await here.StampAsync();
+            await change();
+            True(await here.StampAsync() != stamp, $"{what} changed outside the app is noticed");
+        }
+        Directory.Delete(Path.Combine(folder, "2026", "03", "04"), recursive: true);
+        Eq((await here.LoadAllDaysAsync()).Count, 2, "a day that was removed is gone");
     }
 
     private static string First(FoodList list, string text, string? shop = null) => list.Search(text, shop).FirstOrDefault()?.Name ?? "(none)";
@@ -68,6 +105,9 @@ static class FoodChecks
         foreach (var (typed, found) in new[] { ("brown bread", "Brown bread"), ("egg", "Egg, boiled"), ("pap and wors", "Pap and wors"), ("bunny", "Bunny chow, quarter, beef"), ("amasi", "Amasi"), ("maas", "Amasi"),
                      ("coke", "Cola"), ("avo", "Avocado"), ("rooibos", "Rooibos tea"), ("naartjies", "Naartjie"), ("slap chips", "Hot chips"), ("biltong", "Biltong, lean"), ("magwinya", "Vetkoek, plain"), ("umngqusho", "Samp and beans"), ("banana", "Banana"), ("water", "Water"), ("rice", "White rice, cooked"), ("boerewors", "Boerewors, cooked"), ("wors", "Boerewors, cooked"), ("chicken breast", "Chicken breast, grilled"), ("toast", "Toast with avocado"), ("spag bol", "Spaghetti bolognaise") })
             Eq(First(list, typed), found, $"\"{typed}\" finds");
+        foreach (var (typed, found) in new[] { ("air fried chicken", "air fried"), ("air fryer chicken", "air fried"), ("airfryer chips", "air fried"), ("air fried chips", "Chips, air fried"), ("chicken quarter", "Chicken quarter"), ("crumbed chicken", "crumbed"), ("chicken schnitzel", "schnitzel"), ("chicken wrap", "Chicken wrap"), ("samoosa", "Samoosa"), ("steak pie", "Steak pie"), ("t-bone", "T-bone steak"), ("shawarma", "Shawarma") })
+            True(First(list, typed).Contains(found, StringComparison.OrdinalIgnoreCase), $"\"{typed}\" finds a cooked food", First(list, typed));
+        True(list.Search("chicken quarter").First().Kcal is > 150 and < 300, "a chicken quarter has a believable energy");
         True(list.Search("avoc").Any(f => f.Name == "Avocado"), "an unfinished word finds");
         True(list.Search("bannana").Any(f => f.Name.Contains("Banana")), "a typing mistake is forgiven");
         Eq(list.Search("zzzzqq").Count, 0, "nonsense finds nothing");

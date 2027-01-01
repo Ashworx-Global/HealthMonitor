@@ -29,7 +29,7 @@ public partial class DashboardView : UserControl
 
         ArchiveRootLabel.Text = $"Archive: {_owner.Archive.ArchiveRoot}";
         SettingsButton.Click += (_, _) => _owner.OpenSettings();
-        RefreshButton.Click += (_, _) => _owner.RefreshAll();
+        RefreshButton.Click += async (_, _) => await _owner.RefreshNowAsync();
         ImportSampleButton.Click += OnImportSampleClicked;
         ImportMainButton.Click += OnImportMainClicked;
         ImportFitButton.Click += OnImportFitClicked;
@@ -54,6 +54,9 @@ public partial class DashboardView : UserControl
         _watchTimer.Tick += async (_, _) => await LookForWatchAsync();
         _watchTimer.Start();
         _ = LookForWatchAsync();
+        _phoneTimer.Tick += async (_, _) => { _phoneTimer.Stop(); await LookForChangesAsync(); };
+        _changesTimer.Tick += async (_, _) => await LookForChangesAsync();
+        _changesTimer.Start();
     }
 
     private readonly DashboardState _state = new();
@@ -65,24 +68,75 @@ public partial class DashboardView : UserControl
     private int _scoreLoad;
 
     /// <summary>
-    /// Reads the archive once and builds the timeline, sleep and trends views from it. Their UI choices live in
-    /// <see cref="_state"/>, so rebuilding on every day selection does not close a list or reset the timeline.
+    /// Builds the calendar's icons and the timeline, sleep and trends views, unless nothing in the archive changed since they were last
+    /// built. Their UI choices live in <see cref="_state"/>, so rebuilding does not close a list or reset the timeline.
     /// </summary>
     public async void RefreshTrends()
     {
+        try { await RefreshTrendsAsync(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { ArchiveStatusLabel.Text = $"Part of the archive could not be read: {ex.Message}"; }
+    }
+
+    private async Task RefreshTrendsAsync()
+    {
         var load = ++_trendsLoad;
-        var journals = await _owner.Archive.LoadAllJournalMetaAsync();
-        var data = new List<DayData>();
-        foreach (var day in _owner.Archive.ListDays().OrderBy(d => d)) data.Add(await _owner.Archive.LoadOrCreateAsync(day));
-        if (load != _trendsLoad) return; // a newer refresh is already on its way
+        var archive = _owner.Archive;
+        var stamp = await archive.StampAsync();
+        if (load != _trendsLoad || stamp == _trendsStamp) return; // a newer refresh is already on its way, or there is nothing new
+        var journals = await Task.Run(() => archive.LoadAllJournalMetaAsync());
+        var data = await archive.LoadAllDaysAsync();
+        if (load != _trendsLoad) return;
+        _trendsStamp = stamp;
         _owner.ShowInCalendar(data);
         var zone = _owner.Settings.Zone;
         _allDays = data; _zone = zone;
         _food?.SetHistory(data);
         _ = UpdateScoreAsync(); // sleep needs the neighbouring days, which are only known now
-        TimelineHost.Content = new TimelineView(_owner, data, _state, journals);
-        SleepHost.Content = new SleepView(data, zone);
-        TrendsHost.Content = new TrendsView(_owner, data, _state);
+        // One at a time, with clicks and typing let in between.
+        Action[] views = [() => TimelineHost.Content = new TimelineView(_owner, data, _state, journals), () => SleepHost.Content = new SleepView(data, zone), () => TrendsHost.Content = new TrendsView(_owner, data, _state)];
+        foreach (var build in views)
+        {
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            if (load != _trendsLoad) { if (_trendsStamp == stamp) _trendsStamp = null; return; }
+            build();
+        }
+    }
+
+    private string? _trendsStamp, _shownStamp;
+    private readonly DispatcherTimer _changesTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    /// <summary>The phone sends things one after the other: show them together once it pauses.</summary>
+    private readonly DispatcherTimer _phoneTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private DateOnly _today = DateOnly.FromDateTime(DateTime.Today), _drawnOn = DateOnly.FromDateTime(DateTime.Today);
+    private bool _looking;
+
+    public void ReloadMedical() => MedicalHost.Content = new MedicalRecordsView(_owner.Archive);
+
+    /// <summary>Draws everything again next time, changed or not.</summary>
+    public void ForgetDrawn() { _trendsStamp = _shownStamp = null; _monthly = null; }
+
+    /// <summary>
+    /// Shows what changed in the archive by itself: from the phone, from Claude, or because a new day began. Opens nothing and redraws
+    /// nothing when there is nothing new. <paramref name="cameBack"/>: you have just returned to the window, so a window left open on
+    /// "today" yesterday moves on to the new day.
+    /// </summary>
+    public async Task LookForChangesAsync(bool cameBack = false)
+    {
+        if (_looking || _importing || _owner.ArchiveMissing) return;
+        _looking = true;
+        try
+        {
+            var now = DateTime.Now; var today = DateOnly.FromDateTime(now);
+            if (_shownDay != _today) _today = today;
+            // Not in the small hours: that is someone still finishing yesterday.
+            else if (today != _today && cameBack && now.Hour >= 4) { _today = _drawnOn = today; _owner.SelectDay(today); return; }
+            if (_drawnOn != today) { _drawnOn = today; _trendsStamp = _shownStamp = null; }
+            if (await _owner.Archive.StampAsync() == _trendsStamp) return;
+            if (_shownDay is not { } day) _owner.RefreshAll();
+            else if (_owner.Archive.DayStamp(day) != _shownStamp) await ShowDayAsync(day, quiet: true);
+            else RefreshTrends();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { ArchiveStatusLabel.Text = $"The archive could not be read: {ex.Message}"; }
+        finally { _looking = false; }
     }
 
     /// <summary>Redraws "At a glance" for the day on screen from its readings, the neighbouring days (for the night before) and its journal.</summary>
@@ -92,7 +146,7 @@ public partial class DashboardView : UserControl
         var load = ++_scoreLoad;
         var (_, journal) = await _owner.Archive.LoadJournalAsync(day);
         var goals = await _owner.Archive.LoadGoalsAsync();
-        var journals = await _owner.Archive.LoadAllJournalMetaAsync();
+        var journals = await Task.Run(() => _owner.Archive.LoadAllJournalMetaAsync());
         if (load != _scoreLoad || _shownDay != day) return;
         var today = DateOnly.FromDateTime(DateTime.Today);
         var score = DayScorecard.Build(data, _allDays, journal, goals, today, _zone);
@@ -152,11 +206,7 @@ public partial class DashboardView : UserControl
         {
             _owner.Companion.Start();
             // New sleep, workouts or food from the phone show up without a restart.
-            _owner.Companion.DataReceived += () => Dispatcher.UIThread.Post(async () =>
-            {
-                RefreshTrends(); _owner.Backup.Soon();
-                if (_shownDay is { } shown) await ShowDayAsync(shown);
-            });
+            _owner.Companion.DataReceived += () => Dispatcher.UIThread.Post(() => { _owner.Backup.Soon(); _phoneTimer.Stop(); _phoneTimer.Start(); });
             var address = LocalIPv4() ?? "this computer";
             CompanionStatusLabel.Text = $"Phone sync: {address}:{_owner.Companion.Port}";
         }
@@ -369,10 +419,11 @@ public partial class DashboardView : UserControl
     private async Task ShowFoodChangeAsync(DateOnly day)
     {
         _journalTrendsTimer.Stop(); _journalTrendsTimer.Start();
+        var stamp = _owner.Archive.DayStamp(day);
         var data = await _owner.Archive.LoadOrCreateAsync(day);
         var summary = await _owner.Archive.LoadSummaryAsync(day);
         if (_shownDay != day) return;
-        _shownData = data;
+        _shownData = data; _shownStamp = stamp;
         ShowEntries(data);
         SummaryText.Text = SummaryOf(data, summary);
         await UpdateScoreAsync();
@@ -394,9 +445,10 @@ public partial class DashboardView : UserControl
           $"{data.Health.Count} health reading(s) decoded, " +
           $"{data.CompanionEntries.Count} food, drink or phone entr{(data.CompanionEntries.Count == 1 ? "y" : "ies")}.";
 
-    public async Task ShowDayAsync(DateOnly day)
+    /// <param name="quiet">Nobody asked for this, so leave the messages on screen alone.</param>
+    public async Task ShowDayAsync(DateOnly day, bool quiet = false)
     {
-        ArchiveStatusLabel.Text = _problem ?? "Archive folder ready";
+        if (!quiet) ArchiveStatusLabel.Text = _problem ?? "Archive folder ready";
         // Save what is being written before anything else reads the journals (the timeline counts them).
         // The same day is shown again after an import: keep the open editor so typing and the cursor are not disturbed.
         if (_journal is null || _journal.Day != day)
@@ -407,17 +459,18 @@ public partial class DashboardView : UserControl
             JournalHost.Content = _journal;
         }
         RefreshTrends();
-        AskAiStatus.Text = "";
+        if (!quiet) AskAiStatus.Text = "";
         if (_monthly != (day.Year, day.Month)) { _monthly = (day.Year, day.Month); MonthlyHost.Content = new MonthlySummaryView(_owner, new DateOnly(day.Year, day.Month, 1)); }
         // Days can load at the same time (an import refreshes, then jumps to a day). Only the last one asked for
         // may fill the screen, or one day's map could end up under another day's heading.
         var showing = ++_showing;
+        var stamp = _owner.Archive.DayStamp(day);
         var data = await _owner.Archive.LoadOrCreateAsync(day);
         var summary = await _owner.Archive.LoadSummaryAsync(day);
         if (showing != _showing) return;
 
         var otherDay = _shownDay != day;
-        _shownDay = day; _shownData = data;
+        _shownDay = day; _shownData = data; _shownStamp = stamp;
         // The same day shown again, after a phone sync for example, keeps what is being typed there.
         if (otherDay || _food is null)
         {

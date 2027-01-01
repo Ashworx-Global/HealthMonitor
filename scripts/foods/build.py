@@ -32,26 +32,36 @@ def write(path, lines):
     print(os.path.basename(path), len(lines), "foods")
 
 
-def basics(usda, out):
+def table(usda):
+    """Reads one USDA download: the number of each food by its description, and its energy and nutrients per 100 g."""
     ids, per = {}, {}
     for r in csv.DictReader(open(os.path.join(usda, "food.csv"), encoding="utf-8")):
         ids.setdefault(r["description"].lower(), r["fdc_id"])
-    wanted = {"1008": 0, "1003": 1, "1005": 2, "1004": 3}  # energy in kcal, protein, carbohydrate, fat
+    # Energy in kcal, protein, carbohydrate, fat. The survey foods use the older numbers.
+    wanted = {"1008": 0, "1003": 1, "1005": 2, "1004": 3, "208": 0, "203": 1, "205": 2, "204": 3}
     for r in csv.DictReader(open(os.path.join(usda, "food_nutrient.csv"), encoding="utf-8")):
         if r["nutrient_id"] in wanted:
             per.setdefault(r["fdc_id"], [0.0] * 4)[wanted[r["nutrient_id"]]] = float(r["amount"])
+    return ids, per
+
+
+def basics(legacy, survey, out):
     foods, lines = {}, []
 
     def portions(text):
         found = [p.rsplit("=", 1) for p in text.split(";") if p.strip()]
         return "|".join(f"{label.strip()}={float(g):g}" for label, g in found)
 
-    for f in rows("basics.txt"):
-        name, words, source, sizes = f[:4]
-        foods[name] = per[ids[source.lower()]]
-        if not name.startswith("."):
-            kind = "drink" if len(f) > 4 and f[4] == "d" else "food"
-            lines.append("\t".join(["b-" + slug(name), name, "", "", kind, *map(num, foods[name]), portions(sizes), words]) + "\n")
+    for file, prefix, usda in [("basics.txt", "b-", legacy), ("cooked.txt", "k-", survey)]:
+        ids, per = table(usda)
+        for f in rows(file):
+            name, words, source, sizes = f[:4]
+            if name in foods:
+                sys.exit(f"{name} is listed twice")
+            foods[name] = per[ids[source.lower()]]
+            if not name.startswith("."):
+                kind = "drink" if len(f) > 4 and f[4] == "d" else "food"
+                lines.append("\t".join([prefix + slug(name), name, "", "", kind, *map(num, foods[name]), portions(sizes), words]) + "\n")
     for name, words, whole, parts in rows("combos.txt"):
         used = [(p.rsplit("=", 1)[0].strip(), float(p.rsplit("=", 1)[1])) for p in parts.split(";")]
         weight = sum(g for _, g in used)
@@ -153,4 +163,4 @@ def products(pages, out):
 
 
 if __name__ == "__main__":
-    {"basics": basics, "products": products}[sys.argv[1]](sys.argv[2], sys.argv[3])
+    {"basics": basics, "products": products}[sys.argv[1]](*sys.argv[2:])

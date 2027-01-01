@@ -1,0 +1,93 @@
+# name | other words people type (=word: the food meant by that word alone) | the exact USDA FNDDS entry | portions: label=grams | d for a drink
+# Cooked weight without bones. FNDDS has no air-fryer entries: the oven-baked ones are used for those, which is why the names say both.
+Chicken quarter, air fried or roasted | =quarter leg chicken leg and thigh baked oven airfryer fryer with skin | Chicken leg, drumstick and thigh, baked or broiled, skin eaten | quarter=140; large quarter=185
+Chicken quarter, leg, crumbed, baked or air fried | chicken leg and thigh coated breaded airfryer fryer oven | Chicken leg, drumstick and thigh, baked, coated, skin / coating eaten | quarter=195
+Chicken quarter, leg, crumbed, deep fried | fried chicken leg and thigh coated breaded takeaway kfc | Chicken leg, drumstick and thigh, fried, coated, skin / coating eaten | quarter=195
+Chicken quarter, leg, flame grilled with sauce | peri peri nandos steers braai basted chicken leg and thigh | Chicken leg, drumstick and thigh, grilled with sauce, skin eaten | quarter=195
+Chicken quarter, breast, grilled | chicken braai with skin | Chicken breast, grilled without sauce, skin eaten | quarter=155
+Chicken quarter, breast, flame grilled with sauce | peri peri nandos steers braai basted chicken | Chicken breast, grilled with sauce, skin eaten | quarter=220
+Chicken breast, air fried or roasted, with skin | airfryer fryer oven baked | Chicken breast, baked, broiled, or roasted, skin eaten, from raw | breast=130; large breast=145
+Chicken breast, air fried or roasted, no skin | airfryer fryer oven baked skinless fillet | Chicken breast, baked, broiled, or roasted, skin not eaten, from raw | breast=130; small breast=100
+Chicken breast, crumbed, baked or air fried | airfryer fryer schnitzel coated breaded oven | Chicken breast, baked, coated, skin / coating eaten | breast=175; small breast=150
+Chicken schnitzel, fried | crumbed chicken breast coated breaded | Chicken breast, fried, coated, prepared skinless, coating eaten, from raw | schnitzel=165; small schnitzel=140
+Chicken thigh, air fried or roasted | airfryer fryer oven baked with skin | Chicken thigh, baked, broiled, or roasted, skin eaten, from raw | thigh=80
+Chicken thigh, crumbed, baked or air fried | airfryer fryer coated breaded oven | Chicken thigh, baked, coated, skin / coating eaten | thigh=110
+Chicken drumstick, air fried or roasted | airfryer fryer oven baked with skin | Chicken drumstick, baked, broiled, or roasted, skin eaten, from raw | drumstick=60; large drumstick=80
+Chicken drumstick, crumbed, baked or air fried | airfryer fryer coated breaded oven | Chicken drumstick, baked, coated, skin / coating eaten | drumstick=85
+Chicken drumstick, crumbed, deep fried | fried chicken coated breaded takeaway kfc | Chicken drumstick, fried, coated, skin / coating eaten, from raw | drumstick=85
+Chicken wings, crumbed, baked or air fried | wing airfryer fryer coated breaded oven | Chicken wing, baked, coated | wing=45
+Chicken wings, air fried or roasted | wing airfryer fryer oven baked | Chicken wing, baked, broiled, or roasted, from raw | wing=35
+Chicken wings, crumbed, deep fried | wing buffalo fried chicken takeaway coated | Chicken wing, fried, coated, from raw | wing=45
+Chicken strips, baked or air fried | tenders goujons crumbed airfryer fryer oven frozen | Chicken tenders or strips, breaded, from frozen | strip=50
+Chicken strips, fried | tenders goujons crumbed takeaway | Chicken tenders or strips, breaded, from fast food | strip=50
+Chicken nuggets, baked or air fried | airfryer fryer oven frozen crumbed | Chicken nuggets, from frozen | nugget=16; 6 nuggets=96
+Popcorn chicken | chicken bites crumbed | Chicken tenders or strips, breaded, from restaurant | piece=10; small tub=100
+Burger patty, crumbed chicken | fried | Chicken patty, breaded | patty=75
+Chicken mince, cooked | ground chicken | Chicken, ground | serving=120
+Chicken kiev | garlic butter crumbed | Chicken kiev | kiev=150
+Chips, air fried or oven baked, frozen | chips french fries airfryer fryer slap chips potato | Potato, french fries, from frozen, baked | serving=120; large=170; cup=60
+Chips, air fried or oven baked, from fresh potato | french fries airfryer fryer homemade wedges potato | Potato, french fries, from fresh, baked | serving=120; large=170; cup=60
+Chips, homemade, deep fried | french fries slap chips potato | Potato, french fries, from fresh, fried | serving=120; large=170
+Potato wedges or roast potatoes with oil | air fried airfryer fryer baked oven | Potato, roasted, from fresh, peel eaten, made with oil | serving=170; baby potato=60
+Hash brown | potato rosti breakfast | Potato, hash brown, NFS | patty=55
+Sweet potato chips | fries patat fried oven | Sweet potato fries, NFS | serving=100; cup=60
+Onion rings, fried | crumbed takeaway | Fried onion rings | ring=10; serving=90
+Hake, grilled | fish white cod | Fish, cod, grilled | fillet=140
+Hake, crumbed, baked or air fried | fish white cod coated airfryer fryer oven | Fish, cod, baked or broiled, coated | fillet=140
+Hake, battered or crumbed, fried | fish white cod takeaway | Fish, cod, fried | fillet=140; large fillet=210
+Salmon, air fried, baked or grilled | fish airfryer fryer oven | Fish, salmon, grilled | fillet=140
+Trout, baked or grilled | fish | Fish, trout, baked or broiled | fillet=90; large fillet=135
+Prawns, grilled | shrimp braai | Shrimp, grilled | prawn=20; serving=120
+Prawns, crumbed or battered, fried | shrimp tempura | Shrimp, fried | prawn=20; serving=120
+Pork chop, grilled or air fried, with fat | braai airfryer fryer | Pork, chop, lean and fat eaten | chop=120; thick chop=180
+Pork chop, crumbed | coated schnitzel | Pork, chop, coated, lean and fat eaten | chop=120
+Pork ribs | spare ribs rack braai | Pork, ribs | rib=35; half rack=210
+Pork belly, roasted | eisbein crackling air fried | Pork, belly | slice=30; serving=120
+Pork fillet | tenderloin | Pork, tenderloin | serving=120
+Roast pork | gammon | Pork, roast | thick slice=90
+Rib-eye steak | beef grilled braai | Beef, steak, ribeye, lean and fat eaten | steak=240; small steak=180
+T-bone steak | beef grilled braai | Beef, steak, T-bone, NS as to fat eaten | steak=300
+Beef liver, fried | ox liver | Liver, beef | slice=85
+Tripe | mogodu ulusu | Tripe | cup=140
+Goat meat, cooked | bokvleis | Goat | serving=135
+Lamb mince, cooked | ground lamb | Lamb, ground | serving=125
+Sausage, grilled or air fried | bangers airfryer fryer | Sausage, NFS | sausage=60
+Hot dog | viennas roll | Hot dog sandwich, NFS, on white bun | hot dog=102
+Egg, poached | =poached egg eggs boiled | Egg, whole, boiled or poached | egg=50
+Egg, fried in oil | eggs | Egg, whole, fried with oil | egg=55
+Samoosa | samosa curry mince potato | Samosa | small=25; large=100
+Spring roll, vegetable | egg roll chinese | Egg roll, meatless | spring roll=64; mini=13
+Spring roll, chicken | egg roll chinese | Egg roll, with chicken or turkey | spring roll=64; mini=13
+Dumplings, steamed | dim sum potsticker wonton gyoza | Wonton, dumpling or pot sticker, steamed | dumpling=25
+Dumplings, fried | dim sum potsticker wonton gyoza | Wonton, dumpling or pot sticker, fried | dumpling=25
+Fried rice with chicken | egg chinese | Rice, fried, with chicken | cup=198; plate=300
+Chow mein or lo mein | noodles chinese stir fry | Lo mein, NFS | cup=200; plate=350
+Lentil curry, dhal | dal daal | Lentil curry | cup=240
+Beef curry | | Beef curry | cup=240
+Sushi, California roll | =sushi maki | Sushi roll, California | piece=30; 8 pieces=240
+Chicken pie | pastry pepper steak | Pot pie, chicken | individual pie=250; slice=210
+Steak pie | beef pastry pepper | Pot pie, beef | individual pie=250; slice=210
+Cottage pie or shepherd's pie | cottage mince mash | Shepherd's pie | serving=210
+Quiche with meat | lorraine bacon tart | Quiche with meat, poultry or fish | slice=192; small quiche=113
+Apple pie | tart dessert pudding | Pie, apple | slice=150
+Chicken wrap, grilled | tortilla | Chicken fillet wrap sandwich, grilled, from fast food | wrap=161
+Chicken wrap, crumbed | tortilla fried | Chicken fillet wrap sandwich, fried, from fast food | wrap=161
+Chicken burger, grilled | roll | Chicken fillet sandwich, grilled, on white bun | burger=140
+Chicken burger, crumbed | fried roll | Chicken fillet sandwich, fried, on white bun | burger=140
+Fish burger | hake fried roll | Fish sandwich, fried, from fast food | burger=130
+Veggie burger | vegetarian vegan | Veggie burger, on bun | burger=160
+Shawarma or gyros | schwarma kebab pita lamb | Gyro sandwich | shawarma=200
+Taco | mexican | Taco, NFS | taco=105
+Beef burrito | mexican tortilla | Burrito, beef, with beans and rice, cheese | burrito=220
+Chicken burrito | mexican tortilla | Burrito, chicken, with rice, cheese | burrito=220
+Falafel | chickpea | Falafel | falafel=17
+Spinach, cooked with oil | morogo | Spinach, fresh, cooked with oil | half cup=92
+Broccoli, roasted or air fried with oil | airfryer fryer oven | Broccoli, fresh, cooked with oil | cup=160
+Lentil soup | | Soup, lentil | bowl=255
+Tomato soup | | Soup, tomato, canned | bowl=245
+Popcorn, microwave | butter | Popcorn, microwave, NFS | bag=85; small bag=43
+Popcorn, air popped | plain no butter | Popcorn, air-popped, no butter added | 3 cups=24
+Chocolate milkshake | milk shake takeaway | Milk shake, fast food, chocolate | small=405; medium=526 | d
+Fruit smoothie | =smoothie | Fruit smoothie, with whole fruit, no dairy | glass=300; small=540 | d
+Flavoured latte | coffee syrup vanilla caramel | Coffee, Latte, flavored | small=248; large=372 | d
+Coconut water | | Coconut water, unsweetened | glass=250 | d

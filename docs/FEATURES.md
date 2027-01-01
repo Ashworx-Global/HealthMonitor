@@ -31,7 +31,7 @@ The **calendar** is on the left and the selected **day** on the right. Below the
 | Button | What it does |
 |---|---|
 | Settings | Opens [Settings](SETTINGS.md) |
-| Refresh | Reads the archive again |
+| Refresh | Reads the archive again. The same button is beside the calendar, where it is always in view; F5 or Cmd+R (Ctrl+R) does it too |
 | Import from watch | Copies what is new from a connected watch. This also happens by itself when you plug it in |
 | Import FIT files… | Adds files exported from Garmin Connect |
 | Sync Hevy | Reads new, changed and deleted workouts from Hevy |
@@ -45,6 +45,8 @@ The line below the buttons shows whether the watch is connected, whether the arc
 The app can be dark, light, or match your computer:
 
 ![The same window in the light theme](images/dashboard-light.png)
+
+New things show up by themselves: from the phone within a second, and from Claude or another program within half a minute. If you left the window open on today, it moves to the new day when you come back to it the next morning.
 
 ## The calendar
 
@@ -115,9 +117,11 @@ Each item says where its calories came from:
 
 ### The food list
 
-The list is on your computer, so looking something up sends nothing. It has everyday foods, South African dishes such as bunny chow, bobotie and samp and beans, and packaged products sold in South Africa. **Woolworths**, **Checkers** and **Pick n Pay** show only that shop's products. The list has many more from Woolworths than from the other two.
+The list is on your computer, so looking something up sends nothing. It has everyday foods, cooked and ready-made foods such as crumbed chicken, pies and wraps, South African dishes such as bunny chow, bobotie and samp and beans, and packaged products sold in South Africa. **Woolworths**, **Checkers** and **Pick n Pay** show only that shop's products. The list has many more from Woolworths than from the other two.
 
 The products come from [Open Food Facts](https://world.openfoodfacts.org), where volunteers copy them from labels, and not from the shops. The everyday foods come from the American [USDA FoodData Central](https://fdc.nal.usda.gov), and the dishes are worked out from typical home recipes. Treat all of them as good estimates: the label on the packet is always right.
+
+No free list has measured air-fried food. Names such as "Chicken quarter, air fried or roasted" use the oven-baked numbers, so add any oil you brushed on.
 
 Something missing? Press **+ Add my own** and copy the numbers from its label, in kcal or kJ. It is saved under **My foods** and comes first when you search.
 

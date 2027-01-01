@@ -37,6 +37,8 @@ public partial class SidebarView : UserControl
         AddLegend(CalendarIcons.Make(DayIcon.Journal, 11, JournalBrush), "journal");
         AddLegend(MakeDot(Brush("HmSubtle")), "health");
 
+        RefreshButton.Click += async (_, _) => await _owner.RefreshNowAsync();
+        ToolTip.SetTip(RefreshButton, $"Read everything again ({(OperatingSystem.IsMacOS() ? "⌘R" : "F5")}). New things from your phone appear by themselves.");
         VersionButton.Click += async (_, _) => await _owner.ShowUpdatesAsync();
         _owner.Updates.Changed += ShowVersion;
         ShowVersion();
@@ -55,6 +57,8 @@ public partial class SidebarView : UserControl
         VersionButton.Content = isNew ? $"Update to {AppVersion.Display(u.Release!.Version)}" : $"Version {AppVersion.Display(u.Version)}";
         ToolTip.SetTip(VersionButton, isNew ? $"You have {AppVersion.Display(u.Version)}" : "Check for updates");
     }
+
+    public void ShowRefreshed(string text) { RefreshedLabel.Text = text; RefreshedLabel.IsVisible = true; }
 
     /// <summary>Redraws the calendar at the selected day's month.</summary>
     public void Refresh()

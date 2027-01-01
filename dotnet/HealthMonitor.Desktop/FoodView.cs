@@ -504,10 +504,10 @@ public sealed class FoodView : UserControl
         var nameBox = new TextBox { Classes = { "hm-input" }, FontSize = 13, MaxLength = 60, PlaceholderText = "Name, as you would search for it", Text = name ?? "" };
         var energy = Number("Energy"); var unit = Choice(["kcal", "kJ"], Kj ? 1 : 0);
         var basis = Choice(["per 100 g", "per 100 ml", "per serving"], 0);
-        var serving = Number("Serving size", 110);
+        var serving = Number("1 serving, in g", 120);
         var protein = Number("Protein g"); var carbs = Number("Carbs g"); var fat = Number("Fat g");
-        ToolTip.SetTip(serving, "What one serving weighs in grams, or its millilitres. Leave it empty if you do not know.");
-        var problem = Problem();
+        ToolTip.SetTip(serving, "What one serving weighs in grams, or its millilitres: a chicken quarter is about 140. Not how many you ate. Leave it empty if you do not know.");
+        var problem = Problem(); double? warnedAbout = null;
         var save = new Button { Classes = { "hm-secondary" }, Content = "Save and put on plate", Padding = new Thickness(12, 7), FontSize = 12 };
         save.Click += (_, _) =>
         {
@@ -515,6 +515,7 @@ public sealed class FoodView : UserControl
             if (title.Length == 0) { problem.Text = "Give it a name first."; return; }
             if (!TryRead(energy, out var e, 50000) || e is not { } typedEnergy) { problem.Text = "Enter its energy, as a number from the label."; return; }
             if (!TryRead(serving, out var size, 5000) || size is 0) { problem.Text = "The serving size should be a number of grams or millilitres, or empty."; return; }
+            if (size < 5 && warnedAbout != size) { warnedAbout = size; problem.Text = $"Does one serving really weigh only {size:0.#} g? Enter its weight, or leave it empty if you do not know. Press Save again if it is right."; return; }
             if (!TryRead(protein, out var p, 1000) || !TryRead(carbs, out var c, 1000) || !TryRead(fat, out var f, 1000)) { problem.Text = "Protein, carbs and fat should be numbers of grams, or empty."; return; }
             var kcal = unit.SelectedIndex == 1 ? typedEnergy / FoodLog.KilojoulesPerKcal : typedEnergy;
             var perServing = basis.SelectedIndex == 2;

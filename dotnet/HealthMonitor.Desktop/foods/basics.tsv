@@ -190,6 +190,97 @@ b-spirits	Spirits			drink	231	0	0	0	single tot=24|double=48	whisky vodka gin bra
 b-hot-chocolate-with-milk	Hot chocolate, with milk			drink	77	3.5	10.7	2.3	mug=250	cocoa milo
 b-chocolate-milk	Chocolate milk			drink	83	3.2	10.3	3.4	glass=250	
 b-boerewors-cooked	Boerewors, cooked			food	297	12.2	2	26.3	piece (15 cm)=90|large piece=150	=wors wors braai sausage
+k-chicken-quarter-air-fried-or-roasted	Chicken quarter, air fried or roasted			food	214	23.2	0	12.8	quarter=140|large quarter=185	=quarter leg chicken leg and thigh baked oven airfryer fryer with skin
+k-chicken-quarter-leg-crumbed-baked-or-air-fried	Chicken quarter, leg, crumbed, baked or air fried			food	226	21	4	13.4	quarter=195	chicken leg and thigh coated breaded airfryer fryer oven
+k-chicken-quarter-leg-crumbed-deep-fried	Chicken quarter, leg, crumbed, deep fried			food	260	19	6	17.2	quarter=195	fried chicken leg and thigh coated breaded takeaway kfc
+k-chicken-quarter-leg-flame-grilled-with-sauce	Chicken quarter, leg, flame grilled with sauce			food	220	18.6	7.3	12.3	quarter=195	peri peri nandos steers braai basted chicken leg and thigh
+k-chicken-quarter-breast-grilled	Chicken quarter, breast, grilled			food	206	25.7	0	10.6	quarter=155	chicken braai with skin
+k-chicken-quarter-breast-flame-grilled-with-sauce	Chicken quarter, breast, flame grilled with sauce			food	202	21.1	7.3	9.2	quarter=220	peri peri nandos steers braai basted chicken
+k-chicken-breast-air-fried-or-roasted-with-skin	Chicken breast, air fried or roasted, with skin			food	192	26.2	0	8.8	breast=130|large breast=145	airfryer fryer oven baked
+k-chicken-breast-air-fried-or-roasted-no-skin	Chicken breast, air fried or roasted, no skin			food	161	30.2	0	3.5	breast=130|small breast=100	airfryer fryer oven baked skinless fillet
+k-chicken-breast-crumbed-baked-or-air-fried	Chicken breast, crumbed, baked or air fried			food	207	23.8	4	9.9	breast=175|small breast=150	airfryer fryer schnitzel coated breaded oven
+k-chicken-schnitzel-fried	Chicken schnitzel, fried			food	219	24.6	6	10	schnitzel=165|small schnitzel=140	crumbed chicken breast coated breaded
+k-chicken-thigh-air-fried-or-roasted	Chicken thigh, air fried or roasted			food	231	23.1	0	14.6	thigh=80	airfryer fryer oven baked with skin
+k-chicken-thigh-crumbed-baked-or-air-fried	Chicken thigh, crumbed, baked or air fried			food	240	21	4	15	thigh=110	airfryer fryer coated breaded oven
+k-chicken-drumstick-air-fried-or-roasted	Chicken drumstick, air fried or roasted			food	190	23.2	0	10.1	drumstick=60|large drumstick=80	airfryer fryer oven baked with skin
+k-chicken-drumstick-crumbed-baked-or-air-fried	Chicken drumstick, crumbed, baked or air fried			food	205	21	4	11	drumstick=85	airfryer fryer coated breaded oven
+k-chicken-drumstick-crumbed-deep-fried	Chicken drumstick, crumbed, deep fried			food	241	19.1	6	15.1	drumstick=85	fried chicken coated breaded takeaway kfc
+k-chicken-wings-crumbed-baked-or-air-fried	Chicken wings, crumbed, baked or air fried			food	260	21.4	4	16.9	wing=45	wing airfryer fryer coated breaded oven
+k-chicken-wings-air-fried-or-roasted	Chicken wings, air fried or roasted			food	252	23.6	0	16.7	wing=35	wing airfryer fryer oven baked
+k-chicken-wings-crumbed-deep-fried	Chicken wings, crumbed, deep fried			food	289	19.4	6	20.2	wing=45	wing buffalo fried chicken takeaway coated
+k-chicken-strips-baked-or-air-fried	Chicken strips, baked or air fried			food	240	14.6	14.9	13.6	strip=50	tenders goujons crumbed airfryer fryer oven frozen
+k-chicken-strips-fried	Chicken strips, fried			food	271	19.2	17.2	13.9	strip=50	tenders goujons crumbed takeaway
+k-chicken-nuggets-baked-or-air-fried	Chicken nuggets, baked or air fried			food	298	13.4	17.9	19.2	nugget=16|6 nuggets=96	airfryer fryer oven frozen crumbed
+k-popcorn-chicken	Popcorn chicken			food	283	18.8	16.9	15.6	piece=10|small tub=100	chicken bites crumbed
+k-burger-patty-crumbed-chicken	Burger patty, crumbed chicken			food	287	14.8	12.8	19.6	patty=75	fried
+k-chicken-mince-cooked	Chicken mince, cooked			food	201	27.1	0	10.3	serving=120	ground chicken
+k-chicken-kiev	Chicken kiev			food	280	21.3	5.5	19.2	kiev=150	garlic butter crumbed
+k-chips-air-fried-or-oven-baked-frozen	Chips, air fried or oven baked, frozen			food	158	2.8	25.6	5.5	serving=120|large=170|cup=60	chips french fries airfryer fryer slap chips potato
+k-chips-air-fried-or-oven-baked-from-fresh-potato	Chips, air fried or oven baked, from fresh potato			food	166	2	19.3	9.2	serving=120|large=170|cup=60	french fries airfryer fryer homemade wedges potato
+k-chips-homemade-deep-fried	Chips, homemade, deep fried			food	198	1.9	18.5	13.1	serving=120|large=170	french fries slap chips potato
+k-potato-wedges-or-roast-potatoes-with-oil	Potato wedges or roast potatoes with oil			food	131	2.4	20.1	4.9	serving=170|baby potato=60	air fried airfryer fryer baked oven
+k-hash-brown	Hash brown			food	217	2.6	28.2	11.5	patty=55	potato rosti breakfast
+k-sweet-potato-chips	Sweet potato chips			food	192	2.3	37.5	9.4	serving=100|cup=60	fries patat fried oven
+k-onion-rings-fried	Onion rings, fried			food	352	4.2	39.9	19.8	ring=10|serving=90	crumbed takeaway
+k-hake-grilled	Hake, grilled			food	108	19.4	0	2.8	fillet=140	fish white cod
+k-hake-crumbed-baked-or-air-fried	Hake, crumbed, baked or air fried			food	152	17.3	7.8	5.3	fillet=140	fish white cod coated airfryer fryer oven
+k-hake-battered-or-crumbed-fried	Hake, battered or crumbed, fried			food	217	13.5	11.7	12.5	fillet=140|large fillet=210	fish white cod takeaway
+k-salmon-air-fried-baked-or-grilled	Salmon, air fried, baked or grilled			food	259	25.9	0	16.5	fillet=140	fish airfryer fryer oven
+k-trout-baked-or-grilled	Trout, baked or grilled			food	216	24.8	0	12.2	fillet=90|large fillet=135	fish
+k-prawns-grilled	Prawns, grilled			food	110	17.3	1.2	3.5	prawn=20|serving=120	shrimp braai
+k-prawns-crumbed-or-battered-fried	Prawns, crumbed or battered, fried			food	218	12.3	12.4	12.9	prawn=20|serving=120	shrimp tempura
+k-pork-chop-grilled-or-air-fried-with-fat	Pork chop, grilled or air fried, with fat			food	195	27	0	9.2	chop=120|thick chop=180	braai airfryer fryer
+k-pork-chop-crumbed	Pork chop, crumbed			food	229	25.1	7.2	10.6	chop=120	coated schnitzel
+k-pork-ribs	Pork ribs			food	254	16.2	12.1	15.1	rib=35|half rack=210	spare ribs rack braai
+k-pork-belly-roasted	Pork belly, roasted			food	404	26.6	0	32.2	slice=30|serving=120	eisbein crackling air fried
+k-pork-fillet	Pork fillet			food	134	24.6	0.1	3.4	serving=120	tenderloin
+k-roast-pork	Roast pork			food	181	26.6	0	7.5	thick slice=90	gammon
+k-rib-eye-steak	Rib-eye steak			food	289	23.5	0	21.6	steak=240|small steak=180	beef grilled braai
+k-t-bone-steak	T-bone steak			food	252	26.2	0	15.6	steak=300	beef grilled braai
+k-beef-liver-fried	Beef liver, fried			food	174	26.3	5.1	4.6	slice=85	ox liver
+k-tripe	Tripe			food	89	12.6	0	3.9	cup=140	mogodu ulusu
+k-goat-meat-cooked	Goat meat, cooked			food	142	26.9	0	3	serving=135	bokvleis
+k-lamb-mince-cooked	Lamb mince, cooked			food	281	24.6	0	19.5	serving=125	ground lamb
+k-sausage-grilled-or-air-fried	Sausage, grilled or air fried			food	325	18.5	1.4	27.2	sausage=60	bangers airfryer fryer
+k-hot-dog	Hot dog			food	296	10.8	23.7	17.4	hot dog=102	viennas roll
+k-egg-poached	Egg, poached			food	143	12.4	1	10	egg=50	=poached egg eggs boiled
+k-egg-fried-in-oil	Egg, fried in oil			food	192	11.6	0.9	15.8	egg=55	eggs
+k-samoosa	Samoosa			food	310	5.1	33.2	17.5	small=25|large=100	samosa curry mince potato
+k-spring-roll-vegetable	Spring roll, vegetable			food	270	5.6	30	14.1	spring roll=64|mini=13	egg roll chinese
+k-spring-roll-chicken	Spring roll, chicken			food	266	7.6	27	14.1	spring roll=64|mini=13	egg roll chinese
+k-dumplings-steamed	Dumplings, steamed			food	113	6.9	11.1	4.6	dumpling=25	dim sum potsticker wonton gyoza
+k-dumplings-fried	Dumplings, fried			food	192	8.8	14.1	11.1	dumpling=25	dim sum potsticker wonton gyoza
+k-fried-rice-with-chicken	Fried rice with chicken			food	173	7.3	27.6	3.7	cup=198|plate=300	egg chinese
+k-chow-mein-or-lo-mein	Chow mein or lo mein			food	121	4.8	20.2	2.4	cup=200|plate=350	noodles chinese stir fry
+k-lentil-curry-dhal	Lentil curry, dhal			food	111	3.7	12.3	5.7	cup=240	dal daal
+k-beef-curry	Beef curry			food	113	7.6	6.5	6.6	cup=240	
+k-sushi-california-roll	Sushi, California roll			food	94	2.9	18.4	0.7	piece=30|8 pieces=240	=sushi maki
+k-chicken-pie	Chicken pie			food	255	9.2	23.9	13.5	individual pie=250|slice=210	pastry pepper steak
+k-steak-pie	Steak pie			food	271	8.9	23.9	15.4	individual pie=250|slice=210	beef pastry pepper
+k-cottage-pie-or-shepherd-s-pie	Cottage pie or shepherd's pie			food	123	7.6	8.7	6.3	serving=210	cottage mince mash
+k-quiche-with-meat	Quiche with meat			food	387	15.5	12.1	30.6	slice=192|small quiche=113	lorraine bacon tart
+k-apple-pie	Apple pie			food	296	2.7	37.5	15.3	slice=150	tart dessert pudding
+k-chicken-wrap-grilled	Chicken wrap, grilled			food	252	20.8	17.3	10.4	wrap=161	tortilla
+k-chicken-wrap-crumbed	Chicken wrap, crumbed			food	299	12.7	24.4	16.7	wrap=161	tortilla fried
+k-chicken-burger-grilled	Chicken burger, grilled			food	216	21.8	19.7	4.8	burger=140	roll
+k-chicken-burger-crumbed	Chicken burger, crumbed			food	269	12.4	28.1	11.7	burger=140	fried roll
+k-fish-burger	Fish burger			food	235	14.5	25.7	8.2	burger=130	hake fried roll
+k-veggie-burger	Veggie burger			food	224	13	30.8	5.2	burger=160	vegetarian vegan
+k-shawarma-or-gyros	Shawarma or gyros			food	184	11.2	18.8	6.8	shawarma=200	schwarma kebab pita lamb
+k-taco	Taco			food	246	15.3	15.6	13.6	taco=105	mexican
+k-beef-burrito	Beef burrito			food	225	10.8	26.1	8.3	burrito=220	mexican tortilla
+k-chicken-burrito	Chicken burrito			food	215	10.8	28.2	6.2	burrito=220	mexican tortilla
+k-falafel	Falafel			food	514	8.3	29	41.2	falafel=17	chickpea
+k-spinach-cooked-with-oil	Spinach, cooked with oil			food	63	3.3	3	4.1	half cup=92	morogo
+k-broccoli-roasted-or-air-fried-with-oil	Broccoli, roasted or air fried with oil			food	67	2.6	6.3	3.4	cup=160	airfryer fryer oven
+k-lentil-soup	Lentil soup			food	60	3.8	10.2	0.7	bowl=255	
+k-tomato-soup	Tomato soup			food	34	0.6	7.7	0.3	bowl=245	
+k-popcorn-microwave	Popcorn, microwave			food	518	9.1	55	30.6	bag=85|small bag=43	butter
+k-popcorn-air-popped	Popcorn, air popped			food	385	12.9	77.5	4.5	3 cups=24	plain no butter
+k-chocolate-milkshake	Chocolate milkshake			drink	150	3.7	20.4	6.7	small=405|medium=526	milk shake takeaway
+k-fruit-smoothie	Fruit smoothie			drink	54	0.6	12.7	0.3	glass=300|small=540	=smoothie
+k-flavoured-latte	Flavoured latte			drink	55	2.7	7.5	1.6	small=248|large=372	coffee syrup vanilla caramel
+k-coconut-water	Coconut water			drink	18	0.2	4.2	0	glass=250	
 c-stiff-pap	Stiff pap			food	118.4	2.3	25.4	0.6	serving=250	=pap stywe mieliepap sadza maize
 c-crumbly-pap-phutu	Crumbly pap, phutu			food	175.8	3.4	37.7	0.8	serving=200	pap krummelpap putu maize
 c-vetkoek-plain	Vetkoek, plain			food	311.6	6	47.4	10.6	vetkoek=90	magwinya amagwinya fat cake
@@ -214,7 +305,7 @@ c-chicken-and-vegetable-stir-fry-with-noodles	Chicken and vegetable stir fry wit
 c-chicken-rice-and-vegetables	Chicken, rice and vegetables			food	116.8	13.3	11.4	1.8	plate=400	meal prep
 c-steak-egg-and-chips	Steak, egg and chips			food	263.7	16.5	15.8	14.5	plate=396	
 c-fish-and-chips	Fish and chips			food	273.9	10.2	26.1	14.1	serving=370	hake slap chips takeaway
-c-chicken-and-chips-quarter	Chicken and chips, quarter			food	270	13.8	19.4	15.2	serving=320	takeaway peri peri
+c-quarter-chicken-and-chips	Quarter chicken and chips			food	270	13.8	19.4	15.2	serving=320	takeaway peri peri
 c-roast-potatoes	Roast potatoes			food	122.8	1.6	19.1	4.7	serving=152	
 c-sunday-roast-chicken	Sunday roast chicken			food	119.8	8.1	8.1	6.4	plate=502	lunch
 c-green-salad-no-dressing	Green salad, no dressing			food	17.5	1	3.8	0.2	side salad=170	side salad

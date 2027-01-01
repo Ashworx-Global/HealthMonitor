@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -42,6 +43,8 @@ public sealed class ArchiveStore(string archiveRoot)
         await using (var stream = File.Create(tempPath))
             await JsonSerializer.SerializeAsync(stream, data, JsonOptions, ct);
         File.Move(tempPath, path, overwrite: true);
+        // Some drives keep times to two seconds only, so a quick second change of the same length would look like none.
+        _read.TryRemove(day, out _); Interlocked.Increment(ref _saves);
     }
 
     /// <summary>Every day folder under the archive root that has a day.json, newest first.</summary>
@@ -67,6 +70,41 @@ public sealed class ArchiveStore(string archiveRoot)
         days.Sort((a, b) => b.CompareTo(a));
         foreach (var d in days) yield return d;
     }
+
+    private readonly ConcurrentDictionary<DateOnly, (string Stamp, DayData Data)> _read = new();
+
+    /// <summary>
+    /// Every day, oldest first, for the views over the whole archive. Runs off the calling thread and reads only the files that changed
+    /// since the last time, so the days are shared: look at them, do not change them. To change a day use <see cref="UpdateDayAsync"/>.
+    /// </summary>
+    public Task<List<DayData>> LoadAllDaysAsync(CancellationToken ct = default) => Task.Run(async () =>
+    {
+        var all = new List<DayData>();
+        foreach (var day in ListDays().Reverse())
+        {
+            var stamp = StampOf(DayFilePath(day));
+            if (!_read.TryGetValue(day, out var kept) || kept.Stamp != stamp) _read[day] = kept = (stamp, await LoadOrCreateAsync(day, ct));
+            all.Add(kept.Data);
+        }
+        return all;
+    }, ct);
+
+    private int _saves;
+
+    private static string StampOf(string file) => new FileInfo(file) is { Exists: true } f ? $"{f.LastWriteTimeUtc.Ticks}:{f.Length}" : "-";
+
+    /// <summary>Changes when a day's readings, food or summary do, whoever changed them.</summary>
+    public string DayStamp(DateOnly day) => $"{StampOf(DayFilePath(day))} {StampOf(SummaryFile(day))}";
+
+    /// <summary>Changes when anything the app shows does: a day, a journal, a summary or the goals. Looks at dates and sizes, and opens nothing.</summary>
+    public Task<string> StampAsync() => Task.Run(() =>
+    {
+        var hash = new HashCode(); var files = 0;
+        void Add(string file) { files++; hash.Add(file, StringComparer.Ordinal); hash.Add(StampOf(file), StringComparer.Ordinal); }
+        foreach (var day in ListDays().Union(ListJournalDays()).Order()) { Add(DayFilePath(day)); Add(JournalFile(day)); Add(SummaryFile(day)); }
+        if (Directory.Exists(ArchiveRoot)) foreach (var file in Directory.EnumerateFiles(ArchiveRoot, "*.json").Order(StringComparer.Ordinal)) Add(file);
+        return $"{files}:{hash.ToHashCode()}:{Volatile.Read(ref _saves)}";
+    });
 
     /// <summary>Merges a decoded activity/metric batch into the day it belongs to and saves it.</summary>
     public async Task<DayData> MergeAsync(DateOnly day, IEnumerable<Activity> activities, IEnumerable<HealthMetric> health, SourceRef source, IEnumerable<Observation>? observations = null, CancellationToken ct = default)
