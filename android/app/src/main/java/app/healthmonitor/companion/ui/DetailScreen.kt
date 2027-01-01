@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -84,6 +85,10 @@ fun DetailScreen(vm: AppViewModel, id: String) {
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                Spacer(Modifier.height(12.dp))
+                FilledTonalButton(onClick = { vm.startWorkout(workout) }, enabled = vm.active == null, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (vm.active == null) "Repeat this workout" else "Finish your current workout to repeat this one")
+                }
                 Spacer(Modifier.height(16.dp))
             }
             items(workout.exercises) { exercise -> ExerciseSummary(exercise) }
@@ -94,7 +99,7 @@ fun DetailScreen(vm: AppViewModel, id: String) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete this workout?") },
-            text = { Text("This cannot be undone.") },
+            text = { Text("It is removed from your computer too. This cannot be undone.") },
             confirmButton = { TextButton(onClick = { vm.deleteWorkout(id); confirmDelete = false }) { Text("Delete") } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )

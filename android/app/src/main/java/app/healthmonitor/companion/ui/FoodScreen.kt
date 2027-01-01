@@ -67,7 +67,7 @@ fun FoodScreen(vm: AppViewModel) {
         topBar = {
             TopAppBar(
                 title = { Text("HM Food", fontWeight = FontWeight.Bold) },
-                actions = { TextButton(onClick = { vm.go(Screen.Pair) }) { Text(vm.pairing?.serverName ?: "Pair a phone") } },
+                actions = { TextButton(onClick = { vm.go(Screen.Pair) }) { Text(vm.pairing?.serverName ?: "Pair with computer") } },
             )
         },
         bottomBar = { BottomNav(Screen.FoodHome) { vm.go(it) } },

@@ -1,5 +1,7 @@
 package app.healthmonitor.companion.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +23,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,6 +74,7 @@ import app.healthmonitor.companion.model.LoggedSet
 import app.healthmonitor.companion.model.SetKind
 import app.healthmonitor.companion.model.Tracking
 import app.healthmonitor.companion.model.formatDuration
+import app.healthmonitor.companion.rest.RestTimer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -81,6 +85,12 @@ fun ActiveWorkoutScreen(vm: AppViewModel) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(workout.startedAt) { while (true) { delay(1000); now = System.currentTimeMillis() } }
     var editingName by remember { mutableStateOf(false) }
+    var editingRest by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(vm.restEndsAt != null) {
+        if (vm.restEndsAt != null && vm.shouldAskForNotifications()) askForNotifications.launch("android.permission.POST_NOTIFICATIONS")
+    }
     var confirmDiscard by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -110,6 +120,7 @@ fun ActiveWorkoutScreen(vm: AppViewModel) {
                         Stat("Volume", formatVolume(workout.volumeKg))
                         Stat("Sets", workout.workingSets.toString())
                     }
+                    TextButton(onClick = { editingRest = true }) { Text("Rest between sets: ${formatDuration(vm.restSeconds.toLong())}") }
                 }
                 itemsIndexed(workout.exercises) { index, exercise ->
                     ExerciseCard(
@@ -140,6 +151,28 @@ fun ActiveWorkoutScreen(vm: AppViewModel) {
             text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
             confirmButton = { TextButton(onClick = { vm.rename(text); editingName = false }) { Text("Save") } },
             dismissButton = { TextButton(onClick = { editingName = false }) { Text("Cancel") } },
+        )
+    }
+    if (editingRest) {
+        AlertDialog(
+            onDismissRequest = { editingRest = false },
+            title = { Text("Rest between sets") },
+            text = {
+                Column {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { vm.setDefaultRest(vm.restSeconds - 15) }, enabled = vm.restSeconds > 15) { Text("−15 s") }
+                        Text(formatDuration(vm.restSeconds.toLong()), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { vm.setDefaultRest(vm.restSeconds + 15) }, enabled = vm.restSeconds < 600) { Text("+15 s") }
+                    }
+                    Text("Used from the next set you tick.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!RestTimer.canNotify(context)) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Notifications are off, so you will not be told that a rest is over unless this app is open.", style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { RestTimer.openNotificationSettings(context) }) { Text("Notification settings") }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { editingRest = false }) { Text("Done") } },
         )
     }
     if (confirmDiscard) {

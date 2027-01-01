@@ -7,6 +7,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import app.healthmonitor.companion.rest.RestTimer
 import app.healthmonitor.companion.ui.AppViewModel
 import app.healthmonitor.companion.ui.HealthMonitorApp
 import app.healthmonitor.companion.ui.HealthMonitorTheme
@@ -24,4 +25,8 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() { super.onStart(); RestTimer.appOpened(this) }
+    override fun onResume() { super.onResume(); viewModel.onResumed() }
+    override fun onStop() { RestTimer.appInFront = false; super.onStop() }
 }

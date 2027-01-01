@@ -51,6 +51,12 @@ The computer uses TCP port 47321 for syncing and UDP port 47322 for being found.
 ### "No pairing in progress" or "Too many wrong codes"
 A code works once, for five minutes and five attempts. Press **Pair a phone** again for a new one.
 
+### The phone does not say when a rest is over
+With the screen off, the rest timer needs a notification. In a workout tap **Rest between sets**: if notifications are off, it says so and has a button to the setting. Versions up to 0.4.0 only vibrate while the app is open.
+
+### A workout I edited or deleted is still the old one on the computer
+Versions up to 0.4.0 did not pass these on. Update both the computer and the phone. Then open the workout on the phone, tap **Edit** and **Save**, and it is sent again. One you deleted before updating cannot be removed this way any more.
+
 ### The phone app will not install over the old one
 Android only accepts an update signed with the same key. Use the app from a release, not one you built yourself. To switch, uninstall the old one first, but **sync before you do**: anything not yet sent is lost.
 

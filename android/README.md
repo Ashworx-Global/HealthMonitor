@@ -21,7 +21,7 @@ Either:
 ![The pairing code on the computer](../docs/images/settings-phone-pairing.png)
 
 1. On the computer open **Settings, Phone companion** and press **Pair a phone**.
-2. On the phone tap **Pair a phone** at the top right, and choose your computer.
+2. On the phone tap **Pair with computer** at the top right (**Pair a phone** in 0.4.0 and earlier), and choose your computer.
 3. Enter the six-digit code. It works once, for five minutes.
 
 If the computer is not listed, enter the address shown in Settings under **Not showing up? Enter it directly**.
@@ -34,13 +34,15 @@ The app asks for sleep only, and only reads it.
 
 ## Use it
 
-**Training.** Tap **Start workout** and add exercises from the list, or type your own. Enter each set and tick it, which starts the rest timer. Sets can be warm-up, working, drop or to failure. A finished workout can be edited or deleted.
+**Training.** Tap **Start workout** and add exercises from the list, or type your own. Enter each set and tick it, which starts the rest timer. Sets can be warm-up, working, drop or to failure. A finished workout can be edited, deleted, or started again with **Repeat this workout**.
+
+**Rest timer.** Tap **Rest between sets** in a workout to change how long it runs, from 15 seconds to 10 minutes. The phone vibrates when the rest is over. If the screen is off or you are in another app it shows a notification, so allow notifications when asked.
 
 **Food.** Tap a drink, food or meal combo to log it, or use **Add something else**. The buttons are [chosen on the computer](../docs/SETTINGS.md#quick-add). An entry without calories is counted as unknown, not as zero.
 
-**Syncing.** The app syncs when it opens, after you log something, and when you tap **Sync now**. Entries stay on the phone until the computer has them, and sending something twice does no harm. If the computer's address changes, the phone looks for it again.
+**Syncing.** The app syncs when you open it or come back to it, after you log or change something, and when you tap **Sync now**. Entries stay on the phone until the computer has them, and sending something twice does no harm. If the computer's address changes, the phone looks for it again. Edits and deletions reach the computer too, which needs a version after 0.4.0 on both.
 
-**Updates.** When your computer has a newer version, **App update ready** appears after a sync. Tap **Download & install**.
+**Updates.** When your computer has a newer version, **App update ready** appears after a sync. Tap **Download & install**. It is offered again if you cancel.
 
 Something not working? See [Troubleshooting](../docs/TROUBLESHOOTING.md#the-phone).
 
@@ -53,7 +55,8 @@ Kotlin and Jetpack Compose, in one module.
 | `ui/` | The screens. `App.kt` chooses the screen, and `AppViewModel.kt` holds the state and does the work |
 | `model/` | Workouts, sets, food and drink, and how they are written as JSON |
 | `data/` | `Store.kt` saves everything on the phone. `ExerciseLibrary.kt` is the exercise list |
-| `sync/` | `SyncClient.kt` talks to the computer. `HealthConnectSleep.kt` reads sleep |
+| `sync/` | `SyncClient.kt` talks to the computer. `HealthConnectSleep.kt` reads sleep. `SyncRules.kt` decides what still has to be sent |
+| `rest/` | The rest timer's alarm and notification |
 
 ### Build it
 
@@ -84,6 +87,7 @@ Plain HTTP on the local network, port 47321. The phone finds computers with a UD
 | `GET /v1/status` | Checks the connection, and whether there is an app update |
 | `GET /v1/update/apk` | Downloads the update |
 | `POST /v1/workouts`, `/v1/nutrition`, `/v1/sleep` | Sends entries. Each gets its own result, and repeats are safe |
+| `POST /v1/deletions` | Removes workouts and food that were deleted on the phone. Nothing from the watch or Hevy can be removed this way |
 | `GET /v1/nutrition-library` | Gets the quick-add list and meal combos |
 
 The computer's side is in [`CompanionServer.cs`](../dotnet/HealthMonitor.Core/CompanionServer.cs) and [`PhoneSync.cs`](../dotnet/HealthMonitor.Core/PhoneSync.cs). Change both sides together, and remember that a phone may run an older version than the computer.

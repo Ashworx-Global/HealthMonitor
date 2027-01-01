@@ -11,7 +11,7 @@ namespace HealthMonitor.Core;
 /// </summary>
 public static class PhoneSync
 {
-    private const int MaxWorkouts = 50, MaxNutrition = 200, MaxSleep = 60, MaxStages = 2000;
+    private const int MaxWorkouts = 50, MaxNutrition = 200, MaxSleep = 60, MaxDeletions = 200, MaxStages = 2000;
     private static readonly Regex Uuid = new("^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$", RegexOptions.Compiled);
     private static readonly Regex Instant = new(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$", RegexOptions.Compiled);
     private static readonly string[] SetKinds = ["warmup", "normal", "drop", "failure"];
@@ -37,6 +37,7 @@ public static class PhoneSync
         server.MapPost("/v1/sleep", async (device, body) => Done(server, await Sleep(archive, await zone(), device, body, now())));
         server.MapPost("/v1/workouts", async (device, body) => Done(server, await Workouts(archive, await zone(), device, body, now())));
         server.MapPost("/v1/nutrition", async (device, body) => Done(server, await Nutrition(archive, await zone(), device, body, now())));
+        server.MapPost("/v1/deletions", async (_, body) => Done(server, await Deletions(archive, await zone(), body)));
         server.MapGet("/v1/nutrition-library", _ => Task.FromResult(Library(archive)));
     }
 
@@ -107,7 +108,9 @@ public static class PhoneSync
             try
             {
                 var (activity, workout) = ValidateWorkout(raw, device, now);
-                var result = await archive.AddPhoneWorkoutAsync(DayOf(activity.StartedAt, zone), activity);
+                var day = DayOf(activity.StartedAt, zone);
+                var result = await archive.AddPhoneWorkoutAsync(day, activity);
+                if (result == "updated") await CorrectSummaryAsync(archive, day);
                 changed |= result != "unchanged";
                 results.Add(new { id, result });
             }
@@ -206,6 +209,37 @@ public static class PhoneSync
             Device = Text(raw, "device", 80, required: false) ?? device.Name,
             Category = category, VolumeMl = volume is { } v2 ? (int)v2 : null, Calories = calories,
         };
+    }
+
+    // ---- deletions ----
+
+    /// <summary>Workouts and food removed on the phone. Something that is not here counts as done, so a repeat is harmless.</summary>
+    private static async Task<Results> Deletions(ArchiveStore archive, TimeZoneInfo zone, JsonElement body)
+    {
+        var list = Array("deletions", body, MaxDeletions);
+        var results = new List<object>(); var days = new HashSet<DateOnly>();
+        foreach (var raw in list)
+        {
+            var id = Id(raw);
+            try
+            {
+                var kind = Text(raw, "kind", 20, required: true);
+                if (kind is not ("workout" or "nutrition")) throw new InvalidDataException("kind must be \"workout\" or \"nutrition\"");
+                if (!Uuid.IsMatch(id)) throw new InvalidDataException("id must be a lowercase UUID");
+                var removedFrom = await archive.RemovePhoneItemAsync(DayOf(Time(raw, "at"), zone), id, kind == "workout");
+                if (removedFrom is { } day) days.Add(day);
+                results.Add(new { id, result = removedFrom is null ? "missing" : "deleted" });
+            }
+            catch (InvalidDataException e) { results.Add(new { id, error = e.Message }); }
+        }
+        foreach (var day in days) await CorrectSummaryAsync(archive, day);
+        return new Results(results, days.Count > 0);
+    }
+
+    /// <summary>A day summary written earlier still describes what was there before, so its facts are redone. Your notes in it stay.</summary>
+    private static async Task CorrectSummaryAsync(ArchiveStore archive, DateOnly day)
+    {
+        if (await archive.LoadSummaryAsync(day) is not null) await archive.RefreshSummaryAsync(day);
     }
 
     private static readonly JsonSerializerOptions CamelCase = new(JsonSerializerDefaults.Web) { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
