@@ -115,7 +115,7 @@ Write on the left and see the result on the right. The buttons add Markdown form
 
 Suggestions are listed under the text. Click one to use it, or choose **Ignore** or **Add to dictionary**. Nothing is changed unless you click.
 
-> **Spelling needs a dictionary on your computer.** Most Linux desktops have one. Macs and Windows do not, so there only grammar is checked, and the app says so. [How to add a dictionary](TROUBLESHOOTING.md#the-journal-only-checks-grammar) on a Mac or Linux.
+> **Spelling works in English without setting anything up.** British, South African and US English come with the app, and it follows your computer's region. Most Linux desktops have their own dictionaries, which are used first. On a computer set to another language, or in 0.4.0 and earlier on a Mac or Windows, [only grammar may be checked](TROUBLESHOOTING.md#the-journal-only-checks-grammar).
 
 You can export one day, every journal, or a folder of them, or copy the text. Entries are plain Markdown files in the archive.
 

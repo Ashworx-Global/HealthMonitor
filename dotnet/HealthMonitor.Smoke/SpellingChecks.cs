@@ -97,22 +97,37 @@ static class SpellingChecks
         }
         finally { if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true); }
 
-        // Real dictionary, when this computer has one
-        var real = SpellingService.Dictionary(new System.Globalization.CultureInfo("en-ZA"));
-        if (real is null) Console.WriteLine("(no system dictionary found: skipping the real-dictionary checks)");
-        else
+        // The dictionaries shipped with the app, each one by itself
+        foreach (var (name, british) in new[] { ("en_GB", true), ("en_ZA", true), ("en_US", false) })
         {
-            Eq(real.Name.StartsWith("en_"), true, "an English dictionary was found");
-            Eq(new[] { "walking", "walked", "cities", "believe", "don't", "unbelievable", "Monday", "yesterday" }.Select(real.Spell).ToArray(), Enumerable.Repeat(true, 8).ToArray(), "everyday words and their forms are accepted");
-            Eq(new[] { "wlaking", "beleive", "recieve", "definately", "seperate", "tommorow", "grammer" }.Select(real.Spell).ToArray(), Enumerable.Repeat(false, 7).ToArray(), "classic misspellings are caught");
-            Eq(new[] { ("recieve", "receive"), ("seperate", "separate"), ("definately", "definitely"), ("tommorow", "tomorrow"), ("grammer", "grammar"), ("beleive", "believe"), ("wich", "which") }.All(p => real.Suggest(p.Item1).Contains(p.Item2)), true, "the right word is among the suggestions");
-            Eq(real.Suggest("recieve").Take(3).Contains("receive"), true, "and near the top");
-            Eq(real.Suggest("alot").First() == "a lot" && real.Suggest("ofthe").Contains("of the"), true, "two words run together are offered first");
-            var text = "Today I went for a long walk and felt calmer afterwards. I want to rest, read a book and write about my day. Tomorrow I will train again.";
-            Eq(new WritingChecker(real).Check(text).Count, 0, "ordinary clean writing has no false alarms");
+            var shipped = Hunspell.Load(Path.Combine(SpellingService.BundledFolder, name + ".aff"), Path.Combine(SpellingService.BundledFolder, name + ".dic"));
+            RealDictionary(shipped);
+            Eq(new[] { "colour", "color" }.Select(shipped.Spell).ToArray(), new[] { british, !british }, $"{name}: colour or color");
+            Eq(File.Exists(Path.Combine(SpellingService.BundledFolder, $"README_{name}.txt")), true, $"{name}: its licence notices are shipped with it");
         }
+
+        // The one the app picks here: this computer's own, or a shipped one
+        var english = new System.Globalization.CultureInfo("en-ZA");
+        Eq(SpellingService.FoldersFor(english)[^1], SpellingService.BundledFolder, "the shipped dictionaries are looked at last");
+        Eq(SpellingService.FoldersFor(new System.Globalization.CultureInfo("fr-FR")).Contains(SpellingService.BundledFolder), false, "and not on a computer set to another language");
+        var real = SpellingService.Dictionary(english);
+        Eq(real is not null, true, "a computer set to English always has a dictionary");
+        if (real is not null) RealDictionary(real);
 
         Console.WriteLine($"spelling checks: {_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
+    }
+
+    private static void RealDictionary(Hunspell real)
+    {
+        var n = real.Name;
+        Eq(n.StartsWith("en_"), true, $"{n}: an English dictionary");
+        Eq(new[] { "walking", "walked", "cities", "believe", "don't", "unbelievable", "Monday", "yesterday" }.Where(w => !real.Spell(w)).ToArray(), Array.Empty<string>(), $"{n}: everyday words and their forms are accepted");
+        Eq(new[] { "wlaking", "beleive", "recieve", "definately", "seperate", "tommorow", "grammer" }.Where(real.Spell).ToArray(), Array.Empty<string>(), $"{n}: classic misspellings are caught");
+        Eq(new[] { ("recieve", "receive"), ("seperate", "separate"), ("definately", "definitely"), ("tommorow", "tomorrow"), ("grammer", "grammar"), ("beleive", "believe"), ("wich", "which") }.Where(p => !real.Suggest(p.Item1).Contains(p.Item2)).Select(p => p.Item1).ToArray(), Array.Empty<string>(), $"{n}: the right word is among the suggestions");
+        Eq(real.Suggest("recieve").Take(3).Contains("receive"), true, $"{n}: and near the top");
+        Eq(real.Suggest("alot").First() == "a lot" && real.Suggest("ofthe").Contains("of the"), true, $"{n}: two words run together are offered first");
+        var text = "Today I went for a long walk and felt calmer afterwards. I want to rest, read a book and write about my day. Tomorrow I will train again.";
+        Eq(new WritingChecker(real).Check(text).Select(i => i.Text).ToArray(), Array.Empty<string>(), $"{n}: ordinary clean writing has no false alarms");
     }
 }

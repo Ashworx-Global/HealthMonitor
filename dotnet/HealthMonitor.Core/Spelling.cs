@@ -252,6 +252,8 @@ public sealed class Hunspell
 public static class SpellingService
 {
     private static readonly string[] Folders = ["/usr/share/hunspell", "/usr/share/myspell", "/usr/share/myspell/dicts", "/usr/local/share/hunspell", "/app/share/hunspell"];
+    /// <summary>The English dictionaries shipped with the app.</summary>
+    public static string BundledFolder => Path.Combine(AppContext.BaseDirectory, "dictionaries");
     private static Hunspell? _cached;
     private static bool _tried;
     private static readonly object Gate = new();
@@ -268,6 +270,13 @@ public static class SpellingService
         return list;
     }
 
+    /// <summary>
+    /// Where to look, best first. The shipped dictionaries come last, and only on computers set to English: anywhere else every
+    /// word of a journal in the user's own language would be marked as wrong.
+    /// </summary>
+    public static IReadOnlyList<string> FoldersFor(CultureInfo culture) =>
+        culture.TwoLetterISOLanguageName == "en" ? [.. Folders, BundledFolder] : Folders;
+
     /// <summary>The loaded dictionary, or null when none can be found or read. Loaded once and reused.</summary>
     public static Hunspell? Dictionary(CultureInfo? culture = null)
     {
@@ -275,8 +284,9 @@ public static class SpellingService
         {
             if (_tried) return _cached;
             _tried = true;
-            foreach (var name in Candidates(culture ?? CultureInfo.CurrentCulture))
-                foreach (var folder in Folders)
+            culture ??= CultureInfo.CurrentCulture;
+            foreach (var name in Candidates(culture))
+                foreach (var folder in FoldersFor(culture))
                 {
                     var (aff, dic) = (Path.Combine(folder, name + ".aff"), Path.Combine(folder, name + ".dic"));
                     if (!File.Exists(aff) || !File.Exists(dic)) continue;
