@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install – Health Monitor</title>
+<meta name="description" content="Install: a guide to Health Monitor.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Install – Health Monitor">
+<meta property="og:description" content="Install: a guide to Health Monitor.">
+<meta property="og:image" content="https://ashworx-global.github.io/HealthMonitor/images/dashboard.png">
+<meta property="og:url" content="https://ashworx-global.github.io/HealthMonitor/install.html">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.png" alt="" width="32" height="32">Health Monitor</a>
+<nav aria-label="Main"><a href="features.html">Tour</a><a href="install.html" aria-current=page>Install</a><a href="guide.html">Using it</a><a href="settings.html">Settings</a><a href="phone.html">Phone app</a><a href="troubleshooting.html">Troubleshooting</a><a href="https://github.com/Ashworx-Global/HealthMonitor">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="wrap guide">
+<aside><details open><summary>On this page</summary><ul><li><a href="#linux-apt-debian-ubuntu-linux-mint">Linux: apt (Debian, Ubuntu, Linux Mint)</a></li><li><a href="#macos">macOS</a></li><li><a href="#linux-and-windows-zip">Linux and Windows: zip</a></li><li><a href="#updates">Updates</a></li><li><a href="#android-companion-app">Android companion app</a></li></ul></details></aside>
+<article><h1>Install</h1>
+<p>Download links are on the <a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">Releases page</a>. Every release has the desktop app for Linux, Windows and macOS, and the Android companion app. Pick one way to install the desktop app.</p>
+<h2 id="linux-apt-debian-ubuntu-linux-mint">Linux: apt (Debian, Ubuntu, Linux Mint)</h2>
+<p>Add the signed repository once, then install and update with apt:</p>
+<pre><code class="language-bash">sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://ashworx-global.github.io/HealthMonitor/healthmonitor.asc | sudo tee /etc/apt/keyrings/healthmonitor.asc &gt;/dev/null
+echo &quot;deb [signed-by=/etc/apt/keyrings/healthmonitor.asc] https://ashworx-global.github.io/HealthMonitor ./&quot; | sudo tee /etc/apt/sources.list.d/healthmonitor.list
+sudo apt update &amp;&amp; sudo apt install healthmonitor
+</code></pre>
+<p>Start it from your application menu or with <code>healthmonitor</code>. To update: <code>sudo apt update &amp;&amp; sudo apt upgrade</code>. For amd64 and arm64.
+To install one file instead: <code>sudo apt install ./healthmonitor_&lt;version&gt;_amd64.deb</code> (from the release page).</p>
+<h2 id="macos">macOS</h2>
+<ol>
+<li>Download <code>HealthMonitor-&lt;version&gt;-osx-universal.dmg</code> from the release page. It is for both Intel and Apple silicon Macs, macOS 12 or later.</li>
+<li>Open it and drag <strong>HealthMonitor</strong> onto <strong>Applications</strong>.</li>
+<li>Open it from Applications. The app is not signed with an Apple developer certificate, so macOS blocks it the first time: open <strong>System Settings, Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong>. This is only needed once; updates the app installs itself are not blocked.</li>
+</ol>
+<p>Open it from Applications, not from the disk image: it cannot update itself there.</p>
+<p>If you have an older <code>osx-x64</code> or <code>osx-arm64</code> zip copy, install from the disk image once and delete the old folder. Your data is kept; it is stored separately.</p>
+<h2 id="linux-and-windows-zip">Linux and Windows: zip</h2>
+<ol>
+<li>Download <code>HealthMonitor-&lt;version&gt;-&lt;platform&gt;.zip</code> for your system from the release page: <code>linux-x64</code>, <code>linux-arm64</code>, <code>win-x64</code> or <code>win-arm64</code>.</li>
+<li>Unzip it into a folder <strong>you can write to</strong> (not <code>C:\Program Files</code>), for example <code>~/Apps/HealthMonitor</code> or <code>C:\Users\you\HealthMonitor</code>. The app updates itself by replacing the files in its own folder.</li>
+<li>Run <code>HealthMonitor.Desktop</code> (<code>HealthMonitor.Desktop.exe</code> on Windows).
+<ul>
+<li><strong>Windows:</strong> if SmartScreen warns, choose <em>More info</em> then <em>Run anyway</em>. The app is not code-signed.</li>
+<li><strong>Linux:</strong> needs <code>libx11</code>, <code>libice6</code>, <code>libsm6</code> and <code>libfontconfig1</code>, which a desktop install already has. Make sure the file is executable (<code>chmod +x HealthMonitor.Desktop</code>).</li>
+</ul>
+</li>
+</ol>
+<h2 id="updates">Updates</h2>
+<p>Release copies check GitHub when they start and every six hours. A new version is downloaded, checked against its published checksum, swapped in and the app restarts. Your data is stored separately (<code>~/.local/share/HealthMonitor.Desktop</code> on Linux, <code>~/Library/Application Support/HealthMonitor.Desktop</code> on macOS) and is never touched. The version is always shown below the calendar: press it to check for a new one, or use <strong>Settings, About and updates</strong> (on a Mac also <strong>Health Monitor, Check for Updates…</strong>). Only the package for your system is downloaded. Turn automatic installs off there to be asked first. Copies installed with apt are updated by apt, and a copy run from source never updates itself.</p>
+<h2 id="android-companion-app">Android companion app</h2>
+<p>The phone app is bundled in every desktop package, so there is no app store and no extra download:</p>
+<ol>
+<li>Install it on the phone once. Either open <code>HealthMonitor-Companion-&lt;version&gt;.apk</code> from the release page on the phone and allow <em>install unknown apps</em> when asked, or plug the phone in with USB debugging on and run <code>adb install HealthMonitor-Companion-&lt;version&gt;.apk</code>.</li>
+<li>In the desktop app open <strong>Settings, Phone companion, Pair a phone</strong>, and enter the code in the phone app.</li>
+<li>From then on, when the desktop app has a newer phone app than the one installed, the phone shows <strong>App update ready</strong> after a sync. Tap <strong>Download &amp; install</strong>. The update comes from your computer over your own network.</li>
+</ol>
+<p>Phone updates only install over an app signed with the same key, so always update through the desktop app or the release APKs, not a build you compiled yourself.</p>
+<p>Maintainers: see <a href="https://github.com/Ashworx-Global/HealthMonitor/blob/main/RELEASING.md">RELEASING.md</a> for how a release is built and published.</p>
+
+<p class="edit"><a href="https://github.com/Ashworx-Global/HealthMonitor/edit/main/README.md">Suggest a change to this page</a></p></article>
+</div>
+</main>
+<footer><div class="wrap">
+<p>Health Monitor describes your data. It is not a medical device, and nothing in it is medical advice.</p>
+<p><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">Version 0.8.0</a> <a href="versions.html">All versions</a> <a href="https://github.com/Ashworx-Global/HealthMonitor/issues">Report a problem</a> <a href="https://github.com/Ashworx-Global/HealthMonitor">Source code</a></p>
+</div></footer>
+<script>if (matchMedia('(max-width: 899px)').matches) document.querySelector('aside details').open = false</script>
+</body>
+</html>

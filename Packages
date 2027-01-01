@@ -1,0 +1,40 @@
+Package: healthmonitor
+Architecture: amd64
+Version: 0.8.0
+Priority: optional
+Section: utils
+Maintainer: Ashworx Global <noreply@users.noreply.github.com>
+Installed-Size: 126164
+Depends: libx11-6, libice6, libsm6, libfontconfig1
+Filename: ./healthmonitor_0.8.0_amd64.deb
+Size: 47554550
+MD5sum: 245397fd1ffcee72e243b16c164de7c8
+SHA1: 0d3b4ce9286260f09c2516743a68ac6c206307d1
+SHA256: 5972b6433534cf91996bcff8d9cd3c9c3c8bfed36ef5a9b05c8d878194d1f606
+SHA512: 6a6e1b24b977125c3b8b927f6125b0cd2e602ae938f65459032d38ce171be3100780410f2fb3a4867337039ced633f1817944ec3a3dcb2afdc6d4390bf1f594d
+Homepage: https://github.com/Ashworx-Global/HealthMonitor
+Description: Personal health archive for Garmin watch and Android phone data
+ Archives your watch's files into per-day folders on your own disk, with charts,
+ a calendar, routes, a journal, goals and badges. Pairs with the Android
+ companion app over your home network.
+
+Package: healthmonitor
+Architecture: arm64
+Version: 0.8.0
+Priority: optional
+Section: utils
+Maintainer: Ashworx Global <noreply@users.noreply.github.com>
+Installed-Size: 131612
+Depends: libx11-6, libice6, libsm6, libfontconfig1
+Filename: ./healthmonitor_0.8.0_arm64.deb
+Size: 44978032
+MD5sum: 1a5d1eb2df6f3f6a8cc82f239970df02
+SHA1: 076d471f7327b6ea4ea48232927dcb51c46f48f5
+SHA256: d30dfcfd5d3c4349e540a9ac405b22d6e5d637a7a096c847e11745b8bdda6851
+SHA512: 0a7449a5bc492e5453df017304b5d4ed892024e7ee4c66ef1f8a490137eea2c2ddd5c758bdebde5c731f722f45ae292dd6732f03e558578725491ca3966af055
+Homepage: https://github.com/Ashworx-Global/HealthMonitor
+Description: Personal health archive for Garmin watch and Android phone data
+ Archives your watch's files into per-day folders on your own disk, with charts,
+ a calendar, routes, a journal, goals and badges. Pairs with the Android
+ companion app over your home network.
+

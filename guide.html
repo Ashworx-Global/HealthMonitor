@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using Health Monitor – Health Monitor</title>
+<meta name="description" content="Using Health Monitor: a guide to Health Monitor.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Using Health Monitor – Health Monitor">
+<meta property="og:description" content="Using Health Monitor: a guide to Health Monitor.">
+<meta property="og:image" content="https://ashworx-global.github.io/HealthMonitor/images/dashboard.png">
+<meta property="og:url" content="https://ashworx-global.github.io/HealthMonitor/guide.html">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.png" alt="" width="32" height="32">Health Monitor</a>
+<nav aria-label="Main"><a href="features.html">Tour</a><a href="install.html">Install</a><a href="guide.html" aria-current=page>Using it</a><a href="settings.html">Settings</a><a href="phone.html">Phone app</a><a href="troubleshooting.html">Troubleshooting</a><a href="https://github.com/Ashworx-Global/HealthMonitor">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="wrap guide">
+<aside><details open><summary>On this page</summary><ul><li><a href="#getting-your-data-in">Getting your data in</a></li><li><a href="#settings">Settings</a></li><li><a href="#google-drive-backup">Google Drive backup</a></li><li><a href="#hevy-gym-log">Hevy gym log</a></li><li><a href="#phone-companion-android">Phone companion (Android)</a></li><li><a href="#ai-and-analysis">AI and analysis</a></li><li><a href="#the-archive">The archive</a></li></ul></details></aside>
+<article><h1>Using Health Monitor</h1>
+<h2 id="getting-your-data-in">Getting your data in</h2>
+<h3 id="from-the-watch">From the watch</h3>
+<p>Plug it in with a USB <strong>data</strong> cable (charging-only cables carry no data). It shows up as a drive, and Health Monitor imports what is new by itself, or when you press <strong>Import from watch</strong>. It finds the watch by its <code>GARMIN</code> folder: under <code>/Volumes</code> on macOS, <code>/media/&lt;user&gt;</code>, <code>/run/media/&lt;user&gt;</code> and <code>/mnt</code> on Linux, and on any drive letter on Windows. The watch is only ever read.</p>
+<h3 id="if-the-watch-cannot-be-reached">If the watch cannot be reached</h3>
+<ul>
+<li>Unlock the watch, reconnect it, and check that your computer shows a new drive.</li>
+<li>Or export an activity from Garmin Connect (activity, gear icon, <strong>Export Original</strong>) and use <strong>Import FIT files…</strong>.</li>
+<li>Or put a copy of the watch's folder somewhere and choose it as <strong>Watch folder</strong> in <strong>Settings, General</strong>.</li>
+</ul>
+<h3 id="from-the-earlier-version-of-this-app">From the earlier version of this app</h3>
+<p>Versions before 0.4 also came as an Electron app, which kept its days in a <code>GarminData</code> folder. <strong>Import my archive</strong> copies those days into this app and leaves that folder unchanged. It finds the folder in the old app's settings or in Google Drive. The time zone, AI service and Hevy settings are taken over too.</p>
+<h2 id="settings">Settings</h2>
+<p><a href="settings.html">Every setting is explained with pictures here</a>. In short:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>General</td>
+<td>Theme (system, dark, light), archive folder, time zone, watch folder, reading archived watch files again, running in the background, starting at login</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>An AI service for commentary, and Claude Desktop</td>
+</tr>
+<tr>
+<td>Google Drive backup</td>
+<td>Where to back up, and when</td>
+</tr>
+<tr>
+<td>Hevy</td>
+<td>API key, folder to watch, CSV import</td>
+</tr>
+<tr>
+<td>Goals and badges</td>
+<td>Your targets</td>
+</tr>
+<tr>
+<td>Phone companion</td>
+<td>Pairing, quick-add foods, installing the phone app over USB</td>
+</tr>
+<tr>
+<td>About and updates</td>
+<td>The version, checking for a new one, and whether to install it automatically</td>
+</tr>
+</tbody>
+</table></div>
+<p>A new archive folder is used after a restart. Your days are not moved: copy the contents of the old folder to the new one first.</p>
+<p>With <strong>Keep running when the window is closed</strong>, the app stays in the menu bar or system tray and keeps receiving from your phone and importing from your watch.</p>
+<h2 id="google-drive-backup">Google Drive backup</h2>
+<p>Install <a href="https://www.google.com/drive/download/">Google Drive for desktop</a> and sign in. In <strong>Settings, Google Drive backup</strong>, choose your Drive (or any other folder), turn on automatic backup and press <strong>Save</strong>. The archive is then copied after imports and every hour while the app is open, to <code>HealthMonitor Backup/&lt;computer name&gt;</code> in that folder.</p>
+<ul>
+<li>The copy is <strong>not encrypted</strong> and holds everything, including your journal and medical reports. API keys are not in it.</li>
+<li>Nothing is ever deleted from the backup, so files you delete in the app stay there.</li>
+<li>The app copies files into the Drive folder. Whether they have been uploaded is shown by Google Drive itself.</li>
+<li>To restore, copy the contents of the backup folder into the archive folder.</li>
+</ul>
+<h2 id="hevy-gym-log">Hevy gym log</h2>
+<p>Gym workouts logged in <a href="https://www.hevyapp.com/">Hevy</a> are shown beside your watch data. Use either way, or both, in <strong>Settings, Hevy</strong>:</p>
+<p><strong>With an API key (Hevy Pro).</strong> In Hevy, go to <strong>Settings, Developer</strong> and copy the key. Paste it in Settings, or put it in an environment variable and enter the variable's name. A pasted key is saved in a file that only your user account can read, outside the archive, and is only sent to Hevy. The first sync reads every workout. Later ones read what changed, including deletions. Hevy is also read after each watch import.</p>
+<p><strong>With an export (any account).</strong> In Hevy, go to <strong>Settings, Export &amp; Import data, Export workouts</strong>. Import the file once with <strong>Import a CSV file…</strong>, or choose a folder to watch: new files in it are imported within a minute.</p>
+<p>A workout that overlaps a gym session from the watch is joined to it: heart rate from the watch, exercises and sets from Hevy. Importing the same thing again adds nothing twice. An export has no workout IDs, so a workout deleted in Hevy is only noticed with an API key.</p>
+<h2 id="phone-companion-android">Phone companion (Android)</h2>
+<p>The phone app (<code>android/</code>, package <code>app.healthmonitor.companion</code>) logs gym workouts, food and drink, and passes on sleep from Health Connect. It talks to your computer directly over your own network.</p>
+<p><strong>Pairing.</strong> Open <strong>Settings, Phone companion, Pair a phone</strong> and enter the six-digit code in the phone app. The phone finds the computer by itself. If your router or a VPN prevents that, type in the address shown in Settings.</p>
+<p><strong>Food and drink.</strong> You decide which drinks, foods and meal combos the phone shows, in the same tab. What you log appears on the day's <a href="features.html#food">Food tab</a> on the computer, where you can look up calories and add more.</p>
+<p><a class="shot" href="images/phone-app.png" style="--w:720px"><img src="images/phone-app.png" alt="The phone app: gym workouts, and food and drink" width="1080" height="1048" loading="lazy"></a></p>
+<p><a href="phone.html">The phone app's guide</a> has every step, including sleep.</p>
+<p><strong>Installing over USB.</strong> Turn on USB debugging on the phone, connect it, and press <strong>Install on a phone over USB</strong>. This needs Android platform-tools (<code>adb</code>), and the app tells you if they are missing.</p>
+<h2 id="ai-and-analysis">AI and analysis</h2>
+<p>AI is optional, and off until you set it up. Any <strong>OpenAI-compatible chat-completions</strong> service works, for example OpenRouter, OpenAI or Groq.</p>
+<ol>
+<li>Put your API key in an environment variable, never in the app. On macOS add <code>export OPENROUTER_API_KEY=&quot;...&quot;</code> to <code>~/.zprofile</code>, on Linux to <code>~/.profile</code> (log out and in if the app does not find it). On Windows use <em>Edit environment variables for your account</em>.</li>
+<li>In <strong>Settings, AI</strong>, fill in the service's address (for OpenRouter <code>https://openrouter.ai/api/v1/chat/completions</code>), the variable's <strong>name</strong> and a model. <strong>Get the list</strong> asks the service which models it has.</li>
+</ol>
+<p><a href="settings.html#ai">The steps with pictures, and other services' addresses</a>.</p>
+<p>New days then get a short comment when they are imported (the newest seven of an import). For any other day press <strong>Ask AI about this day</strong>, and for a month press <strong>Write a summary</strong> in the monthly summary.</p>
+<h3 id="what-is-sent">What is sent</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>When</th>
+<th>What the service gets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A day</td>
+<td>That day's totals and those of the days before it: steps, heart rate, stress, intensity minutes, activities, and calories, protein and water added up</td>
+</tr>
+<tr>
+<td><strong>Work it out</strong> on the Food tab</td>
+<td>The words you typed in the box, and nothing else</td>
+</tr>
+<tr>
+<td>A month, only when you press the button</td>
+<td>The month's daily totals, and the values read from up to five related medical reports</td>
+</tr>
+</tbody>
+</table></div>
+<p>Never sent: routes, FIT files, your journal, the names of what you ate (except what you type for <strong>Work it out</strong>), the names or text of reports, or anything that identifies the watch. Commentary and summaries may not contain numbers and may only mention dates in your data, otherwise they are discarded. They are marked as written by AI and are not medical advice. If something goes wrong the app says why.</p>
+<h3 id="claude-desktop">Claude Desktop</h3>
+<p>You can also use <a href="https://claude.ai/download">Claude Desktop</a>, without an API key. Press <strong>Add to Claude Desktop</strong> in <strong>Settings, AI</strong> and confirm the install in Claude. Then ask, for example, <em>&quot;Compare my last two weeks in Health Monitor&quot;</em> or <em>&quot;Write commentary for yesterday and save it&quot;</em>. Claude can list days, read daily totals and save commentary under the rules above. What it reads is sent to Anthropic as part of your chat. Press the button again if you move the app. On Windows, quit Claude Desktop if an update does not install, because Claude keeps the app in use.</p>
+<h2 id="the-archive">The archive</h2>
+<p>The archive is a folder of ordinary files. Each day is <code>YYYY/MM/DD/</code> with:</p>
+<ul>
+<li><code>raw/&lt;sha256&gt;-&lt;name&gt;</code>: the original FIT files and Hevy workouts, never changed</li>
+<li><code>data/day.json</code>: activities (with routes), health readings, sleep, food and phone entries</li>
+<li><code>summary.md</code>: a summary. Text you write outside its markers is kept.</li>
+<li><code>journal.md</code>: your journal entry</li>
+</ul>
+<p>Foods you added yourself are in <code>my-foods.json</code>. Medical reports are in <code>medical/</code>, and monthly summaries, goals and Hevy's sync state beside the years. A reading that is missing is left out, never written as zero. The watch's own sleep files hold awake markers but no durations, so sleep comes from the phone.</p>
+<p><strong>Read archived watch files again</strong> in Settings adds what this version can read from your saved FIT files and an older version could not.</p>
+<p>Route maps can show streets from OpenStreetMap, which reveals the area you are looking at to its servers. Untick <em>Street map</em> to stay offline. Focus areas on the route are worked out on your computer by comparing each stretch with the rest of the same activity.</p>
+
+<p class="edit"><a href="https://github.com/Ashworx-Global/HealthMonitor/edit/main/README.md">Suggest a change to this page</a></p></article>
+</div>
+</main>
+<footer><div class="wrap">
+<p>Health Monitor describes your data. It is not a medical device, and nothing in it is medical advice.</p>
+<p><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">Version 0.8.0</a> <a href="versions.html">All versions</a> <a href="https://github.com/Ashworx-Global/HealthMonitor/issues">Report a problem</a> <a href="https://github.com/Ashworx-Global/HealthMonitor">Source code</a></p>
+</div></footer>
+<script>if (matchMedia('(max-width: 899px)').matches) document.querySelector('aside details').open = false</script>
+</body>
+</html>

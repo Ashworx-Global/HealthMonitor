@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature tour – Health Monitor</title>
+<meta name="description" content="Feature tour: a guide to Health Monitor.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Feature tour – Health Monitor">
+<meta property="og:description" content="Feature tour: a guide to Health Monitor.">
+<meta property="og:image" content="https://ashworx-global.github.io/HealthMonitor/images/dashboard.png">
+<meta property="og:url" content="https://ashworx-global.github.io/HealthMonitor/features.html">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.png" alt="" width="32" height="32">Health Monitor</a>
+<nav aria-label="Main"><a href="features.html" aria-current=page>Tour</a><a href="install.html">Install</a><a href="guide.html">Using it</a><a href="settings.html">Settings</a><a href="phone.html">Phone app</a><a href="troubleshooting.html">Troubleshooting</a><a href="https://github.com/Ashworx-Global/HealthMonitor">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="wrap guide">
+<aside><details open><summary>On this page</summary><ul><li><a href="#the-window">The window</a></li><li><a href="#the-calendar">The calendar</a></li><li><a href="#a-day-at-a-glance">A day at a glance</a></li><li><a href="#the-days-summary">The day&#x27;s summary</a></li><li><a href="#food">Food</a></li><li><a href="#activities-and-data">Activities and data</a></li><li><a href="#route-maps">Route maps</a></li><li><a href="#journal">Journal</a></li><li><a href="#medical-records">Medical records</a></li><li><a href="#monthly-summary">Monthly summary</a></li><li><a href="#health-timeline">Health timeline</a></li><li><a href="#sleep-and-overnight-recovery">Sleep and overnight recovery</a></li><li><a href="#trends">Trends</a></li><li><a href="#the-phone-app">The phone app</a></li><li><a href="#principles">Principles</a></li></ul></details></aside>
+<article><h1>Feature tour</h1>
+<p>Health Monitor keeps what your Garmin watch, your Android phone and your gym log record in one folder on your own computer, and turns it into a calendar, a daily scorecard, a journal, maps and trends. Nothing leaves your computer unless you switch on something that sends it, such as AI commentary, backup or Hevy sync.</p>
+<p>The pictures show the real app, with <strong>made-up data</strong>. The rides, readings, journal, medical report and AI text are all invented.</p>
+<p>Looking for something else? <a href="https://github.com/Ashworx-Global/HealthMonitor/blob/main/README.md#install">Install</a> · <a href="settings.html">Every setting</a> · <a href="phone.html">The phone app</a> · <a href="troubleshooting.html">Troubleshooting</a></p>
+<h2 id="the-window">The window</h2>
+<p><a class="shot" href="images/dashboard.png" style="--w:1280px"><img src="images/dashboard.png" alt="The dashboard: calendar on the left, the selected day on the right" width="1920" height="1350" loading="lazy"></a></p>
+<p>The <strong>calendar</strong> is on the left and the selected <strong>day</strong> on the right. Below the day are the journal, medical records, monthly summary, timeline, sleep and trends.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Button</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Settings</td>
+<td>Opens <a href="settings.html">Settings</a></td>
+</tr>
+<tr>
+<td>Refresh</td>
+<td>Reads the archive again. The same button is beside the calendar, where it is always in view; F5 or Cmd+R (Ctrl+R) does it too</td>
+</tr>
+<tr>
+<td>Import from watch</td>
+<td>Copies what is new from a connected watch. This also happens by itself when you plug it in</td>
+</tr>
+<tr>
+<td>Import FIT files…</td>
+<td>Adds files exported from Garmin Connect</td>
+</tr>
+<tr>
+<td>Sync Hevy</td>
+<td>Reads new, changed and deleted workouts from Hevy</td>
+</tr>
+<tr>
+<td>Import my archive</td>
+<td>Copies the days kept by the earlier (Electron) version of this app</td>
+</tr>
+<tr>
+<td>Add made-up sample run, Import sample Hevy workout</td>
+<td>Made-up data for trying the app</td>
+</tr>
+</tbody>
+</table></div>
+<p>The line below the buttons shows whether the watch is connected, whether the archive folder is available, and the address your phone uses.</p>
+<p><strong>Version</strong> at the bottom left shows which version you have. Press it to check for a new one.</p>
+<p>The app can be dark, light, or match your computer:</p>
+<p><a class="shot" href="images/dashboard-light.png" style="--w:1280px"><img src="images/dashboard-light.png" alt="The same window in the light theme" width="1920" height="1350" loading="lazy"></a></p>
+<p>New things show up by themselves: from the phone within a second, and from Claude or another program within half a minute. If you left the window open on today, it moves to the new day when you come back to it the next morning.</p>
+<h2 id="the-calendar">The calendar</h2>
+<a class="shot" href="images/calendar.png" style="--w:247px"><img src="images/calendar.png" alt="Calendar with an icon for each kind of data" width="370" height="637" loading="lazy"></a>
+<p>Icons show what each day holds: a bike or runner for an activity, a dumbbell for a gym session, footprints for steps, a pen for a journal entry, and a dot when there are only health readings. Days with nothing are dimmed. The line under the month counts its active days.</p>
+<h2 id="a-day-at-a-glance">A day at a glance</h2>
+<p><a class="shot" href="images/day-scorecard.png" style="--w:876px"><img src="images/day-scorecard.png" alt="Day scorecard with badges" width="1314" height="917" loading="lazy"></a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Where it comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Steps</td>
+<td>The watch, against your steps goal</td>
+</tr>
+<tr>
+<td>Active time</td>
+<td>Recorded activities, against your active time goal</td>
+</tr>
+<tr>
+<td>Sleep</td>
+<td>Garmin Connect, read by the phone app through Health Connect, against your sleep goal</td>
+</tr>
+<tr>
+<td>Water</td>
+<td>Drinks with &quot;water&quot; in the name, from the Food tab or the phone. Sweet ones, such as tonic water, do not count</td>
+</tr>
+<tr>
+<td>Calories in</td>
+<td>Food and drink logged with calories on the <a href="features.html#food">Food tab</a> or the phone, against your budget</td>
+</tr>
+<tr>
+<td>Activity calories</td>
+<td>The watch's estimate for recorded activities, not your whole day</td>
+</tr>
+<tr>
+<td>Journal</td>
+<td>Words and minutes written, and how you felt before and after</td>
+</tr>
+<tr>
+<td>Resting heart rate, stress</td>
+<td>The watch's readings, shown for context</td>
+</tr>
+</tbody>
+</table></div>
+<p>A missing reading is shown as missing, never as zero, and the card says why. A goal set to 0 is switched off and does not count.</p>
+<h3 id="badges">Badges</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Badge</th>
+<th>What it takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bronze</td>
+<td>Two goals met</td>
+</tr>
+<tr>
+<td>Silver</td>
+<td>Three goals met</td>
+</tr>
+<tr>
+<td>Gold</td>
+<td>Four goals met</td>
+</tr>
+<tr>
+<td>Platinum</td>
+<td>Every goal that was measured, with at least five measured</td>
+</tr>
+</tbody>
+</table></div>
+<p>Totals and streaks are below the scorecard. A goal without a reading cannot be met, so logging more of your day unlocks the higher badges.</p>
+<h2 id="the-days-summary">The day's summary</h2>
+<p><a class="shot" href="images/day-summary.png" style="--w:876px"><img src="images/day-summary.png" alt="The facts for a day, followed by AI commentary" width="1314" height="504" loading="lazy"></a></p>
+<p>Below the scorecard are the facts for the day: activities with their focus areas, health readings, and how a ride compares with your recent ones. If you have set up <a href="settings.html#ai">AI</a>, its comment follows, always marked as AI commentary and not medical advice. <strong>Ask AI about this day</strong> requests one.</p>
+<p>The same text is saved as <code>summary.md</code> in the day's folder. Anything you write there outside the app's markers is kept.</p>
+<h2 id="food">Food</h2>
+<p><a class="shot" href="images/food.png" style="--w:891px"><img src="images/food.png" alt="The Food tab: calories left, looking up food, and the day&#x27;s meals" width="1336" height="1117" loading="lazy"></a></p>
+<p>Every day has a <strong>Food</strong> tab, for what you ate and drank. Go to another day in the calendar to fill in one you missed.</p>
+<p><strong>Look it up.</strong> Type a food, with an amount if you like: <code>2 eggs</code>, <code>250 ml amasi</code>, <code>2 slices brown bread</code>. Matches from the food list appear as you type. Pick one, or press Enter for the first, and it goes on <strong>your plate</strong>. Change the amount there, choose the meal and press <strong>Add</strong>. Nothing is logged before that, and <strong>Undo</strong> takes it back.</p>
+<p><strong>Describe a whole meal.</strong> Type it in your own words, such as <em>pap and wors with a little tomato gravy and a glass of Coke</em>, and press <strong>Work it out</strong>. The <a href="settings.html#ai">AI service</a> you set up splits it into foods and amounts for you to check. Only the words in the box are sent.</p>
+<p><strong>Add again.</strong> What you have most often, each meal of the day before, or that whole day, with one click.</p>
+<p>Each item says where its calories came from:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Mark</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Food list</td>
+<td>Looked up in the list that comes with the app</td>
+</tr>
+<tr>
+<td>AI estimate</td>
+<td>The list does not have it, so AI estimated it. Change it if you know better</td>
+</tr>
+<tr>
+<td>Yours</td>
+<td>You entered or changed it</td>
+</tr>
+<tr>
+<td>Phone</td>
+<td>Logged on the phone</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Change</strong> corrects an amount, its calories or its meal, and adds calories to something logged on the phone without any. <strong>Put on phone</strong> there makes it a quick-add button on the phone.</p>
+<p><strong>Show kJ</strong> switches the tab to kilojoules, as on South African labels. Your daily budget is under <a href="settings.html#goals-and-badges">Goals and badges</a>. Calories burned in activities are not added to it.</p>
+<h3 id="the-food-list">The food list</h3>
+<p>The list is on your computer, so looking something up sends nothing. It has everyday foods, cooked and ready-made foods such as crumbed chicken, pies and wraps, South African dishes such as bunny chow, bobotie and samp and beans, and packaged products sold in South Africa. <strong>Woolworths</strong>, <strong>Checkers</strong> and <strong>Pick n Pay</strong> show only that shop's products. The list has many more from Woolworths than from the other two.</p>
+<p>The products come from <a href="https://world.openfoodfacts.org">Open Food Facts</a>, where volunteers copy them from labels, and not from the shops. The everyday foods come from the American <a href="https://fdc.nal.usda.gov">USDA FoodData Central</a>, and the dishes are worked out from typical home recipes. Treat all of them as good estimates: the label on the packet is always right.</p>
+<p>No free list has measured air-fried food. Names such as &quot;Chicken quarter, air fried or roasted&quot; use the oven-baked numbers, so add any oil you brushed on.</p>
+<p>Something missing? Press <strong>+ Add my own</strong> and copy the numbers from its label, in kcal or kJ. It is saved under <strong>My foods</strong> and comes first when you search.</p>
+<h2 id="activities-and-data">Activities and data</h2>
+<p><a class="shot" href="images/day-details.png" style="--w:915px"><img src="images/day-details.png" alt="The Activities and data tab for a riding day" width="1372" height="1137" loading="lazy"></a></p>
+<p>This tab lists the day's activities, which readings were captured, and what you ate or logged on the phone.</p>
+<p>Gym workouts show each exercise and set. A workout from Hevy is joined to the session your watch recorded at the same time, so you see heart rate and sets together:</p>
+<p><a class="shot" href="images/day-gym.png" style="--w:915px"><img src="images/day-gym.png" alt="A gym session with its exercises and sets" width="1372" height="891" loading="lazy"></a></p>
+<h2 id="route-maps">Route maps</h2>
+<p><a class="shot" href="images/route-map.png" style="--w:915px"><img src="images/route-map.png" alt="A route coloured by heart rate, with four focus areas" width="1372" height="1111" loading="lazy"></a></p>
+<p>Activities with GPS are drawn on the <strong>Map</strong> tab, coloured by heart rate. Black circles show the distance in kilometres and arrows show the direction.</p>
+<p>The numbered boxes are <strong>focus areas</strong>: stretches that stand out from the rest of the same activity, such as high effort at low speed, or lost pace. They are worked out on your computer. Click a box to zoom to its stretch, and again to go back.</p>
+<p><strong>Street map</strong> downloads map images from OpenStreetMap, which reveals the area you are looking at to its servers. The route itself is not sent. Untick it to stay offline.</p>
+<h2 id="journal">Journal</h2>
+<p><a class="shot" href="images/journal.png" style="--w:945px"><img src="images/journal.png" alt="Journal with misspelled words underlined, a live preview and spelling suggestions" width="1418" height="1209" loading="lazy"></a></p>
+<p>Write on the left and see the result on the right. The buttons add Markdown formatting, and <strong>Give me a prompt</strong> suggests something to write about. Rate how you felt before and after, from 1 to 5, to see over time whether writing helps.</p>
+<p>Mistakes are underlined where you wrote them, red for spelling and amber for grammar, shortly after you stop typing. Suggestions are listed under the text. Click one to use it, or choose <strong>Ignore</strong> or <strong>Add to dictionary</strong>. Click the word in the list to go to it in your text. Nothing is changed unless you click a suggestion.</p>
+<blockquote>
+<p><strong>Spelling works in English without setting anything up.</strong> British, South African and US English come with the app, and it follows your computer's region. Most Linux desktops have their own dictionaries, which are used first. On a computer set to another language, or in 0.4.0 and earlier on a Mac or Windows, <a href="troubleshooting.html#the-journal-only-checks-grammar">only grammar may be checked</a>.</p>
+</blockquote>
+<p>You can export one day, every journal, or a folder of them, or copy the text. Entries are plain Markdown files in the archive.</p>
+<h2 id="medical-records">Medical records</h2>
+<p><a class="shot" href="images/medical-records.png" style="--w:945px"><img src="images/medical-records.png" alt="A medical report with the values read from it" width="1418" height="467" loading="lazy"></a></p>
+<p><strong>Upload report</strong> copies a PDF, text or Markdown file into the archive and reads its values on your computer. Check them against the original, because they are read automatically. A scanned or photographed report is kept, but its values cannot be read.</p>
+<h2 id="monthly-summary">Monthly summary</h2>
+<p><a class="shot" href="images/monthly-summary.png" style="--w:945px"><img src="images/monthly-summary.png" alt="A monthly summary with areas to improve" width="1418" height="387" loading="lazy"></a></p>
+<p><strong>Write a summary</strong> asks your <a href="settings.html#ai">AI service</a> to look back over the month and suggest areas to improve. It is only written when you press the button, because it also sends values from up to five related medical reports. The app tells you when the month has changed since.</p>
+<h2 id="health-timeline">Health timeline</h2>
+<p><a class="shot" href="images/health-timeline.png" style="--w:945px"><img src="images/health-timeline.png" alt="Health timeline with every reading on one time axis" width="1418" height="2010" loading="lazy"></a></p>
+<p>Activity, heart rate, stress, steps, intensity, calories eaten and journal minutes on one time axis, for 30 days, 90 days, a year or everything.</p>
+<p>The dots mark days worth a look: amber for something to work on, such as a jump in training load, and green for something going well. Click a dot or a list item to see that day on every track. Days that were never imported are left empty, not counted as rest.</p>
+<h2 id="sleep-and-overnight-recovery">Sleep and overnight recovery</h2>
+<p><a class="shot" href="images/sleep-and-recovery.png" style="--w:945px"><img src="images/sleep-and-recovery.png" alt="Overnight readings, training times and rest rhythm" width="1418" height="942" loading="lazy"></a></p>
+<p>The Forerunner 55's own files hold awake markers but no sleep length or stages, so this section shows only what the watch measured: overnight heart rate, breathing and stress, when you train, and how many of the last 28 days had an activity.</p>
+<p>Sleep length and stages come from the phone app, and are shown on the scorecard.</p>
+<h2 id="trends">Trends</h2>
+<p><a class="shot" href="images/trends.png" style="--w:941px"><img src="images/trends.png" alt="Totals and charts for the whole archive" width="1412" height="1318" loading="lazy"></a></p>
+<p>Totals and charts for your whole history. Press a total to list the days or activities behind it.</p>
+<h2 id="the-phone-app">The phone app</h2>
+<p><a class="shot" href="images/phone-app.png" style="--w:720px"><img src="images/phone-app.png" alt="The phone app&#x27;s Training and Food tabs" width="1080" height="1048" loading="lazy"></a></p>
+<p>The Android app, <strong>HM Gym</strong>, logs gym workouts, food and drink, and passes on your sleep. It sends them straight to your computer over your own network. See <a href="phone.html">the phone app's guide</a>.</p>
+<h2 id="principles">Principles</h2>
+<ul>
+<li><strong>Yours.</strong> Everything is an ordinary file in a folder you choose, readable without this app.</li>
+<li><strong>Only what was recorded.</strong> Gaps are shown as gaps, never filled with a guess.</li>
+<li><strong>Not medical.</strong> Observations describe your data. They are not diagnoses.</li>
+<li><strong>Private by default.</strong> These are the only things that leave your computer:</li>
+</ul>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where it goes</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daily totals</td>
+<td>The AI service you choose</td>
+<td>Only if you set up AI</td>
+</tr>
+<tr>
+<td>Values from medical reports</td>
+<td>The AI service you choose</td>
+<td>Only when you ask for a monthly summary</td>
+</tr>
+<tr>
+<td>Daily totals</td>
+<td>Anthropic</td>
+<td>Only when you ask Claude Desktop about them</td>
+</tr>
+<tr>
+<td>A copy of the archive</td>
+<td>Your backup folder</td>
+<td>Only if you turn on backup</td>
+</tr>
+<tr>
+<td>Your Hevy key</td>
+<td>Hevy</td>
+<td>Only if you set up Hevy</td>
+</tr>
+<tr>
+<td>The map area you look at</td>
+<td>OpenStreetMap</td>
+<td>When <strong>Street map</strong> is ticked</td>
+</tr>
+<tr>
+<td>A check for a new version</td>
+<td>GitHub</td>
+<td>When the app starts and every six hours</td>
+</tr>
+</tbody>
+</table></div>
+
+<p class="edit"><a href="https://github.com/Ashworx-Global/HealthMonitor/edit/main/docs/FEATURES.md">Suggest a change to this page</a></p></article>
+</div>
+</main>
+<footer><div class="wrap">
+<p>Health Monitor describes your data. It is not a medical device, and nothing in it is medical advice.</p>
+<p><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">Version 0.8.0</a> <a href="versions.html">All versions</a> <a href="https://github.com/Ashworx-Global/HealthMonitor/issues">Report a problem</a> <a href="https://github.com/Ashworx-Global/HealthMonitor">Source code</a></p>
+</div></footer>
+<script>if (matchMedia('(max-width: 899px)').matches) document.querySelector('aside details').open = false</script>
+</body>
+</html>

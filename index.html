@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Monitor</title>
+<meta name="description" content="A desktop archive for a Garmin Forerunner 55, on Windows, macOS and Linux.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Health Monitor">
+<meta property="og:description" content="A desktop archive for a Garmin Forerunner 55, on Windows, macOS and Linux.">
+<meta property="og:image" content="https://ashworx-global.github.io/HealthMonitor/images/dashboard.png">
+<meta property="og:url" content="https://ashworx-global.github.io/HealthMonitor/">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.png" alt="" width="32" height="32">Health Monitor</a>
+<nav aria-label="Main"><a href="features.html">Tour</a><a href="install.html">Install</a><a href="guide.html">Using it</a><a href="settings.html">Settings</a><a href="phone.html">Phone app</a><a href="troubleshooting.html">Troubleshooting</a><a href="https://github.com/Ashworx-Global/HealthMonitor">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="hero wrap">
+<h1>Your watch’s data, in a folder you own</h1>
+<div>
+<div class="intro"><p>A desktop archive for a Garmin Forerunner 55, on Windows, macOS and Linux. It reads the watch, keeps the original FIT files, turns them into one JSON file and one Markdown summary per day, and shows them as a calendar, a daily scorecard, a food diary, maps and trends. Everything stays in a folder on your computer, with an optional backup to Google Drive. An Android companion app logs gym workouts, food and drink on your phone and adds them to the same archive.</p>
+</div>
+<p class="actions"><a class="button" id="download" href="#downloads">Download</a> <a class="quiet" href="features.html">Take the tour</a></p>
+<p class="release">Version 0.8.0, 1 January 2027. Free, for Windows, macOS, Linux and Android.</p>
+</div>
+</div>
+
+<figure class="day" aria-labelledby="day-title">
+<div class="wrap">
+<figcaption id="day-title">One day, as Health Monitor sees it <span>Example data</span></figcaption>
+<div class="trace">
+<svg viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0,177.6 L5,175.6 L10,174.6 L15,174.7 L20,175.4 L25,175.8 L30,175.5 L35,175.0 L40,175.0 L45,176.0 L50,177.4 L55,178.0 L60,177.5 L65,175.9 L70,174.5 L75,173.9 L80,174.3 L85,175.1 L90,175.3 L95,175.0 L100,174.9 L105,175.5 L110,177.3 L115,179.3 L120,180.6 L125,180.6 L130,179.6 L135,178.7 L140,178.5 L145,179.0 L150,179.4 L155,179.0 L160,178.1 L165,177.4 L170,177.8 L175,179.3 L180,181.1 L185,182.1 L190,181.8 L195,180.8 L200,179.9 L205,179.7 L210,179.8 L215,179.5 L220,178.2 L225,176.4 L230,175.0 L235,174.8 L240,175.8 L245,177.2 L250,177.8 L255,177.5 L260,176.7 L265,176.4 L270,176.7 L275,177.2 L280,177.0 L285,175.8 L290,174.0 L295,172.7 L300,172.7 L305,173.8 L310,175.2 L315,176.0 L320,176.1 L325,176.1 L330,176.8 L335,178.1 L340,179.5 L345,179.8 L350,161.1 L355,158.2 L360,156.1 L365,156.3 L370,158.2 L375,43.9 L380,45.9 L385,44.8 L390,45.0 L395,50.2 L400,59.7 L405,68.1 L410,69.6 L415,63.2 L420,53.1 L425,45.3 L430,122.0 L435,124.2 L440,126.0 L445,126.4 L450,126.1 L455,126.9 L460,130.0 L465,134.7 L470,139.0 L475,141.2 L480,147.0 L485,142.3 L490,139.0 L495,138.3 L500,138.5 L505,137.1 L510,133.5 L515,129.3 L520,127.8 L525,130.5 L530,136.1 L535,141.3 L540,143.5 L545,142.5 L550,140.8 L555,140.9 L560,143.0 L565,144.9 L570,144.2 L575,140.7 L580,136.7 L585,135.6 L590,138.7 L595,144.4 L600,149.6 L605,151.8 L610,151.6 L615,151.5 L620,153.3 L625,156.5 L630,158.5 L635,156.9 L640,151.8 L645,146.1 L650,143.2 L655,144.1 L660,147.2 L665,149.3 L670,148.9 L675,147.2 L680,146.6 L685,148.5 L690,151.8 L695,153.3 L700,150.8 L705,144.8 L710,138.5 L715,134.8 L720,134.5 L725,135.9 L730,136.1 L735,134.3 L740,132.4 L745,132.8 L750,136.6 L755,141.9 L760,126.1 L765,125.5 L770,121.7 L775,117.7 L780,116.2 L785,117.4 L790,119.1 L795,138.3 L800,136.4 L805,134.9 L810,136.6 L815,142.1 L820,148.9 L825,153.7 L830,154.6 L835,152.5 L840,150.4 L845,150.4 L850,152.0 L855,152.7 L860,150.7 L865,146.5 L870,143.1 L875,143.3 L880,147.2 L885,152.4 L890,155.5 L895,155.2 L900,152.7 L905,150.8 L910,150.9 L915,151.9 L920,151.0 L925,146.7 L930,140.2 L935,134.8 L940,133.2 L945,135.5 L950,139.0 L955,140.9 L960,140.1 L965,138.5 L970,138.5 L975,140.8 L980,143.6 L985,143.9 L990,140.5 L995,134.8 L1000,130.4 L1005,129.7 L1010,132.5 L1015,136.1 L1020,137.9 L1025,138.0 L1030,138.2 L1035,140.9 L1040,146.2 L1045,151.6 L1050,153.8 L1055,137.4 L1060,133.1 L1065,129.8 L1070,129.5 L1075,131.7 L1080,133.7 L1085,133.5 L1090,131.9 L1095,145.6 L1100,148.2 L1105,153.5 L1110,158.5 L1115,160.2 L1120,157.6 L1125,152.9 L1130,149.2 L1135,147.9 L1140,148.1 L1145,147.0 L1150,143.5 L1155,138.9 L1160,136.3 L1165,137.6 L1170,142.0 L1175,146.3 L1180,147.5 L1185,145.3 L1190,141.7 L1195,139.5 L1200,139.6 L1205,140.2 L1210,138.7 L1215,134.5 L1220,129.6 L1225,140.0 L1230,142.0 L1235,147.1 L1240,152.3 L1245,154.8 L1250,141.9 L1255,141.4 L1260,142.7 L1265,145.9 L1270,148.5 L1275,148.2 L1280,144.5 L1285,139.9 L1290,137.8 L1295,139.8 L1300,144.5 L1305,148.7 L1310,150.5 L1315,150.3 L1320,163.7 L1325,165.0 L1330,166.8 L1335,168.2 L1340,168.4 L1345,167.4 L1350,166.1 L1355,165.5 L1360,165.9 L1365,167.0 L1370,167.9 L1375,168.0 L1380,167.8 L1385,168.1 L1390,169.4 L1395,171.2 L1400,172.6 L1405,172.6 L1410,171.6 L1415,170.3 L1420,169.7 L1425,170.1 L1430,170.8 L1435,171.1 L1440,170.8"/></svg>
+<span class="mark" style="left:9%;top:58%">Asleep, <b>7 h 20 min</b></span>
+<span class="mark" style="left:31.5%;top:6%">Ride, <b>17 km</b></span>
+<span class="mark wide" style="left:51%;top:32%">Lunch, <b>460 kcal</b></span>
+<span class="mark wide" style="left:83%;top:42%">Journal, <b>43 words</b></span>
+</div>
+<div class="stages" aria-hidden="true"><i style="width:6%"></i><i class="deep" style="width:4%"></i><i style="width:4%"></i><i class="rem" style="width:2.5%"></i><i style="width:3.5%"></i><i class="rem" style="width:4%"></i></div>
+<div class="hours" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<dl class="folder">
+<div class="root"><dt>2026/12/30/</dt><dd>The same day on your disk</dd></div>
+<div><dt>raw/</dt><dd>The watch’s original files, never changed</dd></div>
+<div><dt>data/day.json</dt><dd>Every reading, activity, meal and night</dd></div>
+<div><dt>summary.md</dt><dd>The day in words, with room for your own</dd></div>
+<div><dt>journal.md</dt><dd>What you wrote</dd></div>
+</dl>
+</div>
+</figure>
+
+<section class="wrap screen">
+<h2>Everything about a day in one place</h2>
+<p>Pick a day in the calendar to see its goals, sleep, activities and journal. A missing reading is shown as missing, never as zero.</p>
+<a href="features.html"><picture><source media="(prefers-color-scheme: light)" srcset="images/dashboard-light.png"><img src="images/dashboard.png" alt="The Health Monitor window: a calendar on the left and a day&#x27;s scorecard on the right" width="1920" height="1350" loading="lazy"></picture></a>
+</section>
+
+<section class="wrap pair">
+<div><h2>See where a ride got hard</h2>
+<p>Routes are coloured by heart rate, and stretches that stand out from the rest of the ride are marked. It is worked out on your computer.</p>
+<p><a href="features.html#route-maps">Route maps</a></p></div>
+<img src="images/route-map.png" alt="A route coloured by heart rate, with four stretches marked" width="1372" height="1111" loading="lazy">
+</section>
+
+<section class="wrap pair flip">
+<div><h2>Notice patterns over months</h2>
+<p>Activity, heart rate, stress, steps and journaling share one time axis, with dots on the days worth a second look.</p>
+<p><a href="features.html#health-timeline">Health timeline</a></p></div>
+<div class="crop"><img src="images/health-timeline.png" alt="The health timeline with several readings on one time axis" width="1418" height="2010" loading="lazy"></div>
+</section>
+
+<section class="wrap pair">
+<div><h2>Know what you ate</h2>
+<p>Type a food and pick it from a list made for South Africa, from pap and wors to products from Woolworths, Checkers and Pick n Pay. Or describe the whole meal and let AI split it up for you to check.</p>
+<p><a href="features.html#food">The Food tab</a></p></div>
+<div class="crop"><img src="images/food.png" alt="The Food tab with calories left, a food search and the day&#x27;s meals" width="1336" height="1117" loading="lazy"></div>
+</section>
+
+<section class="wrap pair flip">
+<div><h2>Log the gym and lunch from your phone</h2>
+<p>The Android app records sets, food and drink, and passes on your sleep. It talks straight to your computer over your own network, with no account.</p>
+<p><a href="phone.html">The phone app</a></p></div>
+<div class="crop"><img src="images/phone-app.png" alt="The phone app&#x27;s training and food screens" width="1080" height="1048" loading="lazy"></div>
+</section>
+
+<section class="private"><div class="wrap">
+<h2>What leaves your computer</h2>
+<p>Your archive stays on your disk. This is the full list of what can go elsewhere, and when.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where it goes</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daily totals</td>
+<td>The AI service you choose</td>
+<td>Only if you set up AI</td>
+</tr>
+<tr>
+<td>Values from medical reports</td>
+<td>The AI service you choose</td>
+<td>Only when you ask for a monthly summary</td>
+</tr>
+<tr>
+<td>Daily totals</td>
+<td>Anthropic</td>
+<td>Only when you ask Claude Desktop about them</td>
+</tr>
+<tr>
+<td>A copy of the archive</td>
+<td>Your backup folder</td>
+<td>Only if you turn on backup</td>
+</tr>
+<tr>
+<td>Your Hevy key</td>
+<td>Hevy</td>
+<td>Only if you set up Hevy</td>
+</tr>
+<tr>
+<td>The map area you look at</td>
+<td>OpenStreetMap</td>
+<td>When <strong>Street map</strong> is ticked</td>
+</tr>
+<tr>
+<td>A check for a new version</td>
+<td>GitHub</td>
+<td>When the app starts and every six hours</td>
+</tr>
+</tbody>
+</table></div>
+
+</div></section>
+
+<section class="wrap downloads" id="downloads">
+<h2>Download version 0.8.0</h2>
+<p>Installed copies keep themselves up to date. On Debian, Ubuntu and Mint you can also <a href="install.html#linux-apt-debian-ubuntu-linux-mint">install with apt</a>.</p>
+<ul><li data-system="mac"><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/download/v0.8.0/HealthMonitor-0.8.0-osx-universal.dmg"><strong>macOS</strong><span>Intel and Apple silicon, macOS 12 or later</span><span class="size">88 MB</span></a></li><li data-system="windows"><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/download/v0.8.0/HealthMonitor-0.8.0-win-x64.zip"><strong>Windows</strong><span>64-bit Intel or AMD</span><span class="size">87 MB</span></a></li><li data-system="windows-arm"><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/download/v0.8.0/HealthMonitor-0.8.0-win-arm64.zip"><strong>Windows on ARM</strong><span>64-bit ARM</span><span class="size">84 MB</span></a></li><li data-system="linux"><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/download/v0.8.0/HealthMonitor-0.8.0-linux-x64.zip"><strong>Linux</strong><span>64-bit Intel or AMD, zip</span><span class="size">58 MB</span></a></li><li data-system="linux-arm"><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/download/v0.8.0/HealthMonitor-0.8.0-linux-arm64.zip"><strong>Linux on ARM</strong><span>64-bit ARM, zip</span><span class="size">56 MB</span></a></li><li data-system="deb"><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/download/v0.8.0/healthmonitor_0.8.0_amd64.deb"><strong>Debian, Ubuntu, Mint</strong><span>64-bit Intel or AMD, one .deb file</span><span class="size">48 MB</span></a></li><li data-system="deb-arm"><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/download/v0.8.0/healthmonitor_0.8.0_arm64.deb"><strong>Debian, Ubuntu, Mint on ARM</strong><span>64-bit ARM, one .deb file</span><span class="size">45 MB</span></a></li><li data-system="android"><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/download/v0.8.0/HealthMonitor-Companion-0.8.0.apk"><strong>Android</strong><span>The phone app, Android 8 or later</span><span class="size">9 MB</span></a></li></ul>
+<p>The app is not signed with an Apple or Microsoft certificate, so your computer warns you the first time. <a href="install.html">How to install it</a></p>
+</section>
+
+</main>
+<footer><div class="wrap">
+<p>Health Monitor describes your data. It is not a medical device, and nothing in it is medical advice.</p>
+<p><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">Version 0.8.0</a> <a href="versions.html">All versions</a> <a href="https://github.com/Ashworx-Global/HealthMonitor/issues">Report a problem</a> <a href="https://github.com/Ashworx-Global/HealthMonitor">Source code</a></p>
+</div></footer>
+<script>// Points the main button at the visitor's own system. Without this, it leads to the list of downloads.
+const agent = navigator.userAgent;
+const system = /Android/.test(agent) ? 'android' : /iPhone|iPad/.test(agent) ? null : /Mac/.test(agent) ? 'mac' : /Windows/.test(agent) ? 'windows' : /Linux/.test(agent) ? 'linux' : null;
+const file = system && document.querySelector(`[data-system="${system}"] a`);
+if (file) {
+  const button = document.getElementById('download');
+  button.href = file.href;
+  button.textContent = 'Download for ' + file.querySelector('strong').textContent;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The phone app – Health Monitor</title>
+<meta name="description" content="The phone app: a guide to Health Monitor.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="The phone app – Health Monitor">
+<meta property="og:description" content="The phone app: a guide to Health Monitor.">
+<meta property="og:image" content="https://ashworx-global.github.io/HealthMonitor/images/dashboard.png">
+<meta property="og:url" content="https://ashworx-global.github.io/HealthMonitor/phone.html">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.png" alt="" width="32" height="32">Health Monitor</a>
+<nav aria-label="Main"><a href="features.html">Tour</a><a href="install.html">Install</a><a href="guide.html">Using it</a><a href="settings.html">Settings</a><a href="phone.html" aria-current=page>Phone app</a><a href="troubleshooting.html">Troubleshooting</a><a href="https://github.com/Ashworx-Global/HealthMonitor">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="wrap guide">
+<aside><details open><summary>On this page</summary><ul><li><a href="#set-it-up">Set it up</a></li><li><a href="#use-it">Use it</a></li><li><a href="#work-on-it">Work on it</a></li></ul></details></aside>
+<article><h1>The phone app</h1>
+<p>An Android app (8.0 or later) that logs gym workouts, food and drink, and passes on your sleep from Garmin Connect. It sends them to Health Monitor on your computer over your own network. It has no account and uses no online service of its own.</p>
+<p><a class="shot" href="images/phone-app.png" style="--w:720px"><img src="images/phone-app.png" alt="The Training and Food tabs" width="1080" height="1048" loading="lazy"></a></p>
+<h2 id="set-it-up">Set it up</h2>
+<h3 id="1-install-it">1. Install it</h3>
+<p>Either:</p>
+<ul>
+<li><strong>On the phone:</strong> download <code>HealthMonitor-Companion-&lt;version&gt;.apk</code> from the <a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">latest release</a>, open it, and allow installing unknown apps when asked.</li>
+<li><strong>Over USB:</strong> turn on USB debugging on the phone, connect it, and press <strong>Install on a phone over USB</strong> in <strong>Settings, Phone companion</strong> on the computer. This needs <a href="https://developer.android.com/tools/releases/platform-tools"><code>adb</code></a>.</li>
+</ul>
+<h3 id="2-pair-it">2. Pair it</h3>
+<p><a class="shot" href="images/settings-phone-pairing.png" style="--w:780px"><img src="images/settings-phone-pairing.png" alt="The pairing code on the computer" width="1170" height="932" loading="lazy"></a></p>
+<ol>
+<li>On the computer open <strong>Settings, Phone companion</strong> and press <strong>Pair a phone</strong>.</li>
+<li>On the phone tap <strong>Pair with computer</strong> at the top right (<strong>Pair a phone</strong> in 0.4.0 and earlier), and choose your computer.</li>
+<li>Enter the six-digit code. It works once, for five minutes.</li>
+</ol>
+<p>If the computer is not listed, enter the address shown in Settings under <strong>Not showing up? Enter it directly</strong>.</p>
+<h3 id="3-allow-sleep-optional">3. Allow sleep (optional)</h3>
+<ol>
+<li>In Garmin Connect, let it write sleep to <strong>Health Connect</strong>.</li>
+<li>In HM Gym tap <strong>Sync sleep</strong> and allow access.</li>
+</ol>
+<p>The app asks for sleep only, and only reads it.</p>
+<h2 id="use-it">Use it</h2>
+<p><strong>Training.</strong> Tap <strong>Start workout</strong> and add exercises from the list, or type your own. Enter each set and tick it, which starts the rest timer. Sets can be warm-up, working, drop or to failure. A finished workout can be edited, deleted, or started again with <strong>Repeat this workout</strong>.</p>
+<p><strong>Rest timer.</strong> Tap <strong>Rest between sets</strong> in a workout to change how long it runs, from 15 seconds to 10 minutes. The phone vibrates when the rest is over. If the screen is off or you are in another app it shows a notification, so allow notifications when asked.</p>
+<p><strong>Food.</strong> Tap a drink, food or meal combo to log it, or use <strong>Add something else</strong>. The buttons are <a href="settings.html#quick-add">chosen on the computer</a>. An entry without calories is counted as unknown, not as zero.</p>
+<p><strong>Syncing.</strong> The app syncs when you open it or come back to it, after you log or change something, and when you tap <strong>Sync now</strong>. Entries stay on the phone until the computer has them, and sending something twice does no harm. If the computer's address changes, the phone looks for it again. Edits and deletions reach the computer too, which needs 0.5.0 or later on both.</p>
+<p><strong>Updates.</strong> When your computer has a newer version, <strong>App update ready</strong> appears after a sync. Tap <strong>Download &amp; install</strong>. It is offered again if you cancel.</p>
+<p>Something not working? See <a href="troubleshooting.html#the-phone">Troubleshooting</a>.</p>
+<h2 id="work-on-it">Work on it</h2>
+<p>Kotlin and Jetpack Compose, in one module.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Folder in <code>app/src/main/java/app/healthmonitor/companion</code></th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ui/</code></td>
+<td>The screens. <code>App.kt</code> chooses the screen, and <code>AppViewModel.kt</code> holds the state and does the work</td>
+</tr>
+<tr>
+<td><code>model/</code></td>
+<td>Workouts, sets, food and drink, and how they are written as JSON</td>
+</tr>
+<tr>
+<td><code>data/</code></td>
+<td><code>Store.kt</code> saves everything on the phone. <code>ExerciseLibrary.kt</code> is the exercise list</td>
+</tr>
+<tr>
+<td><code>sync/</code></td>
+<td><code>SyncClient.kt</code> talks to the computer. <code>HealthConnectSleep.kt</code> reads sleep. <code>SyncRules.kt</code> decides what still has to be sent</td>
+</tr>
+<tr>
+<td><code>rest/</code></td>
+<td>The rest timer's alarm and notification</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="build-it">Build it</h3>
+<p><strong>On GitHub, with nothing to install.</strong> Push a change under <code>android/</code> to any branch. The <strong>Android test build</strong> workflow runs the tests and builds an app signed with the release key, so it installs over the one on your phone. Download it from the run's page, under Artifacts. <a href="https://github.com/Ashworx-Global/HealthMonitor/blob/main/RELEASING.md#try-a-phone-app-change-without-a-release">More about test builds</a>.</p>
+<p><strong>On your computer.</strong> You need JDK 17 and the Android SDK with platform 36. In this folder:</p>
+<pre><code class="language-bash">./gradlew :app:testDebugUnitTest
+</code></pre>
+<pre><code class="language-bash">./gradlew :app:assembleDebug
+</code></pre>
+<p>An app built this way has another signature, so it cannot be installed over a released one. Uninstalling the released app first deletes what it has not synced.</p>
+<p>The version comes from <a href="https://github.com/Ashworx-Global/HealthMonitor/blob/main/VERSION"><code>VERSION</code></a>, and the build number is the number of commits, so a phone never accepts an older build by mistake.</p>
+<h3 id="how-it-talks-to-the-computer">How it talks to the computer</h3>
+<p>Plain HTTP on the local network, port 47321. The phone finds computers with a UDP broadcast on port 47322. Pairing swaps the code for a random key, and every other request must carry it. The connection is <strong>not encrypted</strong>, so use a network you trust.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/hello</code></td>
+<td>Says which computer this is. Needs no key</td>
+</tr>
+<tr>
+<td><code>POST /v1/pair</code></td>
+<td>Swaps the six-digit code for a key</td>
+</tr>
+<tr>
+<td><code>GET /v1/status</code></td>
+<td>Checks the connection, and whether there is an app update</td>
+</tr>
+<tr>
+<td><code>GET /v1/update/apk</code></td>
+<td>Downloads the update</td>
+</tr>
+<tr>
+<td><code>POST /v1/workouts</code>, <code>/v1/nutrition</code>, <code>/v1/sleep</code></td>
+<td>Sends entries. Each gets its own result, and repeats are safe</td>
+</tr>
+<tr>
+<td><code>POST /v1/deletions</code></td>
+<td>Removes workouts and food that were deleted on the phone. Nothing from the watch or Hevy can be removed this way</td>
+</tr>
+<tr>
+<td><code>GET /v1/nutrition-library</code></td>
+<td>Gets the quick-add list and meal combos</td>
+</tr>
+</tbody>
+</table></div>
+<p>The computer's side is in <a href="https://github.com/Ashworx-Global/HealthMonitor/blob/main/dotnet/HealthMonitor.Core/CompanionServer.cs"><code>CompanionServer.cs</code></a> and <a href="https://github.com/Ashworx-Global/HealthMonitor/blob/main/dotnet/HealthMonitor.Core/PhoneSync.cs"><code>PhoneSync.cs</code></a>. Change both sides together, and remember that a phone may run an older version than the computer.</p>
+
+<p class="edit"><a href="https://github.com/Ashworx-Global/HealthMonitor/edit/main/android/README.md">Suggest a change to this page</a></p></article>
+</div>
+</main>
+<footer><div class="wrap">
+<p>Health Monitor describes your data. It is not a medical device, and nothing in it is medical advice.</p>
+<p><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">Version 0.8.0</a> <a href="versions.html">All versions</a> <a href="https://github.com/Ashworx-Global/HealthMonitor/issues">Report a problem</a> <a href="https://github.com/Ashworx-Global/HealthMonitor">Source code</a></p>
+</div></footer>
+<script>if (matchMedia('(max-width: 899px)').matches) document.querySelector('aside details').open = false</script>
+</body>
+</html>

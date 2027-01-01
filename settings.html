@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings – Health Monitor</title>
+<meta name="description" content="Settings: a guide to Health Monitor.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Settings – Health Monitor">
+<meta property="og:description" content="Settings: a guide to Health Monitor.">
+<meta property="og:image" content="https://ashworx-global.github.io/HealthMonitor/images/dashboard.png">
+<meta property="og:url" content="https://ashworx-global.github.io/HealthMonitor/settings.html">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.png" alt="" width="32" height="32">Health Monitor</a>
+<nav aria-label="Main"><a href="features.html">Tour</a><a href="install.html">Install</a><a href="guide.html">Using it</a><a href="settings.html" aria-current=page>Settings</a><a href="phone.html">Phone app</a><a href="troubleshooting.html">Troubleshooting</a><a href="https://github.com/Ashworx-Global/HealthMonitor">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="wrap guide">
+<aside><details open><summary>On this page</summary><ul><li><a href="#general">General</a></li><li><a href="#ai">AI</a></li><li><a href="#google-drive-backup">Google Drive backup</a></li><li><a href="#hevy">Hevy</a></li><li><a href="#goals-and-badges">Goals and badges</a></li><li><a href="#phone-companion">Phone companion</a></li><li><a href="#about-and-updates">About and updates</a></li></ul></details></aside>
+<article><h1>Settings</h1>
+<p>Open them with <strong>Settings</strong> at the top of the window. The pictures show version 0.4.0 with example values.</p>
+<h2 id="general">General</h2>
+<p><a class="shot" href="images/settings-general.png" style="--w:780px"><img src="images/settings-general.png" alt="General settings: theme, archive folder, time zone and watch folder" width="1170" height="932" loading="lazy"></a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Appearance</td>
+<td>Dark, light, or the same as your computer</td>
+</tr>
+<tr>
+<td>Archive folder</td>
+<td>Where your data is kept. A new folder is used after a restart, and your days are <strong>not</strong> moved: copy the contents of the old folder first</td>
+</tr>
+<tr>
+<td>Time zone</td>
+<td>Decides which day a reading belongs to, for what is imported from now on</td>
+</tr>
+<tr>
+<td>Watch folder</td>
+<td>Only needed when the watch is not found by itself</td>
+</tr>
+</tbody>
+</table></div>
+<p>Scroll down for the rest:</p>
+<p><a class="shot" href="images/settings-background.png" style="--w:780px"><img src="images/settings-background.png" alt="Reading archived files again, and running in the background" width="1170" height="932" loading="lazy"></a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read archived watch files again</td>
+<td>Adds what this version can read from your saved files and an older one could not. Nothing is removed</td>
+</tr>
+<tr>
+<td>Keep running when the window is closed</td>
+<td>Stays in the menu bar or system tray, so the phone and watch can sync at any time</td>
+</tr>
+<tr>
+<td>Start when I log in</td>
+<td>Opens the app by itself</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="ai">AI</h2>
+<p>Optional. It adds a short comment to new days, and to a day or month when you ask.</p>
+<p><a class="shot" href="images/settings-ai.png" style="--w:780px"><img src="images/settings-ai.png" alt="AI settings filled in for OpenRouter" width="1170" height="932" loading="lazy"></a></p>
+<p>The grey text in empty boxes is only an example. You have to fill the boxes in:</p>
+<ol>
+<li>
+<p><strong>Get a key</strong> from your AI service, for example <a href="https://openrouter.ai/keys">OpenRouter</a>.</p>
+</li>
+<li>
+<p><strong>Put the key in an environment variable.</strong> It never goes in the app.</p>
+<ul>
+<li>macOS: add <code>export OPENROUTER_API_KEY=&quot;your key&quot;</code> to the file <code>~/.zprofile</code>.</li>
+<li>Linux: add the same line to <code>~/.profile</code>. If the app does not find it, log out and in.</li>
+<li>Windows: use <em>Edit environment variables for your account</em>, then restart the app.</li>
+</ul>
+</li>
+<li>
+<p><strong>Enter the address</strong> of the service:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenRouter</td>
+<td><code>https://openrouter.ai/api/v1/chat/completions</code></td>
+</tr>
+<tr>
+<td>OpenAI</td>
+<td><code>https://api.openai.com/v1/chat/completions</code></td>
+</tr>
+<tr>
+<td>Groq</td>
+<td><code>https://api.groq.com/openai/v1/chat/completions</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Any other OpenAI-compatible service works too, if its address starts with <code>https://</code>.</p>
+</li>
+<li>
+<p><strong>Enter the variable's name</strong>, such as <code>OPENROUTER_API_KEY</code>, not the key.</p>
+</li>
+<li>
+<p><strong>Choose a model.</strong> <strong>Get the list</strong> asks the service which it has, with free ones first. On OpenRouter a model looks like <code>openai/gpt-4o-mini</code>.</p>
+</li>
+<li>
+<p>Press <strong>Save</strong>, then try <strong>Ask AI about this day</strong> on any day.</p>
+</li>
+</ol>
+<p><strong>Turn off</strong> stops it. <a href="guide.html#what-is-sent">What is sent, and what never is</a>.</p>
+<h3 id="claude-desktop">Claude Desktop</h3>
+<p><a class="shot" href="images/settings-claude.png" style="--w:780px"><img src="images/settings-claude.png" alt="The Add to Claude Desktop button" width="1170" height="932" loading="lazy"></a></p>
+<p><strong>Add to Claude Desktop</strong> lets you ask <a href="https://claude.ai/download">Claude</a> about your archive. It needs no address or key. Confirm the install in Claude, then ask, for example, <em>&quot;Compare my last two weeks in Health Monitor&quot;</em>.</p>
+<h2 id="google-drive-backup">Google Drive backup</h2>
+<p><a class="shot" href="images/settings-backup.png" style="--w:780px"><img src="images/settings-backup.png" alt="Backup folder and automatic backup" width="1170" height="932" loading="lazy"></a></p>
+<ol>
+<li>Install <a href="https://www.google.com/drive/download/">Google Drive for desktop</a> and sign in.</li>
+<li>Press the button with your account's name, or <strong>Browse…</strong> to use any other folder.</li>
+<li>Tick <strong>Back up automatically</strong> and press <strong>Save</strong>. <strong>Back up now</strong> makes a copy straight away.</li>
+</ol>
+<p>The copy is <strong>not encrypted</strong> and holds everything, including your journal and medical reports. API keys are not in it. <a href="guide.html#google-drive-backup">More about backup and restoring</a>.</p>
+<h2 id="hevy">Hevy</h2>
+<p><a class="shot" href="images/settings-hevy.png" style="--w:780px"><img src="images/settings-hevy.png" alt="Hevy settings: API key, variable, or a folder of exports" width="1170" height="932" loading="lazy"></a></p>
+<p>Use one of these:</p>
+<ul>
+<li><strong>API key</strong>, with Hevy Pro. Paste it, or enter the name of an environment variable that holds it, and press <strong>Save and sync now</strong>.</li>
+<li><strong>Exports</strong>, with any account. Press <strong>Import a CSV file…</strong> once, or choose a folder that is checked every minute.</li>
+</ul>
+<p><strong>Read everything again</strong> reads your whole Hevy history again. Nothing is added twice. <a href="guide.html#hevy-gym-log">More about Hevy</a>.</p>
+<h2 id="goals-and-badges">Goals and badges</h2>
+<p><a class="shot" href="images/settings-goals.png" style="--w:780px"><img src="images/settings-goals.png" alt="Daily goals and how badges work" width="1170" height="932" loading="lazy"></a></p>
+<p>Your own targets for each day. Set one to 0 to switch it off. Calories are a budget to stay within, and off until you enter a number. <a href="features.html#badges">How badges work</a>.</p>
+<h2 id="phone-companion">Phone companion</h2>
+<p><a class="shot" href="images/settings-phone-pairing.png" style="--w:780px"><img src="images/settings-phone-pairing.png" alt="Pairing a phone with a six-digit code" width="1170" height="932" loading="lazy"></a></p>
+<p>Press <strong>Pair a phone</strong> and enter the code in the phone app. A code works once, for five minutes. The box at the top shows this computer's address, in case the phone does not find it by itself. Paired phones are listed below, where you can also remove one.</p>
+<p><strong>Install on a phone over USB</strong> puts the app on a phone connected by cable. <a href="phone.html">The phone app's guide</a> explains all the steps.</p>
+<h3 id="quick-add">Quick add</h3>
+<p><a class="shot" href="images/settings-quick-add.png" style="--w:780px"><img src="images/settings-quick-add.png" alt="The drinks and foods the phone offers" width="1170" height="932" loading="lazy"></a></p>
+<p>These are the one-tap buttons on the phone. Press <strong>Drink</strong> to switch between drink and food. Give an item its calories to have it counted. Adding a name that is already there adds another serving to it. You can also send something you ate here from the <a href="features.html#food">Food tab</a>: press <strong>Change</strong> beside it, then <strong>Put on phone</strong>. The phone gets changes the next time it syncs.</p>
+<h3 id="meal-combos">Meal combos</h3>
+<p><a class="shot" href="images/settings-meal-combos.png" style="--w:780px"><img src="images/settings-meal-combos.png" alt="A meal that logs three items at once" width="1170" height="932" loading="lazy"></a></p>
+<p>One tap logs every item in the meal. Type the items with commas between them, with calories if you like: <code>apple=95, tomato=22, lettuce=5</code>.</p>
+<h2 id="about-and-updates">About and updates</h2>
+<p><a class="shot" href="images/settings-about.png" style="--w:780px"><img src="images/settings-about.png" alt="The version, and checking for updates" width="1170" height="932" loading="lazy"></a></p>
+<p>Shows your version and looks for a newer one. Turn off <strong>Install new versions automatically</strong> to be asked first. A copy installed with apt is updated by apt. <a href="install.html#updates">More about updates</a>.</p>
+
+<p class="edit"><a href="https://github.com/Ashworx-Global/HealthMonitor/edit/main/docs/SETTINGS.md">Suggest a change to this page</a></p></article>
+</div>
+</main>
+<footer><div class="wrap">
+<p>Health Monitor describes your data. It is not a medical device, and nothing in it is medical advice.</p>
+<p><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">Version 0.8.0</a> <a href="versions.html">All versions</a> <a href="https://github.com/Ashworx-Global/HealthMonitor/issues">Report a problem</a> <a href="https://github.com/Ashworx-Global/HealthMonitor">Source code</a></p>
+</div></footer>
+<script>if (matchMedia('(max-width: 899px)').matches) document.querySelector('aside details').open = false</script>
+</body>
+</html>

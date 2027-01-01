@@ -1,0 +1,28 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Date: Fri, 01 Jan 2027 21:01:04 +0000
+MD5Sum:
+ 8a9cf805ffd5e138511a3e03e2282764             1824 Packages
+ 98f530c3be5bc2d5138704cc83d6c0b7              843 Packages.gz
+ 72defce9aea07648fe8fbbdc71289221               38 Release
+SHA1:
+ 8a97b86447ad0561652dea70df6753133bb48a77             1824 Packages
+ 2815d8060f6b03422ca45cc3badc8cad8bc330c7              843 Packages.gz
+ 335b9c4a942335f752c079f7126d7b59103413c4               38 Release
+SHA256:
+ f144d5833fb34c9be47c1f0235ea96a735291e7bf97e6b111df6d5102f066d76             1824 Packages
+ 2f29f494cd805fd830d494a61e10bda490e42daecc8d6a8e563092d8aedd6265              843 Packages.gz
+ d25c044677c388d8d089c6257c7e3e2baf92ee4c64e92c216ce6bd701f8ace6d               38 Release
+SHA512:
+ 28c2527be9020e3dd19e2dba62a354a75d976fd77953f83f0e5b829a8a8b87b303c64adcaaf92915c7e05073ad194facae6fcbe4b93ae2f70ca81bd99c51c094             1824 Packages
+ 4f6013cd7b1f63841cef63411f06d075982f73c72d88d6a71d72befaf0c8f95456ab09f66c4c6c17451ef2a238a4cf006bf5d685939837d4106e8815bb638d26              843 Packages.gz
+ 7000a24849f54aaefeeaeb55a441bc1bfb66b6b007049e07dbc7ddce6bed58d40adc123d6458cd49a651fab048e153f633734cb346ab6c1bff548054992909e3               38 Release
+-----BEGIN PGP SIGNATURE-----
+
+iJcEARYKAD8WIQStXjq2/Opc5jL3GFoE+EP+qbwMXwUCazgUECEcbm9yZXBseUB1
+c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20ACgkQBPhD/qm8DF9tXwD/QKXc+W4KjYcN
+P8I+m/OBIzsJNi0u+GgXfvYLlzYUm9cBAO48OVqieR4ugg2JDV6ChaK+g3U1NpNw
+4xTDLCE3fA4A
+=SqBA
+-----END PGP SIGNATURE-----

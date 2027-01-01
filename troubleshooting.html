@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting – Health Monitor</title>
+<meta name="description" content="Troubleshooting: a guide to Health Monitor.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Troubleshooting – Health Monitor">
+<meta property="og:description" content="Troubleshooting: a guide to Health Monitor.">
+<meta property="og:image" content="https://ashworx-global.github.io/HealthMonitor/images/dashboard.png">
+<meta property="og:url" content="https://ashworx-global.github.io/HealthMonitor/troubleshooting.html">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="icon.png" alt="" width="32" height="32">Health Monitor</a>
+<nav aria-label="Main"><a href="features.html">Tour</a><a href="install.html">Install</a><a href="guide.html">Using it</a><a href="settings.html">Settings</a><a href="phone.html">Phone app</a><a href="troubleshooting.html" aria-current=page>Troubleshooting</a><a href="https://github.com/Ashworx-Global/HealthMonitor">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="wrap guide">
+<aside><details open><summary>On this page</summary><ul><li><a href="#installing-and-updating">Installing and updating</a></li><li><a href="#the-window">The window</a></li><li><a href="#the-watch">The watch</a></li><li><a href="#the-phone">The phone</a></li><li><a href="#sleep">Sleep</a></li><li><a href="#ai">AI</a></li><li><a href="#food">Food</a></li><li><a href="#journal-and-medical-records">Journal and medical records</a></li><li><a href="#the-archive">The archive</a></li><li><a href="#reporting-a-problem">Reporting a problem</a></li></ul></details></aside>
+<article><h1>Troubleshooting</h1>
+<h2 id="installing-and-updating">Installing and updating</h2>
+<h3 id="macos-says-the-app-cannot-be-opened">macOS says the app cannot be opened</h3>
+<p>The app is not signed with an Apple developer certificate. Try to open it once, then go to <strong>System Settings, Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong>. This is only needed after installing from the disk image, not after updates.</p>
+<h3 id="windows-shows-a-smartscreen-warning">Windows shows a SmartScreen warning</h3>
+<p>Choose <strong>More info</strong>, then <strong>Run anyway</strong>. The app is not code-signed.</p>
+<h3 id="the-app-does-not-update-itself">The app does not update itself</h3>
+<ul>
+<li><strong>macOS:</strong> it must be in <strong>Applications</strong>, not opened from the disk image.</li>
+<li><strong>Windows and Linux zip:</strong> it must be in a folder you can write to, not <code>C:\Program Files</code>.</li>
+<li><strong>apt:</strong> use <code>sudo apt update &amp;&amp; sudo apt upgrade</code>.</li>
+<li><strong>Windows with Claude Desktop:</strong> quit Claude, which keeps the app in use, and try again.</li>
+</ul>
+<p>Press the version at the bottom left to check for an update and see the reason if one failed.</p>
+<h2 id="the-window">The window</h2>
+<h3 id="it-shows-old-information-or-stops-responding">It shows old information, or stops responding</h3>
+<p>Press <strong>⟳ Refresh</strong> beside the calendar, or F5 or Cmd+R (Ctrl+R on Windows and Linux). It reads everything again and shows the time it did.</p>
+<p>If that does nothing, quit the app and open it again. Nothing is lost: the journal is saved as you write. The app notes when its window stopped answering or drawing in <code>stalls.log</code>, beside <code>settings.json</code> (see <a href="troubleshooting.html#where-the-files-are">Where the files are</a>). The file has only dates and times. Include it when you <a href="troubleshooting.html#reporting-a-problem">report the problem</a>.</p>
+<h2 id="the-watch">The watch</h2>
+<h3 id="watch-not-connected">&quot;Watch not connected&quot;</h3>
+<ol>
+<li>Use a USB <strong>data</strong> cable. Many cables only charge.</li>
+<li>Unlock the watch and connect it again.</li>
+<li>Check that your computer shows a new drive with a <code>GARMIN</code> folder in it.</li>
+<li>If it does, choose that drive as <strong>Watch folder</strong> in <strong>Settings, General</strong>.</li>
+</ol>
+<p>If your computer never shows the drive, export activities from Garmin Connect (gear icon, <strong>Export Original</strong>) and use <strong>Import FIT files…</strong>.</p>
+<h3 id="a-day-has-an-activity-but-no-steps">A day has an activity but no steps</h3>
+<p>Steps are in the watch's monitoring files, not in the activity. Connect the watch and press <strong>Import from watch</strong>.</p>
+<h2 id="the-phone">The phone</h2>
+<h3 id="the-phone-does-not-find-the-computer">The phone does not find the computer</h3>
+<ol>
+<li>Health Monitor must be open on the computer, or <a href="settings.html#general">kept running</a> in the background.</li>
+<li>Both must be on the same network. Guest Wi-Fi often keeps devices apart, and so can a VPN.</li>
+<li>If your computer asks whether Health Monitor may use the local network or accept connections, allow it.</li>
+<li>Otherwise enter the address by hand: it is in <strong>Settings, Phone companion</strong>, and the phone asks for it under <strong>Not showing up? Enter it directly</strong>.</li>
+</ol>
+<p>The computer uses TCP port 47321 for syncing and UDP port 47322 for being found.</p>
+<h3 id="no-pairing-in-progress-or-too-many-wrong-codes">&quot;No pairing in progress&quot; or &quot;Too many wrong codes&quot;</h3>
+<p>A code works once, for five minutes and five attempts. Press <strong>Pair a phone</strong> again for a new one.</p>
+<h3 id="the-phone-does-not-say-when-a-rest-is-over">The phone does not say when a rest is over</h3>
+<p>With the screen off, the rest timer needs a notification. In a workout tap <strong>Rest between sets</strong>: if notifications are off, it says so and has a button to the setting. Versions up to 0.4.0 only vibrate while the app is open.</p>
+<h3 id="a-workout-i-edited-or-deleted-is-still-the-old-one-on-the-computer">A workout I edited or deleted is still the old one on the computer</h3>
+<p>Versions up to 0.4.0 did not pass these on. Update both the computer and the phone. Then open the workout on the phone, tap <strong>Edit</strong> and <strong>Save</strong>, and it is sent again. One you deleted before updating cannot be removed this way any more.</p>
+<h3 id="the-phone-app-will-not-install-over-the-old-one">The phone app will not install over the old one</h3>
+<p>Android only accepts an update signed with the same key. Use the app from a release, not one you built yourself. To switch, uninstall the old one first, but <strong>sync before you do</strong>: anything not yet sent is lost.</p>
+<h3 id="installing-over-usb-does-not-work">Installing over USB does not work</h3>
+<p>Turn on <strong>USB debugging</strong> in the phone's Developer options, and tap <strong>Allow</strong> on the question it shows. The computer needs Google's <a href="https://developer.android.com/tools/releases/platform-tools">platform-tools</a> (<code>adb</code>). Connect only one phone.</p>
+<h2 id="sleep">Sleep</h2>
+<h3 id="no-sleep-is-shown">No sleep is shown</h3>
+<p>The watch's own files hold no sleep length, so it has to come through the phone:</p>
+<ol>
+<li>Sync the watch with <strong>Garmin Connect</strong> on the phone.</li>
+<li>Let Garmin Connect write sleep to <strong>Health Connect</strong>, in its settings.</li>
+<li>In HM Gym press <strong>Sync sleep</strong> and allow access to sleep.</li>
+</ol>
+<p>Each sync sends the last 14 days.</p>
+<h2 id="ai">AI</h2>
+<h3 id="the-key-is-not-found">The key is not found</h3>
+<ul>
+<li>Enter the variable's <strong>name</strong> in Settings, not the key.</li>
+<li>Check the name is spelled the same in <code>~/.zprofile</code> (macOS) or <code>~/.profile</code> (Linux).</li>
+<li>On Linux log out and in. On Windows restart the app.</li>
+</ul>
+<h3 id="the-address-or-model-is-refused">The address or model is refused</h3>
+<p>The address must start with <code>https://</code>, and must not contain a name, password or <code>?</code>. See <a href="settings.html#ai">the addresses</a>. On OpenRouter the model needs its provider in front, such as <code>openai/gpt-4o-mini</code>.</p>
+<h3 id="a-reply-is-discarded">A reply is discarded</h3>
+<p>Replies with numbers in them, or dates you have no data for, are thrown away because they cannot be checked. Ask again, or try another model.</p>
+<h2 id="food">Food</h2>
+<h3 id="a-food-is-missing-or-its-calories-look-wrong">A food is missing, or its calories look wrong</h3>
+<p>The products were copied from labels by volunteers, so some are missing and some numbers are out of date. The label on the packet is always right.</p>
+<ul>
+<li><strong>Missing:</strong> press <strong>+ Add my own</strong> on the Food tab and copy the numbers from the label. To help everyone, add the product to <a href="https://world.openfoodfacts.org">Open Food Facts</a> too.</li>
+<li><strong>Wrong:</strong> press <strong>Change</strong> beside what you logged and type the right calories. To keep the right numbers for next time, save it with <strong>+ Add my own</strong>. Yours come first when you search.</li>
+</ul>
+<h3 id="work-it-out-does-not-work">&quot;Work it out&quot; does not work</h3>
+<p>It needs an <a href="settings.html#ai">AI service</a>, and says what is wrong above the results. Looking foods up by name works without one.</p>
+<h2 id="journal-and-medical-records">Journal and medical records</h2>
+<h3 id="the-journal-only-checks-grammar">The journal only checks grammar</h3>
+<p>The app found no spelling dictionary. Versions from 0.5.0 come with English ones, so update first if your computer is set to English. They are not used on a computer set to another language, where they would mark every word as wrong.</p>
+<p>For another language, or an older version, add a hunspell dictionary: a pair of files such as <code>fr_FR.aff</code> and <code>fr_FR.dic</code>.</p>
+<ul>
+<li><strong>Debian, Ubuntu and Mint:</strong> <code>sudo apt install hunspell-en-gb</code>, or the package for your language.</li>
+<li><strong>macOS:</strong> put the two files in <code>/usr/local/share/hunspell</code>. LibreOffice publishes <a href="https://github.com/LibreOffice/dictionaries">dictionaries for many languages</a>.</li>
+<li><strong>Windows:</strong> adding your own is not supported yet.</li>
+</ul>
+<p>Restart the app afterwards.</p>
+<h3 id="no-extractable-text">&quot;No extractable text&quot;</h3>
+<p>The report is a scan or photo. It is kept, but its values cannot be read.</p>
+<h2 id="the-archive">The archive</h2>
+<h3 id="the-archive-folder-is-not-available">The archive folder is not available</h3>
+<p>The folder you chose is not there, for example because its drive is disconnected. Nothing is imported until it is back. Connect it and start the app again, or choose another folder in <strong>Settings, General</strong>.</p>
+<h3 id="restoring-a-backup">Restoring a backup</h3>
+<p>Close the app. Copy the contents of <code>HealthMonitor Backup/&lt;computer name&gt;</code> from your backup folder into the archive folder, and open the app again.</p>
+<h3 id="where-the-files-are">Where the files are</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Folder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS</td>
+<td><code>~/Library/Application Support/HealthMonitor.Desktop</code></td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>~/.local/share/HealthMonitor.Desktop</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>%LOCALAPPDATA%\HealthMonitor.Desktop</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The archive is the <code>archive</code> folder inside it, unless you chose another. Settings are beside it, in <code>settings.json</code>.</p>
+<h2 id="reporting-a-problem">Reporting a problem</h2>
+<p><a href="https://github.com/Ashworx-Global/HealthMonitor/issues">Open an issue</a> with the version from the bottom left of the window, your operating system, and what you did. Issues are public, so leave out health data, keys and addresses.</p>
+
+<p class="edit"><a href="https://github.com/Ashworx-Global/HealthMonitor/edit/main/docs/TROUBLESHOOTING.md">Suggest a change to this page</a></p></article>
+</div>
+</main>
+<footer><div class="wrap">
+<p>Health Monitor describes your data. It is not a medical device, and nothing in it is medical advice.</p>
+<p><a href="https://github.com/Ashworx-Global/HealthMonitor/releases/latest">Version 0.8.0</a> <a href="versions.html">All versions</a> <a href="https://github.com/Ashworx-Global/HealthMonitor/issues">Report a problem</a> <a href="https://github.com/Ashworx-Global/HealthMonitor">Source code</a></p>
+</div></footer>
+<script>if (matchMedia('(max-width: 899px)').matches) document.querySelector('aside details').open = false</script>
+</body>
+</html>
