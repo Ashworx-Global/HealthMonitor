@@ -107,15 +107,16 @@ public sealed class ArchiveStore(string archiveRoot)
         return existing >= 0 ? "updated" : "created";
     }
 
-    /// <summary>Adds a workout logged on the phone as an activity with its sets, once per workout id. Returns "created" or "unchanged".</summary>
+    /// <summary>Adds a workout logged on the phone as an activity with its sets, or replaces it when it was corrected on the phone. Returns "created", "updated" or "unchanged".</summary>
     public async Task<string> AddPhoneWorkoutAsync(DateOnly day, Activity activity, CancellationToken ct = default)
     {
         using var _ = await LockAsync(ct);
         var data = await LoadOrCreateAsync(day, ct);
-        if (data.Activities.Any(a => a.Id == activity.Id)) return "unchanged";
-        data.Activities.Add(activity);
+        var existing = data.Activities.FindIndex(a => a.Id == activity.Id);
+        if (existing >= 0 && (!FromPhone(data.Activities[existing]) || JsonSerializer.Serialize(data.Activities[existing]) == JsonSerializer.Serialize(activity))) return "unchanged";
+        if (existing >= 0) data.Activities[existing] = activity; else data.Activities.Add(activity);
         await SaveAsync(day, data, ct);
-        return "created";
+        return existing >= 0 ? "updated" : "created";
     }
 
     /// <summary>Like <see cref="AddCompanionEntryAsync"/> but says whether anything was added.</summary>
@@ -127,6 +128,21 @@ public sealed class ArchiveStore(string archiveRoot)
         data.CompanionEntries.Add(entry);
         await SaveAsync(day, data, ct);
         return "created";
+    }
+
+    private static bool FromPhone(Activity activity) => activity.Source is "phone" or "companion";
+
+    /// <summary>
+    /// Removes a workout or food entry the phone deleted. Only what came from a phone can be removed this way. Looks a day either
+    /// side too, in case the time zone setting changed since it arrived. Returns the day it was on, or null if it is not here.
+    /// </summary>
+    public async Task<DateOnly?> RemovePhoneItemAsync(DateOnly day, string id, bool workout, CancellationToken ct = default)
+    {
+        foreach (var candidate in new[] { day, day.AddDays(-1), day.AddDays(1) })
+            if (await UpdateDayAsync(candidate, data => (workout
+                    ? data.Activities.RemoveAll(a => a.Id == id && FromPhone(a))
+                    : data.CompanionEntries.RemoveAll(e => e.Id == id && e.Kind == "nutrition")) > 0, ct)) return candidate;
+        return null;
     }
 
     private readonly SemaphoreSlim _writing = new(1, 1);

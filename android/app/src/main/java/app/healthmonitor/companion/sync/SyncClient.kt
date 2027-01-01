@@ -24,9 +24,10 @@ private const val DISCOVERY_MESSAGE = "HEALTHMONITOR_DISCOVER_V1"
 data class Pairing(val host: String, val port: Int, val token: String, val serverId: String, val serverName: String)
 data class FoundComputer(val name: String, val host: String, val port: Int, val serverId: String)
 /** An app update the computer has pushed; sha256 is a content fingerprint of the APK, not a version number. */
-data class PendingUpdate(val sha256: String, val size: Long, val pushedAt: String)
+data class PendingUpdate(val sha256: String, val size: Long, val pushedAt: String, val versionCode: Long = 0)
 data class ServerCheck(val name: String, val update: PendingUpdate?)
-class SyncException(message: String) : Exception(message)
+/** [status] is what the computer answered, or null if it could not be reached. */
+class SyncException(message: String, val status: Int? = null) : Exception(message)
 
 /** Talks to the Health Monitor desktop app on the local network (or over USB via `adb reverse`). */
 object SyncClient {
@@ -66,7 +67,7 @@ object SyncClient {
 
     suspend fun check(p: Pairing): ServerCheck = withContext(Dispatchers.IO) {
         val reply = request("GET", p.host, p.port, "/v1/status", p.token, null)
-        val update = reply.optJSONObject("update")?.let { PendingUpdate(it.getString("sha256"), it.optLong("size"), it.optString("pushedAt")) }
+        val update = reply.optJSONObject("update")?.let { PendingUpdate(it.getString("sha256"), it.optLong("size"), it.optString("pushedAt"), it.optLong("versionCode")) }
         ServerCheck(reply.optString("name", p.serverName), update)
     }
 
@@ -87,6 +88,14 @@ object SyncClient {
     /** Upload nights of sleep read from Health Connect; returns per-night error messages (null = archived). */
     suspend fun uploadSleep(p: Pairing, nights: List<SleepNight>): Map<String, String?> = withContext(Dispatchers.IO) {
         val reply = request("POST", p.host, p.port, "/v1/sleep", p.token, JSONObject().put("sessions", JSONArray(nights.map { it.toWireJson() })))
+        val results = reply.getJSONArray("results")
+        (0 until results.length()).associate { i -> results.getJSONObject(i).let { r -> r.getString("id") to (if (r.has("error")) r.getString("error") else null) } }
+    }
+
+    /** Tell the computer what was deleted here; returns per-item error messages (null = gone). Null instead of a map means the computer is too old to be told. */
+    suspend fun delete(p: Pairing, deletions: List<Deletion>): Map<String, String?>? = withContext(Dispatchers.IO) {
+        val reply = try { request("POST", p.host, p.port, "/v1/deletions", p.token, JSONObject().put("deletions", deletionsToJson(deletions))) }
+        catch (e: SyncException) { if (e.status == 404) return@withContext null else throw e }
         val results = reply.getJSONArray("results")
         (0 until results.length()).associate { i -> results.getJSONObject(i).let { r -> r.getString("id") to (if (r.has("error")) r.getString("error") else null) } }
     }
@@ -135,7 +144,7 @@ object SyncClient {
             val status = connection.responseCode
             val text = (if (status in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             val json = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
-            if (status !in 200..299) throw SyncException(json.optString("error").ifBlank { "Health Monitor answered with HTTP $status" })
+            if (status !in 200..299) throw SyncException(json.optString("error").ifBlank { "Health Monitor answered with HTTP $status" }, status)
             return json
         } catch (e: SyncException) { throw e
         } catch (e: java.io.IOException) {

@@ -2,8 +2,6 @@ package app.healthmonitor.companion.ui
 
 import android.app.Application
 import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,9 +20,17 @@ import app.healthmonitor.companion.model.NutritionPreset
 import app.healthmonitor.companion.model.ServingOption
 import app.healthmonitor.companion.model.SetKind
 import app.healthmonitor.companion.model.Workout
+import app.healthmonitor.companion.rest.RestTimer
+import app.healthmonitor.companion.sync.Deletion
 import app.healthmonitor.companion.sync.FoundComputer
 import app.healthmonitor.companion.sync.HealthConnectSleep
+import app.healthmonitor.companion.sync.MAX_DELETIONS
+import app.healthmonitor.companion.sync.MAX_NUTRITION
+import app.healthmonitor.companion.sync.MAX_WORKOUTS
 import app.healthmonitor.companion.sync.asleepMinutes
+import app.healthmonitor.companion.sync.isNewerApp
+import app.healthmonitor.companion.sync.nutritionAfterUpload
+import app.healthmonitor.companion.sync.workoutsAfterUpload
 import app.healthmonitor.companion.sync.Pairing
 import app.healthmonitor.companion.sync.PendingUpdate
 import app.healthmonitor.companion.sync.SyncClient
@@ -119,12 +125,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- Workout ----------
-    private fun defaultName(): String = when (LocalTime.now().hour) { in 4..11 -> "Morning workout"; in 12..16 -> "Afternoon workout"; else -> "Evening workout" }
+    private val defaultNames = listOf("Morning workout", "Afternoon workout", "Evening workout")
+    private fun defaultName(): String = when (LocalTime.now().hour) { in 4..11 -> defaultNames[0]; in 12..16 -> defaultNames[1]; else -> defaultNames[2] }
 
+    /** Starts a workout, or opens the one in progress. With a [template], the same exercises and sets are laid out again, unticked. */
     fun startWorkout(template: Workout? = null) {
         if (active == null) {
             val exercises = template?.exercises?.map { e -> e.copy(sets = e.sets.map { it.copy(done = false, completedAt = null) }) } ?: emptyList()
-            applyActive(Workout(UUID.randomUUID().toString(), template?.name ?: defaultName(), OffsetDateTime.now().withNano(0).toString(), exercises = exercises))
+            applyActive(Workout(UUID.randomUUID().toString(), template?.name?.takeIf { it !in defaultNames } ?: defaultName(), OffsetDateTime.now().withNano(0).toString(), exercises = exercises))
         }
         screen = Screen.ActiveWorkout
     }
@@ -176,7 +184,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun previousSets(name: String): List<LoggedSet> =
         history.firstNotNullOfOrNull { w -> w.exercises.firstOrNull { it.name.equals(name, ignoreCase = true) }?.sets?.filter { it.done }?.takeIf { it.isNotEmpty() } } ?: emptyList()
 
-    fun discardWorkout() { applyActive(null); restEndsAt = null; screen = Screen.Home }
+    fun discardWorkout() { applyActive(null); skipRest(); screen = Screen.Home }
 
     /** Keep only ticked sets; exercises with none are dropped. Returns false if nothing was ticked. */
     fun finishWorkout(): Boolean {
@@ -185,12 +193,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (exercises.isEmpty()) return false
         val done = w.copy(exercises = exercises, endedAt = OffsetDateTime.now().withNano(0).toString(), name = w.name.ifBlank { defaultName() })
         saveHistory(listOf(done) + history)
-        applyActive(null); restEndsAt = null
+        applyActive(null); skipRest()
         screen = Screen.Detail(done.id)
         sync()
         return true
     }
-    fun deleteWorkout(id: String) { saveHistory(history.filterNot { it.id == id }); screen = Screen.Home }
+    fun deleteWorkout(id: String) {
+        history.firstOrNull { it.id == id }?.let { rememberDeletion(Deletion("workout", it.id, it.startedAt)) }
+        saveHistory(history.filterNot { it.id == id }); screen = Screen.Home
+        if (pairing != null) sync()
+    }
     private fun saveHistory(list: List<Workout>) { history = list; store.saveHistory(list) }
 
     // ---------- Editing a finished workout (e.g. to correct it after an app issue) ----------
@@ -234,12 +246,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun startRest(seconds: Int = restSeconds) {
         restTotal = seconds
         restEndsAt = System.currentTimeMillis() + seconds * 1000L
+        RestTimer.schedule(getApplication(), restEndsAt!!)
         restJob?.cancel()
         restJob = viewModelScope.launch {
             while (true) {
                 val end = restEndsAt ?: return@launch
                 val left = end - System.currentTimeMillis()
-                if (left <= 0) { restEndsAt = null; buzz(); return@launch }
+                // The alarm does the same; whichever comes first wins. This one stops when the phone sleeps.
+                if (left <= 0) { restEndsAt = null; RestTimer.finish(getApplication(), end); return@launch }
                 delay(minOf(left, 500))
             }
         }
@@ -248,12 +262,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val end = restEndsAt ?: return
         restEndsAt = (end + bySeconds * 1000L).coerceAtLeast(System.currentTimeMillis() + 1000)
         restTotal = (restTotal + bySeconds).coerceAtLeast(5)
+        RestTimer.schedule(getApplication(), restEndsAt!!)
     }
-    fun skipRest() { restJob?.cancel(); restEndsAt = null }
+    fun skipRest() { restJob?.cancel(); restEndsAt = null; RestTimer.cancel(getApplication()) }
     fun setDefaultRest(seconds: Int) { restSeconds = seconds.coerceIn(15, 600); store.restSeconds = restSeconds }
-    private fun buzz() {
-        val vibrator = getApplication<Application>().getSystemService(Vibrator::class.java) ?: return
-        if (vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 250, 150, 250), -1))
+    /** True the first time a rest starts on a phone that needs permission for notifications (Android 13 and later). */
+    fun shouldAskForNotifications(): Boolean {
+        if (Build.VERSION.SDK_INT < 33 || store.askedForNotifications || RestTimer.canNotify(getApplication())) return false
+        store.askedForNotifications = true
+        return true
     }
 
     // ---------- Pairing & sync ----------
@@ -287,34 +304,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun unpair() { pairing = null; store.savePairing(null); syncMessage = null }
 
-    /** Send every workout and food/drink entry not yet archived, and refresh the meal library. If the computer's address changed, find it again on the Wi-Fi. */
+    /** Something changed during a sync, which had already collected what to send. */
+    private var syncAgain = false
+    private var lastSyncAt = 0L
+
+    /** Coming back to the app. Not while a sync runs or has only just finished, such as on return from a permission question. */
+    fun onResumed() {
+        if (pairing != null && !syncing && System.currentTimeMillis() - lastSyncAt > 15_000) sync()
+    }
+
+    /** Send every workout, food/drink entry and deletion the computer does not have yet, and refresh the meal library. If the computer's address changed, find it again on the Wi-Fi. */
     fun sync() {
         var p = pairing ?: run { syncMessage = "Pair with Health Monitor to back up your workouts and food log."; return }
-        if (syncing) return
-        val workoutsTodo = history.filter { !it.synced }
-        val nutritionTodo = nutritionHistory.filter { !it.synced }
+        if (syncing) { syncAgain = true; return }
         syncing = true
         viewModelScope.launch {
+            var reached = false
             try {
                 suspend fun <T> withReconnect(block: suspend (Pairing) -> T): T = try { block(p) } catch (e: SyncException) {
                     val moved = runCatching { SyncClient.discover() }.getOrDefault(emptyList()).firstOrNull { it.serverId == p.serverId && it.host != p.host } ?: throw e
                     p = p.copy(host = moved.host, port = moved.port); pairing = p; store.savePairing(p)
                     block(p)
                 }
-                var failedWorkouts = 0; var sentWorkouts = 0
-                if (workoutsTodo.isNotEmpty()) {
-                    val results = withReconnect { SyncClient.upload(it, workoutsTodo) }
-                    saveHistory(history.map { w -> if (results.containsKey(w.id)) { val error = results[w.id]; w.copy(synced = error == null, syncError = error) } else w })
-                    sentWorkouts = results.size; failedWorkouts = results.values.count { it != null }
+                var sent = 0; var failed = 0
+                for (batch in history.filter { !it.synced }.chunked(MAX_WORKOUTS)) {
+                    val results = withReconnect { SyncClient.upload(it, batch) }
+                    saveHistory(workoutsAfterUpload(history, batch, results))
+                    sent += results.size; failed += results.values.count { it != null }
                 }
-                var failedNutrition = 0; var sentNutrition = 0
-                if (nutritionTodo.isNotEmpty()) {
-                    val results = withReconnect { SyncClient.uploadNutrition(it, nutritionTodo) }
-                    saveNutritionHistory(nutritionHistory.map { n -> if (results.containsKey(n.id)) { val error = results[n.id]; n.copy(synced = error == null, syncError = error) } else n })
-                    sentNutrition = results.size; failedNutrition = results.values.count { it != null }
+                for (batch in nutritionHistory.filter { !it.synced }.chunked(MAX_NUTRITION)) {
+                    val results = withReconnect { SyncClient.uploadNutrition(it, batch) }
+                    saveNutritionHistory(nutritionAfterUpload(nutritionHistory, results))
+                    sent += results.size; failed += results.values.count { it != null }
+                }
+                // After the uploads, so something deleted while it was being sent is removed again.
+                var computerTooOld = false
+                for (batch in store.deletions().chunked(MAX_DELETIONS)) {
+                    val results = withReconnect { SyncClient.delete(it, batch) }
+                    if (results == null) { computerTooOld = true; break }
+                    store.saveDeletions(store.deletions().filterNot { results.containsKey(it.id) && results[it.id] == null })
                 }
                 // Sleep goes along with every sync once it has been allowed. Nights are sent by their Health Connect id, so repeats are harmless.
-                var failedSleep = 0
                 val context = getApplication<Application>()
                 if (runCatching { HealthConnectSleep.hasPermission(context) }.getOrDefault(false)) {
                     try {
@@ -322,7 +352,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         if (nights.isEmpty()) sleepMessage = "No sleep found in Health Connect yet. Open Garmin Connect to sync your watch, then try again."
                         else {
                             val results = withReconnect { SyncClient.uploadSleep(it, nights) }
-                            failedSleep = results.values.count { r -> r != null }
+                            val failedSleep = results.values.count { r -> r != null }
                             val last = nights.last()
                             sleepMessage = if (failedSleep > 0) "$failedSleep of ${nights.size} nights were not accepted: ${results.values.firstOrNull { r -> r != null }}"
                             else "Sleep sent: ${nights.size} ${if (nights.size == 1) "night" else "nights"}, the latest ${last.asleepMinutes() / 60} h ${"%02d".format(last.asleepMinutes() % 60)} min asleep."
@@ -332,19 +362,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 runCatching { withReconnect { SyncClient.fetchNutritionLibrary(it) } }.onSuccess { nutritionLibrary = it; store.saveNutritionLibrary(it) }
                 val check = withReconnect { SyncClient.check(it) }
-                pendingUpdate = check.update?.takeIf { it.sha256 != store.installedUpdateSha }
+                pendingUpdate = check.update?.takeIf { isNewerApp(it, installedVersionCode(), store.installedUpdateSha) }
                 syncMessage = when {
-                    sentWorkouts == 0 && sentNutrition == 0 -> "Connected to ${check.name}."
-                    failedWorkouts + failedNutrition == 0 -> "Backed up ${sentWorkouts + sentNutrition} ${if (sentWorkouts + sentNutrition == 1) "item" else "items"} to ${p.serverName}."
-                    else -> "${failedWorkouts + failedNutrition} ${if (failedWorkouts + failedNutrition == 1) "item was" else "items were"} not accepted — open it to see why."
+                    failed > 0 -> "$failed ${if (failed == 1) "item was" else "items were"} not accepted — open it to see why."
+                    computerTooOld -> "Update Health Monitor on ${check.name} so that what you delete here is removed there too."
+                    sent == 0 -> "Connected to ${check.name}."
+                    else -> "Backed up $sent ${if (sent == 1) "item" else "items"} to ${p.serverName}."
                 }
+                reached = true
             } catch (e: SyncException) {
                 syncMessage = e.message
                 if (e.message?.contains("no longer paired") == true) unpair()
             } catch (e: Exception) { syncMessage = "Sync failed: ${e.message}" }
-            finally { syncing = false }
+            finally {
+                syncing = false; lastSyncAt = System.currentTimeMillis()
+                val again = syncAgain; syncAgain = false
+                if (again && reached) sync()
+            }
         }
     }
+    private fun installedVersionCode(): Long {
+        val app = getApplication<Application>()
+        return androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(app.packageManager.getPackageInfo(app.packageName, 0))
+    }
+    /** Remembered until the computer has removed it too. Saved before the item itself goes, so closing the app in between loses nothing. */
+    private fun rememberDeletion(deletion: Deletion) = store.saveDeletions(store.deletions().filterNot { it.id == deletion.id } + deletion)
 
     // ---------- Food & drink logging ----------
     private fun saveNutritionHistory(list: List<NutritionEntry>) { nutritionHistory = list; store.saveNutritionHistory(list) }
@@ -372,7 +414,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         foodMessage = "Added ${template.name}: ${template.items.joinToString(", ") { it.name }}"
         sync()
     }
-    fun deleteNutritionEntry(id: String) = saveNutritionHistory(nutritionHistory.filterNot { it.id == id })
+    fun deleteNutritionEntry(id: String) {
+        nutritionHistory.firstOrNull { it.id == id }?.let { rememberDeletion(Deletion("nutrition", it.id, it.loggedAt)) }
+        saveNutritionHistory(nutritionHistory.filterNot { it.id == id })
+        if (pairing != null) sync()
+    }
 
     // ---------- Wireless app updates ----------
     /** Downloads the APK the computer pushed and hands it to the system installer. The install itself still needs the user's tap, per Android policy. */
@@ -386,8 +432,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val app = getApplication<Application>()
                 val dest = File(app.cacheDir, "update.apk")
                 SyncClient.downloadUpdate(p, dest)
-                store.installedUpdateSha = update.sha256
-                pendingUpdate = null
+                // The offer stays until the new version is running: the installer can still be cancelled.
+                if (update.versionCode <= 0) { store.installedUpdateSha = update.sha256; pendingUpdate = null }
                 val uri = androidx.core.content.FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", dest)
                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                     setDataAndType(uri, "application/vnd.android.package-archive")

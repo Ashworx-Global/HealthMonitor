@@ -10,7 +10,10 @@ import app.healthmonitor.companion.model.nutritionEntryFromStorage
 import app.healthmonitor.companion.model.nutritionLibraryFromJson
 import app.healthmonitor.companion.model.toStorageJson
 import app.healthmonitor.companion.model.workoutFromStorage
+import app.healthmonitor.companion.sync.Deletion
 import app.healthmonitor.companion.sync.Pairing
+import app.healthmonitor.companion.sync.deletionsFromJson
+import app.healthmonitor.companion.sync.deletionsToJson
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -37,6 +40,10 @@ class Store(context: Context) {
     fun active(): Workout? = read("active.json")?.let { runCatching { workoutFromStorage(JSONObject(it)) }.getOrNull() }
     fun saveActive(workout: Workout?) = write("active.json", workout?.toStorageJson()?.toString())
 
+    /** Deleted here but not yet on the computer. */
+    fun deletions(): List<Deletion> = read("deletions.json")?.let { runCatching { deletionsFromJson(JSONArray(it)) }.getOrNull() } ?: emptyList()
+    fun saveDeletions(list: List<Deletion>) = write("deletions.json", if (list.isEmpty()) null else deletionsToJson(list).toString())
+
     fun customExercises(): List<ExerciseDef> = prefs.getString("custom", null)?.let { text ->
         val list = JSONArray(text)
         (0 until list.length()).map { i -> list.getJSONObject(i).let { ExerciseDef(it.getString("name"), it.optString("muscle", "Other"), runCatching { app.healthmonitor.companion.model.Tracking.valueOf(it.optString("tracking")) }.getOrDefault(app.healthmonitor.companion.model.Tracking.WEIGHT_REPS)) } }
@@ -56,7 +63,12 @@ class Store(context: Context) {
         get() = prefs.getInt("rest", 90)
         set(value) = prefs.edit().putInt("rest", value).apply()
 
-    /** sha256 of the build this phone last installed through the computer's wireless update push; null until the first install. */
+    /** Whether the phone has been asked to allow notifications, so it is asked only once. */
+    var askedForNotifications: Boolean
+        get() = prefs.getBoolean("askedForNotifications", false)
+        set(value) = prefs.edit().putBoolean("askedForNotifications", value).apply()
+
+    /** sha256 of the build this phone last downloaded from the computer. Only used with a computer too old to give a build number. */
     var installedUpdateSha: String?
         get() = prefs.getString("installedUpdateSha", null)
         set(value) = prefs.edit().putString("installedUpdateSha", value).apply()

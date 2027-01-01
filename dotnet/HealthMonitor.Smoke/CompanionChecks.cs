@@ -152,6 +152,32 @@ static class CompanionChecks
             Eq((await archive.LoadOrCreateAsync(new DateOnly(2026, 12, 28))).CompanionEntries.Single(e => e.Id == foodId).Calories, null, "an entry with no calories stays unknown, not zero");
             Eq((await Send(HttpMethod.Post, "v1/nutrition", $$"""{"entries":[{"schemaVersion":1,"id":"6a1b2c3d-1111-4222-8333-444455556666","name":"Cake","category":"food","loggedAt":"2026-12-28T12:00:00Z","calories":-5}]}""", token)).Body.GetProperty("results")[0].TryGetProperty("error", out _), true, "negative calories are refused");
 
+            // Corrections and deletions made on the phone
+            var gymDay = new DateOnly(2026, 12, 27); var foodDay = new DateOnly(2026, 12, 28);
+            string Result(JsonElement b, int i = 0) => b.GetProperty("results")[i].TryGetProperty("result", out var r) ? r.GetString()! : "error";
+            await archive.RefreshSummaryAsync(gymDay);
+            Eq((await archive.LoadSummaryAsync(gymDay))!.Contains("Push day"), true, "the day's summary names the workout");
+            Eq(Result((await Send(HttpMethod.Post, "v1/workouts", Workout(workoutId).Replace("Push day", "Chest day").Replace("\"weightKg\":60", "\"weightKg\":65"), token)).Body), "updated", "a corrected workout replaces the old one");
+            var corrected = (await archive.LoadOrCreateAsync(gymDay)).Activities.Single(a => a.Id == workoutId);
+            Eq(corrected.Workout!.Title, "Chest day", "with its new name");
+            Eq(corrected.Workout.Exercises[0].Sets[1].WeightKg, 65.0, "and its new weights");
+            Eq((await archive.LoadSummaryAsync(gymDay))!.Contains("Chest day"), true, "and the summary follows");
+            const string hevyId = "5a1b2c3d-1111-4222-8333-444455556666";
+            await archive.UpdateDayAsync(gymDay, d => { d.Activities.Add(new Activity { Id = hevyId, Sport = "running", StartedAt = DateTimeOffset.Parse("2026-12-27T09:00:00Z"), DurationSeconds = 60, Source = "watch" }); return true; });
+            string Gone(string kind, string id, string at) => $$"""{"deletions":[{"kind":"{{kind}}","id":"{{id}}","at":"{{at}}"}]}""";
+            Eq((await Send(HttpMethod.Post, "v1/deletions", Gone("workout", workoutId, "2026-12-27T17:00:00Z"))).Status, 401, "deleting needs a token");
+            Eq(Result((await Send(HttpMethod.Post, "v1/deletions", Gone("nutrition", workoutId, "2026-12-27T17:00:00Z"), token)).Body), "missing", "a workout is not removed as food");
+            Eq(Result((await Send(HttpMethod.Post, "v1/deletions", Gone("workout", workoutId, "2026-12-27T17:00:00Z"), token)).Body), "deleted", "a workout deleted on the phone is removed");
+            Eq((await archive.LoadOrCreateAsync(gymDay)).Activities.Any(a => a.Id == workoutId), false, "from its day");
+            Eq((await archive.LoadSummaryAsync(gymDay))!.Contains("Chest day"), false, "and from the summary");
+            Eq(Result((await Send(HttpMethod.Post, "v1/deletions", Gone("workout", workoutId, "2026-12-27T17:00:00Z"), token)).Body), "missing", "deleting it again is harmless");
+            Eq(Result((await Send(HttpMethod.Post, "v1/deletions", Gone("workout", hevyId, "2026-12-27T09:00:00Z"), token)).Body), "missing", "a phone cannot delete what the watch recorded");
+            Eq((await archive.LoadOrCreateAsync(gymDay)).Activities.Any(a => a.Id == hevyId), true, "so it stays");
+            Eq(Result((await Send(HttpMethod.Post, "v1/deletions", Gone("nutrition", calId, "2026-12-29T00:30:00Z"), token)).Body), "deleted", "food is found a day away, after a time zone change");
+            Eq((await archive.LoadOrCreateAsync(foodDay)).CompanionEntries.Any(e => e.Id == foodId), true, "other food that day is kept");
+            Eq(Result((await Send(HttpMethod.Post, "v1/deletions", Gone("sleep", foodId, "2026-12-28T08:00:00Z"), token)).Body), "error", "an unknown kind is refused");
+            Eq(Result((await Send(HttpMethod.Post, "v1/deletions", Gone("nutrition", foodId, "yesterday"), token)).Body), "error", "a bad time is refused");
+
             // The quick-add list
             var library = await Send(HttpMethod.Get, "v1/nutrition-library", token: token);
             Eq(library.Status, 200, "the food list is served");
