@@ -1,6 +1,7 @@
 # Troubleshooting
 
 - [Installing and updating](#installing-and-updating)
+- [The window](#the-window)
 - [The watch](#the-watch)
 - [The phone](#the-phone)
 - [Sleep](#sleep)
@@ -25,6 +26,14 @@ Choose **More info**, then **Run anyway**. The app is not code-signed.
 - **Windows with Claude Desktop:** quit Claude, which keeps the app in use, and try again.
 
 Press the version at the bottom left to check for an update and see the reason if one failed.
+
+## The window
+
+### It shows old information, or stops responding
+
+Press **⟳ Refresh** beside the calendar, or F5 or Cmd+R (Ctrl+R on Windows and Linux). It reads everything again and shows the time it did.
+
+If that does nothing, quit the app and open it again. Nothing is lost: the journal is saved as you write. The app notes when its window stopped answering or drawing in `stalls.log`, beside `settings.json` (see [Where the files are](#where-the-files-are)). The file has only dates and times. Include it when you [report the problem](#reporting-a-problem).
 
 ## The watch
 

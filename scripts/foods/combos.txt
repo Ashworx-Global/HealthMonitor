@@ -24,7 +24,7 @@ Chicken and vegetable stir fry with noodles | | plate | Egg noodles, cooked=160;
 Chicken, rice and vegetables | meal prep | plate | Chicken breast, grilled=150; Brown rice, cooked=150; Broccoli, cooked=100
 Steak, egg and chips | | plate | Rump or sirloin steak, grilled=200; Egg, fried=46; Hot chips=150
 Fish and chips | hake slap chips takeaway | serving | Fish in batter=170; Hot chips=200
-Chicken and chips, quarter | takeaway peri peri | serving | Rotisserie chicken=170; Hot chips=150
+Quarter chicken and chips | takeaway peri peri | serving | Rotisserie chicken=170; Hot chips=150
 Roast potatoes | | serving | Potato, boiled=145; Sunflower or canola oil=7
 Sunday roast chicken | lunch | plate | Rotisserie chicken=150; Roast potatoes=152; Pumpkin, cooked=90; Green beans, cooked=60; Gravy=50
 Green salad, no dressing | side salad | side salad | Lettuce=50; Tomato=60; Cucumber=50; Onion, raw=10

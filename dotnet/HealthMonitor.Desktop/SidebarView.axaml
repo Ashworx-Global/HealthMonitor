@@ -15,7 +15,12 @@
         </StackPanel>
 
         <!-- .sidebar-label -->
-        <TextBlock Grid.Row="1" Classes="hm-sidebar-label" Text="YOUR CALENDAR" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+            <TextBlock Classes="hm-sidebar-label" Text="YOUR CALENDAR" VerticalAlignment="Center" />
+            <Button Name="RefreshButton" Grid.Column="1" Classes="hm-secondary" Content="⟳ Refresh" FontSize="11" Padding="9,5" Margin="0,0,4,8" />
+            <TextBlock Name="RefreshedLabel" Grid.Row="1" Grid.ColumnSpan="2" FontSize="10" Foreground="{StaticResource HmSubtle}"
+                       TextWrapping="Wrap" HorizontalAlignment="Right" Margin="0,0,4,8" IsVisible="False" />
+        </Grid>
 
         <!-- .calendar -->
         <StackPanel Grid.Row="2" Spacing="10">

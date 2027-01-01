@@ -60,6 +60,8 @@ public partial class MainWindow : Window
             Hide();
         };
         Opened += (_, _) => StartInBackground();
+        Activated += async (_, _) => await _dashboard.LookForChangesAsync(cameBack: true);
+        StallLog.Watch(this, Path.Combine(data, "stalls.log"));
         Palette.Changed += RefreshAll; // charts already drawn have the old colours
         RefreshAll();
     }
@@ -133,6 +135,38 @@ public partial class MainWindow : Window
     /// <summary>Re-reads the archive's day list and refreshes whichever day is selected.</summary>
     public async void RefreshAll()
     {
+        try { await RefreshAllAsync(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { _sidebar.ShowRefreshed($"Could not refresh: {ex.Message}"); }
+    }
+
+    /// <summary>The Refresh button, F5 and Cmd or Ctrl+R: reads and draws everything again, and says when.</summary>
+    public async Task RefreshNowAsync()
+    {
+        if (_refreshing) return;
+        _refreshing = true;
+        _sidebar.ShowRefreshed("Refreshing…");
+        try
+        {
+            _dashboard.ReloadMedical();
+            await RefreshAllAsync();
+            _sidebar.ShowRefreshed($"Refreshed at {DateTime.Now:HH:mm:ss}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { _sidebar.ShowRefreshed($"Could not refresh: {ex.Message}"); }
+        finally { _refreshing = false; }
+    }
+
+    private bool _refreshing;
+
+    protected override void OnKeyDown(Avalonia.Input.KeyEventArgs e)
+    {
+        var command = OperatingSystem.IsMacOS() ? Avalonia.Input.KeyModifiers.Meta : Avalonia.Input.KeyModifiers.Control;
+        if (e.Key == Avalonia.Input.Key.F5 || (e.Key == Avalonia.Input.Key.R && e.KeyModifiers == command)) { e.Handled = true; _ = RefreshNowAsync(); }
+        base.OnKeyDown(e);
+    }
+
+    private async Task RefreshAllAsync()
+    {
+        _dashboard.ForgetDrawn();
         _sidebar.Refresh();
         var days = Archive.ListDays().ToList();
         if (SelectedDay is { } day && (days.Contains(day) || Archive.ListJournalDays().Contains(day) || day <= DateOnly.FromDateTime(DateTime.Today)))
